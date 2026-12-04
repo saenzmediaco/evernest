@@ -55,11 +55,37 @@ export function PlusIcon({ size = 26, color = '#FFFFFF' }: P) {
   );
 }
 
-export function NestIcon({ size = 22, color }: P) {
+export function BookIcon({ size = 22, color }: P) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-      <Circle cx={12} cy={8} r={3.2} />
-      <Path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6" />
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinejoin="round">
+      <Path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z" />
+      <Path d="M12 6v14" />
+    </Svg>
+  );
+}
+
+export function FamilyIcon({ size = 22, color }: P) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round">
+      <Circle cx={9} cy={8} r={3} />
+      <Circle cx={17} cy={9} r={2.3} />
+      <Path d="M3 19c0-3 3-5 6-5s6 2 6 5M15 14c3 0 6 1.5 6 4.5" />
+    </Svg>
+  );
+}
+
+export function HeartIcon({ size = 22, color = '#A23B2A', filled }: P & { filled?: boolean }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? color : 'none'} stroke={color} strokeWidth={1.8} strokeLinejoin="round">
+      <Path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
+    </Svg>
+  );
+}
+
+export function ChevronDown({ size = 16, color = '#6B625A' }: P) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M6 9l6 6 6-6" />
     </Svg>
   );
 }

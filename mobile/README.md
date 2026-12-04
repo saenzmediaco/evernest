@@ -4,8 +4,13 @@ The EverNest app for iPhone and Android: sign in, add a milestone with a photo o
 
 It uses the same Supabase project as the EverNest website in this repository, so children you already added there show up here too.
 
-**What's in version 1:** create an account and sign in · add your child · add, edit and delete milestones with a photo or video, a date, a kind and a story · the timeline with filters and "Coming up" suggestions.
-**Coming next:** inviting a co-parent and family, family notes and hearts, the scrapbook.
+**What it does:**
+- Create an account, start a nest for your child (or several children), and switch between them.
+- Add, edit and delete milestones with a photo or video, a date, a kind, a story, and who can see it (whole family or just parents).
+- Timeline with filters and "Coming up" suggestions, and a Scrapbook view with polaroids in chapters by year.
+- Invite a co-parent (can add and edit) or family (can view, heart and leave notes) with a 6-letter code you share by text or email. Remove people or cancel invites any time.
+
+**Updating from version 1:** run [`supabase/schema.sql`](supabase/schema.sql) again in the Supabase SQL Editor (same as step 1.3 below). It only adds what's new.
 
 ---
 
@@ -54,8 +59,9 @@ If the phone can't connect (common on work or public Wi-Fi), stop the app with C
 - Expo SDK 58 with Expo Router; screens live in `src/app/`.
 - Supabase handles sign-in (email and password), the database and file storage.
 - Photos and videos go to a **private** storage bucket called `media`, in a folder per child. The app shows them through links that expire after a few hours.
-- Access rules are enforced in the database (row level security), not only in the app: only people who are members of a child's nest can see its milestones and files. Today that's the parent who created it; the `child_members` table is ready for co-parents (can add and edit) and family (can view) in the next version.
-- The website's `children` table is reused as is. The phone app adds `child_members` and `milestones`.
+- Access rules are enforced in the database (row level security), not only in the app: only members of a child's nest can see its milestones and files, family members can't see milestones marked "just parents", and only parents can add or edit.
+- Invites are single-use codes that expire after 14 days (`create_invite` and `join_with_code` database functions). Only the parent who started a nest can invite a co-parent or remove people.
+- The website's `children` table is reused as is. The phone app adds `child_members`, `milestones`, `profiles`, `child_invites`, `milestone_hearts` and `milestone_notes`.
 
 Useful commands, from the `mobile` folder:
 

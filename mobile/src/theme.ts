@@ -1,6 +1,7 @@
 export const colors = {
   cream: '#FBF7F1',
   paper: '#FFFFFF',
+  paperWarm: '#F4ECDF',
   ink: '#2B2622',
   muted: '#6B625A',
   tabIdle: '#7A7068',
@@ -23,6 +24,7 @@ export const fonts = {
   body: 'NunitoSans_400Regular',
   bodySemi: 'NunitoSans_600SemiBold',
   bodyBold: 'NunitoSans_700Bold',
+  hand: 'Caveat_600SemiBold',
 };
 
 export function toneFor(id: string): string {

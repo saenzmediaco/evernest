@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CameraIcon, PlayIcon } from '../components/Icons';
 import { Chip, DateField, ErrorText, Field, Label, PrimaryButton } from '../components/ui';
 import { useApp } from '../lib/AppContext';
-import { CATEGORIES, createMilestone, getMilestone, updateMilestone, type LocalMedia, type Milestone } from '../lib/data';
+import { CATEGORIES, createMilestone, type Audience, getMilestone, updateMilestone, type LocalMedia, type Milestone } from '../lib/data';
 import { todayISO } from '../lib/dates';
 import { categoryForTitle, PRESETS } from '../lib/suggestions';
 import { colors, fonts, toneFor } from '../theme';
@@ -32,6 +32,7 @@ export default function AddMilestone() {
   const [category, setCategory] = useState<string>(typeof params.category === 'string' ? params.category : 'Firsts');
   const [date, setDate] = useState(todayISO());
   const [story, setStory] = useState('');
+  const [audience, setAudience] = useState<Audience>('family');
   const [media, setMedia] = useState<(LocalMedia & { duration?: number | null }) | null>(null);
   const [removeExisting, setRemoveExisting] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -47,6 +48,7 @@ export default function AddMilestone() {
         setCategory(m.category);
         setDate(m.happened_on);
         setStory(m.story);
+        setAudience(m.audience ?? 'family');
       })
       .catch((e) => setError(e instanceof Error ? e.message : String(e)))
       .finally(() => setLoadingExisting(false));
@@ -113,7 +115,7 @@ export default function AddMilestone() {
     if (!child) return;
     setBusy(true);
     setError('');
-    const input = { title: title.trim(), category, happenedOn: date, story: story.trim() };
+    const input = { title: title.trim(), category, happenedOn: date, story: story.trim(), audience };
     try {
       if (existing) await updateMilestone(existing, input, media, removeExisting);
       else await createMilestone(child.id, input, media);
@@ -202,6 +204,27 @@ export default function AddMilestone() {
             multiline
             placeholder="Where were you? Who was there? What do you want to remember?"
           />
+          <View style={{ gap: 8 }}>
+            <Label>Who can see it</Label>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {(
+                [
+                  ['family', 'Whole family'],
+                  ['parents', 'Just parents'],
+                ] as [Audience, string][]
+              ).map(([k, label]) => (
+                <Pressable
+                  key={k}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: audience === k }}
+                  onPress={() => setAudience(k)}
+                  style={[s.choice, audience === k && { borderColor: colors.sage, backgroundColor: colors.sageSoft }]}
+                >
+                  <Text style={s.choiceText}>{label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
         </View>
 
         <ErrorText>{error ? `\n${error}` : ''}</ErrorText>
@@ -242,4 +265,6 @@ const s = StyleSheet.create({
   changePill: { position: 'absolute', bottom: 10, right: 10, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: 'rgba(255,255,255,.92)' },
   changeText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.ink },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  choice: { flex: 1, minHeight: 48, borderRadius: 12, borderWidth: 1.5, borderColor: colors.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  choiceText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
 });

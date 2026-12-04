@@ -1,35 +1,45 @@
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useApp } from '../lib/AppContext';
+import { canEdit } from '../lib/data';
 import { colors, fonts } from '../theme';
-import { NestIcon, PlusIcon, TimelineIcon } from './Icons';
+import { BookIcon, FamilyIcon, PlusIcon, TimelineIcon } from './Icons';
 
-export function BottomBar({ active }: { active: 'timeline' | 'nest' }) {
+type Tab = 'timeline' | 'scrapbook' | 'family';
+
+const TABS: { key: Tab; label: string; href: Href; Icon: typeof TimelineIcon }[] = [
+  { key: 'timeline', label: 'Timeline', href: '/', Icon: TimelineIcon },
+  { key: 'scrapbook', label: 'Scrapbook', href: '/scrapbook', Icon: BookIcon },
+  { key: 'family', label: 'Family', href: '/family', Icon: FamilyIcon },
+];
+
+export function BottomBar({ active }: { active: Tab }) {
   const insets = useSafeAreaInsets();
-  const tint = (on: boolean) => (on ? colors.sage : colors.tabIdle);
+  const { child } = useApp();
+  const showAdd = canEdit(child?.role);
+
+  const tab = ({ key, label, href, Icon }: (typeof TABS)[number]) => {
+    const on = key === active;
+    const tint = on ? colors.sage : colors.tabIdle;
+    return (
+      <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => !on && router.replace(href)} style={s.tab}>
+        <Icon color={tint} />
+        <Text style={[s.tabText, { color: tint }]}>{label}</Text>
+      </Pressable>
+    );
+  };
+
   return (
     <View style={[s.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
-      <Pressable
-        accessibilityRole="tab"
-        accessibilityState={{ selected: active === 'timeline' }}
-        onPress={() => active !== 'timeline' && router.replace('/')}
-        style={s.tab}
-      >
-        <TimelineIcon color={tint(active === 'timeline')} />
-        <Text style={[s.tabText, { color: tint(active === 'timeline') }]}>Timeline</Text>
-      </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Add a milestone" onPress={() => router.push('/add')} style={s.add}>
-        <PlusIcon />
-      </Pressable>
-      <Pressable
-        accessibilityRole="tab"
-        accessibilityState={{ selected: active === 'nest' }}
-        onPress={() => active !== 'nest' && router.replace('/nest')}
-        style={s.tab}
-      >
-        <NestIcon color={tint(active === 'nest')} />
-        <Text style={[s.tabText, { color: tint(active === 'nest') }]}>Nest</Text>
-      </Pressable>
+      {tab(TABS[0])}
+      {tab(TABS[1])}
+      {showAdd && (
+        <Pressable accessibilityRole="button" accessibilityLabel="Add a milestone" onPress={() => router.push('/add')} style={s.add}>
+          <PlusIcon />
+        </Pressable>
+      )}
+      {tab(TABS[2])}
     </View>
   );
 }
@@ -45,7 +55,7 @@ const s = StyleSheet.create({
     paddingTop: 8,
     paddingHorizontal: 8,
   },
-  tab: { width: 80, height: 52, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  tab: { width: 76, height: 52, alignItems: 'center', justifyContent: 'center', gap: 3 },
   tabText: { fontFamily: fonts.bodyBold, fontSize: 11 },
   add: {
     width: 56,

@@ -3,13 +3,20 @@ import { supabase } from './supabase';
 export const CATEGORIES = ['Firsts', 'Growth', 'Feeding', 'Health', 'Other'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
+export type Role = 'owner' | 'coparent' | 'family';
+export type Audience = 'family' | 'parents';
+
 export type Child = {
   id: string;
   parent_id: string;
   name: string;
   /** Can be empty for children first added on the website. */
   birthdate: string | null;
+  /** The signed-in person's role in this child's nest. */
+  role: Role;
 };
+
+export const canEdit = (role: Role | undefined) => role === 'owner' || role === 'coparent';
 
 export type MediaType = 'photo' | 'video';
 
@@ -23,7 +30,11 @@ export type Milestone = {
   story: string;
   media_path: string | null;
   media_type: MediaType | null;
+  audience: Audience;
   created_at: string;
+  heart_count?: number;
+  hearted_by_me?: boolean;
+  note_count?: number;
   /** Short-lived private link to the photo or video, filled in after loading. */
   media_url?: string | null;
 };
@@ -45,38 +56,127 @@ function fail(error: { message: string } | null): void {
 
 // ---------- Children ----------
 
-export async function getMyChild(): Promise<Child | null> {
+const CHILD_COLS = 'id, parent_id, name, birthdate';
+
+/** Every nest the signed-in person belongs to, oldest first. */
+export async function listMyChildren(userId: string): Promise<Child[]> {
   const { data, error } = await supabase
-    .from('children')
-    .select('id, parent_id, name, birthdate')
-    .order('created_at', { ascending: true })
-    .limit(1);
+    .from('child_members')
+    .select(`role, created_at, children (${CHILD_COLS})`)
+    .eq('user_id', userId)
+    .order('created_at', { ascending: true });
   fail(error);
-  return data?.[0] ?? null;
+  type Row = { role: Role; children: Omit<Child, 'role'> | Omit<Child, 'role'>[] | null };
+  return ((data ?? []) as unknown as Row[]).flatMap((r) => {
+    const c = Array.isArray(r.children) ? r.children[0] : r.children;
+    return c ? [{ ...c, role: r.role }] : [];
+  });
 }
 
 export async function createChild(name: string, birthDate: string): Promise<Child> {
-  const { data, error } = await supabase
-    .from('children')
-    .insert({ name, birthdate: birthDate })
-    .select('id, parent_id, name, birthdate')
-    .single();
+  const { data, error } = await supabase.from('children').insert({ name, birthdate: birthDate }).select(CHILD_COLS).single();
   fail(error);
-  return data as Child;
+  return { ...(data as Omit<Child, 'role'>), role: 'owner' };
 }
 
-export async function updateChild(id: string, name: string, birthDate: string): Promise<Child> {
+export async function updateChild(child: Child, name: string, birthDate: string): Promise<Child> {
   const { data, error } = await supabase
     .from('children')
     .update({ name, birthdate: birthDate })
-    .eq('id', id)
-    .select('id, parent_id, name, birthdate')
+    .eq('id', child.id)
+    .select(CHILD_COLS)
     .single();
   fail(error);
-  return data as Child;
+  return { ...(data as Omit<Child, 'role'>), role: child.role };
+}
+
+// ---------- People and sharing ----------
+
+export async function getMyName(userId: string): Promise<string | null> {
+  const { data, error } = await supabase.from('profiles').select('display_name').eq('id', userId).maybeSingle();
+  fail(error);
+  return data?.display_name ?? null;
+}
+
+export async function setMyName(userId: string, name: string): Promise<void> {
+  const { error } = await supabase.from('profiles').upsert({ id: userId, display_name: name, updated_at: new Date().toISOString() });
+  fail(error);
+}
+
+async function namesFor(userIds: string[]): Promise<Map<string, string>> {
+  const ids = [...new Set(userIds)];
+  if (!ids.length) return new Map();
+  const { data, error } = await supabase.from('profiles').select('id, display_name').in('id', ids);
+  fail(error);
+  return new Map((data ?? []).map((p) => [p.id as string, p.display_name as string]));
+}
+
+export type Member = { user_id: string; role: Role; name: string };
+
+export async function listMembers(childId: string): Promise<Member[]> {
+  const { data, error } = await supabase
+    .from('child_members')
+    .select('user_id, role, created_at')
+    .eq('child_id', childId)
+    .order('created_at', { ascending: true });
+  fail(error);
+  const rows = (data ?? []) as { user_id: string; role: Role }[];
+  const names = await namesFor(rows.map((r) => r.user_id));
+  return rows.map((r) => ({ user_id: r.user_id, role: r.role, name: names.get(r.user_id) ?? 'Someone without a name yet' }));
+}
+
+export async function removeMember(childId: string, userId: string): Promise<void> {
+  const { data, error } = await supabase.from('child_members').delete().eq('child_id', childId).eq('user_id', userId).select('user_id');
+  fail(error);
+  if (!data?.length) throw new Error('Only the parent who started this nest can remove people.');
+}
+
+export type Invite = { id: string; code: string; role: 'coparent' | 'family'; label: string; expires_at: string; accepted_at: string | null };
+
+export async function listOpenInvites(childId: string): Promise<Invite[]> {
+  const { data, error } = await supabase
+    .from('child_invites')
+    .select('id, code, role, label, expires_at, accepted_at')
+    .eq('child_id', childId)
+    .is('accepted_at', null)
+    .gt('expires_at', new Date().toISOString())
+    .order('created_at', { ascending: false });
+  fail(error);
+  return (data ?? []) as Invite[];
+}
+
+export async function createInvite(childId: string, role: 'coparent' | 'family', label: string): Promise<Invite> {
+  const { data, error } = await supabase.rpc('create_invite', { cid: childId, invite_role: role, invite_label: label });
+  fail(error);
+  return data as Invite;
+}
+
+export async function cancelInvite(id: string): Promise<void> {
+  const { error } = await supabase.from('child_invites').delete().eq('id', id);
+  fail(error);
+}
+
+/** Returns the joined child's id. */
+export async function joinWithCode(code: string): Promise<string> {
+  const { data, error } = await supabase.rpc('join_with_code', { invite_code: code });
+  fail(error);
+  return data as string;
 }
 
 // ---------- Milestones ----------
+
+type RawMilestone = Milestone & { milestone_hearts?: { user_id: string }[]; milestone_notes?: { id: string }[] };
+
+function withCounts(rows: RawMilestone[], userId: string | undefined): Milestone[] {
+  return rows.map(({ milestone_hearts, milestone_notes, ...m }) => ({
+    ...m,
+    heart_count: milestone_hearts?.length ?? 0,
+    hearted_by_me: !!userId && !!milestone_hearts?.some((h) => h.user_id === userId),
+    note_count: milestone_notes?.length ?? 0,
+  }));
+}
+
+const MILESTONE_SELECT = '*, milestone_hearts(user_id), milestone_notes(id)';
 
 async function withMediaLinks(rows: Milestone[]): Promise<Milestone[]> {
   const paths = rows.map((r) => r.media_path).filter((p): p is string => !!p);
@@ -87,23 +187,56 @@ async function withMediaLinks(rows: Milestone[]): Promise<Milestone[]> {
   return rows.map((r) => ({ ...r, media_url: r.media_path ? byPath.get(r.media_path) ?? null : null }));
 }
 
-export async function listMilestones(childId: string): Promise<Milestone[]> {
+export async function listMilestones(childId: string, userId?: string): Promise<Milestone[]> {
   const { data, error } = await supabase
     .from('milestones')
-    .select('*')
+    .select(MILESTONE_SELECT)
     .eq('child_id', childId)
     .order('happened_on', { ascending: false })
     .order('created_at', { ascending: false });
   fail(error);
-  return withMediaLinks((data ?? []) as Milestone[]);
+  return withMediaLinks(withCounts((data ?? []) as RawMilestone[], userId));
 }
 
-export async function getMilestone(id: string): Promise<Milestone | null> {
-  const { data, error } = await supabase.from('milestones').select('*').eq('id', id).maybeSingle();
+export async function getMilestone(id: string, userId?: string): Promise<Milestone | null> {
+  const { data, error } = await supabase.from('milestones').select(MILESTONE_SELECT).eq('id', id).maybeSingle();
   fail(error);
   if (!data) return null;
-  const [m] = await withMediaLinks([data as Milestone]);
+  const [m] = await withMediaLinks(withCounts([data as RawMilestone], userId));
   return m;
+}
+
+export async function setHeart(milestoneId: string, userId: string, on: boolean): Promise<void> {
+  const { error } = on
+    ? await supabase
+        .from('milestone_hearts')
+        .upsert({ milestone_id: milestoneId, user_id: userId }, { onConflict: 'milestone_id,user_id', ignoreDuplicates: true })
+    : await supabase.from('milestone_hearts').delete().eq('milestone_id', milestoneId).eq('user_id', userId);
+  fail(error);
+}
+
+export type Note = { id: string; user_id: string; body: string; created_at: string; name: string };
+
+export async function listNotes(milestoneId: string): Promise<Note[]> {
+  const { data, error } = await supabase
+    .from('milestone_notes')
+    .select('id, user_id, body, created_at')
+    .eq('milestone_id', milestoneId)
+    .order('created_at', { ascending: true });
+  fail(error);
+  const rows = (data ?? []) as Omit<Note, 'name'>[];
+  const names = await namesFor(rows.map((r) => r.user_id));
+  return rows.map((r) => ({ ...r, name: names.get(r.user_id) ?? 'Family' }));
+}
+
+export async function addNote(milestoneId: string, body: string): Promise<void> {
+  const { error } = await supabase.from('milestone_notes').insert({ milestone_id: milestoneId, body });
+  fail(error);
+}
+
+export async function deleteNote(id: string): Promise<void> {
+  const { error } = await supabase.from('milestone_notes').delete().eq('id', id);
+  fail(error);
 }
 
 function extensionFor(media: LocalMedia): string {
@@ -153,6 +286,7 @@ export type MilestoneInput = {
   category: string;
   happenedOn: string;
   story: string;
+  audience: Audience;
 };
 
 export async function createMilestone(childId: string, input: MilestoneInput, media: LocalMedia | null): Promise<Milestone> {
@@ -165,6 +299,7 @@ export async function createMilestone(childId: string, input: MilestoneInput, me
       category: input.category,
       happened_on: input.happenedOn,
       story: input.story,
+      audience: input.audience,
       media_path: mediaPath,
       media_type: media?.type ?? null,
     })
@@ -203,6 +338,7 @@ export async function updateMilestone(
       category: input.category,
       happened_on: input.happenedOn,
       story: input.story,
+      audience: input.audience,
       media_path: mediaPath,
       media_type: mediaType,
     })

@@ -1,26 +1,45 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { getMyChild, type Child } from './data';
+import { getMyName, listMyChildren, type Child } from './data';
 import { isConfigured, supabase } from './supabase';
 
+const CURRENT_KEY = 'evernest.currentChildId';
+
 type AppState = {
-  /** True until the saved sign-in and the child have been checked. */
+  /** True until the saved sign-in and the nests have been checked. */
   loading: boolean;
   session: Session | null;
+  userId: string | null;
+  /** Every nest this person belongs to. */
+  children: Child[];
+  /** The nest on screen now. */
   child: Child | null;
-  setChild: (c: Child | null) => void;
-  reloadChild: () => Promise<void>;
+  selectChild: (id: string) => void;
+  /** Reloads the list of nests; pass an id to switch to it afterwards. */
+  reloadChildren: (selectId?: string) => Promise<void>;
+  myName: string | null;
+  setMyNameLocal: (name: string) => void;
   loadError: string | null;
   signOut: () => Promise<void>;
 };
 
 const Ctx = createContext<AppState | null>(null);
 
-export function AppProvider({ children }: { children: ReactNode }) {
+type Loaded = { list: Child[]; name: string | null; saved: string | null };
+
+async function fetchAll(uid: string): Promise<Loaded> {
+  const [list, name, saved] = await Promise.all([listMyChildren(uid), getMyName(uid), AsyncStorage.getItem(CURRENT_KEY)]);
+  return { list, name, saved };
+}
+
+export function AppProvider({ children: content }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [sessionReady, setSessionReady] = useState(!isConfigured);
-  const [child, setChild] = useState<Child | null>(null);
-  const [childFor, setChildFor] = useState<string | null>(null);
+  const [kids, setKids] = useState<Child[]>([]);
+  const [currentId, setCurrentId] = useState<string | null>(null);
+  const [myName, setMyName] = useState<string | null>(null);
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -44,54 +63,69 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const userId = session?.user.id ?? null;
 
-  const reloadChild = useCallback(async () => {
-    if (!userId) {
-      setChild(null);
-      return;
-    }
+  const apply = useCallback((data: Loaded, selectId?: string) => {
+    setKids(data.list);
+    setMyName(data.name);
+    const wanted = selectId ?? data.saved;
+    const pick = data.list.find((c) => c.id === wanted) ?? data.list[0] ?? null;
+    setCurrentId(pick?.id ?? null);
+    if (pick) AsyncStorage.setItem(CURRENT_KEY, pick.id).catch(() => {});
     setLoadError(null);
-    try {
-      setChild(await getMyChild());
-    } catch (e) {
-      setLoadError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setChildFor(userId);
-    }
-  }, [userId]);
+  }, []);
 
   useEffect(() => {
     if (!userId) return;
     let active = true;
-    getMyChild()
-      .then((c) => {
-        if (!active) return;
-        setChild(c);
-        setLoadError(null);
-      })
+    fetchAll(userId)
+      .then((data) => active && apply(data))
       .catch((e) => active && setLoadError(e instanceof Error ? e.message : String(e)))
-      .finally(() => active && setChildFor(userId));
+      .finally(() => active && setLoadedFor(userId));
     return () => {
       active = false;
     };
-  }, [userId]);
+  }, [userId, apply]);
+
+  const reloadChildren = useCallback(
+    async (selectId?: string) => {
+      if (!userId) return;
+      try {
+        apply(await fetchAll(userId), selectId);
+      } catch (e) {
+        setLoadError(e instanceof Error ? e.message : String(e));
+      }
+    },
+    [userId, apply],
+  );
+
+  const selectChild = useCallback((id: string) => {
+    setCurrentId(id);
+    AsyncStorage.setItem(CURRENT_KEY, id).catch(() => {});
+  }, []);
 
   const value = useMemo<AppState>(
     () => ({
-      loading: !sessionReady || (!!userId && childFor !== userId),
+      loading: !sessionReady || (!!userId && loadedFor !== userId),
       session,
-      child,
-      setChild,
-      reloadChild,
+      userId,
+      children: kids,
+      child: kids.find((c) => c.id === currentId) ?? null,
+      selectChild,
+      reloadChildren,
+      myName,
+      setMyNameLocal: setMyName,
       loadError,
       signOut: async () => {
         await supabase.auth.signOut();
-        setChild(null);
+        setKids([]);
+        setCurrentId(null);
+        setMyName(null);
+        AsyncStorage.removeItem(CURRENT_KEY).catch(() => {});
       },
     }),
-    [sessionReady, userId, childFor, session, child, reloadChild, loadError],
+    [sessionReady, userId, loadedFor, session, kids, currentId, selectChild, reloadChildren, myName, loadError],
   );
 
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={value}>{content}</Ctx.Provider>;
 }
 
 export function useApp(): AppState {

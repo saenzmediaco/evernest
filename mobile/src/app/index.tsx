@@ -1,19 +1,21 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActionSheetIOS, ActivityIndicator, Alert, FlatList, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar } from '../components/BottomBar';
 import { MediaThumb } from '../components/MediaThumb';
+import { ChevronDown, HeartIcon } from '../components/Icons';
 import { Chip, ErrorText, PrimaryButton } from '../components/ui';
 import { useApp } from '../lib/AppContext';
-import { CATEGORIES, listMilestones, type Milestone } from '../lib/data';
+import { canEdit, CATEGORIES, listMilestones, type Milestone } from '../lib/data';
 import { ageLabel, formatDate, todayISO } from '../lib/dates';
 import { comingUp } from '../lib/suggestions';
 import { colors, fonts } from '../theme';
 
 export default function Timeline() {
   const insets = useSafeAreaInsets();
-  const { child } = useApp();
+  const { child, children: nests, selectChild, userId } = useApp();
+  const editor = canEdit(child?.role);
   const [items, setItems] = useState<Milestone[] | null>(null);
   const [filter, setFilter] = useState<string>('All');
   const [refreshing, setRefreshing] = useState(false);
@@ -23,11 +25,11 @@ export default function Timeline() {
     if (!child) return;
     try {
       setError('');
-      setItems(await listMilestones(child.id));
+      setItems(await listMilestones(child.id, userId ?? undefined));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not load milestones.');
     }
-  }, [child]);
+  }, [child, userId]);
 
   // Reload whenever this screen comes back into view (after adding, editing or deleting).
   useFocusEffect(
@@ -38,12 +40,31 @@ export default function Timeline() {
 
   const visible = useMemo(() => (items ?? []).filter((m) => filter === 'All' || m.category === filter), [items, filter]);
   const suggestions = useMemo(
-    () => (child?.birthdate ? comingUp(child.birthdate, (items ?? []).map((m) => m.title)) : []),
-    [child, items],
+    () => (editor && child?.birthdate ? comingUp(child.birthdate, (items ?? []).map((m) => m.title)) : []),
+    [child, items, editor],
   );
 
   if (!child) return null;
   const birth = child.birthdate;
+
+  function switchNest() {
+    const others = nests.filter((n) => n.id !== child!.id);
+    const labels = [...others.map((n) => `${n.name}'s nest`), 'Add or join another nest', 'Cancel'];
+    const choose = (i: number) => {
+      if (i < others.length) {
+        setItems(null);
+        selectChild(others[i].id);
+      } else if (i === others.length) router.push('/setup');
+    };
+    if (Platform.OS === 'ios') {
+      ActionSheetIOS.showActionSheetWithOptions({ options: labels, cancelButtonIndex: labels.length - 1, title: 'Switch nest' }, choose);
+    } else {
+      Alert.alert('Switch nest', undefined, [
+        ...labels.slice(0, -1).map((text, i) => ({ text, onPress: () => choose(i) })),
+        { text: 'Cancel', style: 'cancel' as const },
+      ]);
+    }
+  }
 
   const header = (
     <View>
@@ -52,12 +73,20 @@ export default function Timeline() {
           <View style={s.avatar} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
             <Text style={s.avatarText}>{child.name.charAt(0).toUpperCase()}</Text>
           </View>
-          <View style={{ flexShrink: 1 }}>
-            <Text style={s.small}>EverNest</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint="Switch to another child's nest"
+            onPress={switchNest}
+            style={{ flexShrink: 1 }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Text style={s.small}>{nests.length > 1 ? 'EverNest · switch' : 'EverNest'}</Text>
+              <ChevronDown size={12} />
+            </View>
             <Text accessibilityRole="header" style={s.h1} numberOfLines={2}>
               {child.name}’s milestones
             </Text>
-          </View>
+          </Pressable>
         </View>
         {birth ? (
           <Text style={[s.small, { textAlign: 'right' }]}>
@@ -102,9 +131,9 @@ export default function Timeline() {
       <View style={s.empty}>
         <Text style={s.emptyTitle}>{filter === 'All' ? 'No milestones yet' : `Nothing in ${filter} yet`}</Text>
         <Text style={[s.small, { textAlign: 'center', fontSize: 14 }]}>
-          Tap the + button to add a photo or video and the story behind it.
+          {editor ? 'Tap the + button to add a photo or video and the story behind it.' : 'New milestones will show up here when they’re added.'}
         </Text>
-        {filter === 'All' && <PrimaryButton label="Add the first one" onPress={() => router.push('/add')} style={{ marginTop: 8, alignSelf: 'stretch' }} />}
+        {filter === 'All' && editor && <PrimaryButton label="Add the first one" onPress={() => router.push('/add')} style={{ marginTop: 8, alignSelf: 'stretch' }} />}
       </View>
     );
 
@@ -143,7 +172,17 @@ export default function Timeline() {
               </Text>
               <Text style={s.cardTitle} numberOfLines={2}>{m.title}</Text>
               {m.story ? <Text style={s.story} numberOfLines={2}>{m.story}</Text> : null}
-              <Text style={s.small}>{formatDate(m.happened_on)}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <Text style={s.small}>{formatDate(m.happened_on)}</Text>
+                {m.heart_count ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+                    <HeartIcon size={12} filled={m.hearted_by_me} />
+                    <Text style={s.small}>{m.heart_count}</Text>
+                  </View>
+                ) : null}
+                {m.note_count ? <Text style={s.small}>· {m.note_count} {m.note_count === 1 ? 'note' : 'notes'}</Text> : null}
+                {m.audience === 'parents' ? <Text style={s.private}>Just parents</Text> : null}
+              </View>
             </View>
           </Pressable>
         )}
@@ -170,6 +209,7 @@ const s = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   suggest: { width: '48%', flexGrow: 1, minHeight: 56, padding: 12, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.dashed },
   suggestTitle: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink },
+  private: { fontFamily: fonts.bodyBold, fontSize: 11, color: colors.clay, backgroundColor: colors.peach, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, overflow: 'hidden' },
   empty: { alignItems: 'center', padding: 24, gap: 8, borderRadius: 18, backgroundColor: '#fff' },
   emptyTitle: { fontFamily: fonts.display, fontSize: 20, color: colors.ink },
 });

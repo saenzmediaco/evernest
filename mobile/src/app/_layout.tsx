@@ -1,3 +1,4 @@
+import { Caveat_600SemiBold } from '@expo-google-fonts/caveat';
 import { Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
 import { NunitoSans_400Regular, NunitoSans_600SemiBold, NunitoSans_700Bold } from '@expo-google-fonts/nunito-sans';
 import { useFonts } from 'expo-font';
@@ -14,7 +15,7 @@ import { colors, fonts } from '../theme';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
-  const [loaded, fontError] = useFonts({ Fraunces_600SemiBold, NunitoSans_400Regular, NunitoSans_600SemiBold, NunitoSans_700Bold });
+  const [loaded, fontError] = useFonts({ Caveat_600SemiBold, Fraunces_600SemiBold, NunitoSans_400Regular, NunitoSans_600SemiBold, NunitoSans_700Bold });
   // If the fonts can't load, carry on with the phone's own fonts rather than a blank screen.
   const fontsLoaded = loaded || !!fontError;
   return (
@@ -30,7 +31,7 @@ export default function RootLayout() {
 }
 
 function Routes({ fontsLoaded }: { fontsLoaded: boolean }) {
-  const { loading, session, child, loadError, reloadChild } = useApp();
+  const { loading, session, child, loadError, reloadChildren } = useApp();
   const ready = fontsLoaded && !loading;
 
   useEffect(() => {
@@ -47,7 +48,7 @@ function Routes({ fontsLoaded }: { fontsLoaded: boolean }) {
           Check your internet connection and try again. If this keeps happening, the database setup step may not have been run yet.
         </Text>
         <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.muted }}>{loadError}</Text>
-        <PrimaryButton label="Try again" onPress={reloadChild} />
+        <PrimaryButton label="Try again" onPress={() => reloadChildren()} />
       </ScrollView>
     );
   }
@@ -58,14 +59,16 @@ function Routes({ fontsLoaded }: { fontsLoaded: boolean }) {
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="sign-in" />
       </Stack.Protected>
-      <Stack.Protected guard={signedIn && !child}>
-        <Stack.Screen name="setup" />
-      </Stack.Protected>
       <Stack.Protected guard={signedIn && !!child}>
         <Stack.Screen name="index" />
-        <Stack.Screen name="nest" options={{ animation: 'none' }} />
+        <Stack.Screen name="scrapbook" options={{ animation: 'none' }} />
+        <Stack.Screen name="family" options={{ animation: 'none' }} />
         <Stack.Screen name="add" options={{ presentation: 'modal' }} />
         <Stack.Screen name="milestone/[id]" />
+      </Stack.Protected>
+      {/* Start a nest or join one with a code: the first screen with no nest yet, and reachable later from Family. */}
+      <Stack.Protected guard={signedIn}>
+        <Stack.Screen name="setup" options={{ presentation: child ? 'modal' : undefined }} />
       </Stack.Protected>
     </Stack>
   );

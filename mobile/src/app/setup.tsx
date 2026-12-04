@@ -1,46 +1,124 @@
-import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Body, DateField, ErrorText, Field, PrimaryButton, SecondaryButton, Title } from '../components/ui';
 import { useApp } from '../lib/AppContext';
-import { createChild } from '../lib/data';
+import { createChild, joinWithCode, setMyName } from '../lib/data';
 import { todayISO } from '../lib/dates';
-import { colors } from '../theme';
+import { colors, fonts } from '../theme';
 
-/** First run: who is this nest for? */
+type Mode = 'start' | 'join';
+
+/** Start a nest for your child, or join someone's nest with an invite code. */
 export default function Setup() {
   const insets = useSafeAreaInsets();
-  const { setChild, signOut } = useApp();
+  const { child, userId, myName, setMyNameLocal, reloadChildren, signOut } = useApp();
+  const [firstTime] = useState(!child);
+
+  // After the first nest is ready, go straight to its timeline.
+  useEffect(() => {
+    if (firstTime && child) router.replace('/');
+  }, [firstTime, child]);
+  const [mode, setMode] = useState<Mode>('start');
+  const [yourName, setYourName] = useState(myName ?? '');
   const [name, setName] = useState('');
   const [birth, setBirth] = useState(todayISO());
+  const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  async function save() {
+  const needsName = !myName;
+  const ready = (!needsName || yourName.trim().length > 0) && (mode === 'start' ? name.trim().length > 0 : code.trim().length >= 6);
+
+  async function go() {
+    if (!userId) return;
     setBusy(true);
     setError('');
     try {
-      setChild(await createChild(name.trim(), birth));
+      if (needsName) {
+        await setMyName(userId, yourName.trim());
+        setMyNameLocal(yourName.trim());
+      }
+      const id = mode === 'start' ? (await createChild(name.trim(), birth)).id : await joinWithCode(code);
+      await reloadChildren(id);
+      if (!firstTime) router.back();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save. Please try again.');
+      setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
       setBusy(false);
     }
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.cream }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ flexGrow: 1, padding: 24, paddingTop: insets.top + 40, paddingBottom: insets.bottom + 24, gap: 16, backgroundColor: colors.cream }}
+        contentContainerStyle={{ flexGrow: 1, padding: 24, paddingTop: firstTime ? insets.top + 40 : 24, paddingBottom: insets.bottom + 24, gap: 16 }}
       >
-        <Title>Who is this nest for?</Title>
-        <Body muted>Add your little one. You can change this later.</Body>
-        <Field label="Child's first name" value={name} onChangeText={setName} placeholder="e.g. Mila" autoCapitalize="words" maxLength={80} />
-        <DateField label="Birthday" value={birth} onChange={setBirth} maximumDate={new Date()} />
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Title style={{ flex: 1 }}>{firstTime ? 'Welcome to EverNest' : 'Add a nest'}</Title>
+          {!firstTime && (
+            <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ padding: 12 }}>
+              <Text style={s.cancel}>Cancel</Text>
+            </Pressable>
+          )}
+        </View>
+
+        <View style={s.switcher}>
+          {(['start', 'join'] as Mode[]).map((m) => (
+            <Pressable
+              key={m}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: mode === m }}
+              onPress={() => {
+                setMode(m);
+                setError('');
+              }}
+              style={[s.switchItem, mode === m && s.switchOn]}
+            >
+              <Text style={[s.switchText, mode === m && { color: colors.ink }]}>{m === 'start' ? 'Add my child' : 'I have an invite code'}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        {needsName && (
+          <Field label="Your name, as family will see it" value={yourName} onChangeText={setYourName} placeholder="e.g. Gigi, Mom, Grandma Rosa" autoCapitalize="words" maxLength={60} />
+        )}
+
+        {mode === 'start' ? (
+          <>
+            <Body muted>Start a nest for your little one. You can invite a co-parent and family next.</Body>
+            <Field label="Child's first name" value={name} onChangeText={setName} placeholder="e.g. Mila" autoCapitalize="words" maxLength={80} />
+            <DateField label="Birthday" value={birth} onChange={setBirth} maximumDate={new Date()} />
+          </>
+        ) : (
+          <>
+            <Body muted>Someone invited you? Type the 6-letter code from their message.</Body>
+            <Field
+              label="Invite code"
+              value={code}
+              onChangeText={(t) => setCode(t.toUpperCase())}
+              placeholder="e.g. KD8AC9"
+              autoCapitalize="characters"
+              autoCorrect={false}
+              maxLength={8}
+              style={{ fontFamily: fonts.bodyBold, fontSize: 20, letterSpacing: 4 }}
+            />
+          </>
+        )}
+
         <ErrorText>{error}</ErrorText>
-        <PrimaryButton label="Start the timeline" onPress={save} disabled={!name.trim()} busy={busy} />
-        <SecondaryButton label="Use a different account" onPress={signOut} color={colors.muted} />
+        <PrimaryButton label={mode === 'start' ? 'Start the timeline' : 'Join the nest'} onPress={go} disabled={!ready} busy={busy} />
+        {firstTime && <SecondaryButton label="Use a different account" onPress={signOut} color={colors.muted} />}
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
+
+const s = StyleSheet.create({
+  cancel: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.muted },
+  switcher: { flexDirection: 'row', backgroundColor: colors.lineSoft, borderRadius: 14, padding: 4 },
+  switchItem: { flex: 1, minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  switchOn: { backgroundColor: '#fff' },
+  switchText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.muted, textAlign: 'center' },
+});
