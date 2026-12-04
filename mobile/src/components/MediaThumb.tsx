@@ -1,0 +1,43 @@
+import { Image } from 'expo-image';
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import type { Milestone } from '../lib/data';
+import { fonts, toneFor } from '../theme';
+import { PhotoIcon, PlayIcon } from './Icons';
+
+/** Square-ish preview of a milestone's photo, or a soft tile for videos and text-only entries. */
+export function MediaThumb({ m, style, iconSize = 30 }: { m: Milestone; style?: StyleProp<ViewStyle>; iconSize?: number }) {
+  const tone = toneFor(m.id);
+  const isPhoto = m.media_type === 'photo' && !!m.media_url;
+  return (
+    <View style={[s.box, { backgroundColor: tone }, style]}>
+      {isPhoto ? (
+        <Image
+          source={{ uri: m.media_url!, cacheKey: m.media_path ?? undefined }}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          transition={150}
+          accessibilityIgnoresInvertColors
+        />
+      ) : m.media_type === 'video' ? (
+        <View style={s.play}>
+          <PlayIcon size={iconSize * 0.7} />
+        </View>
+      ) : (
+        <PhotoIcon size={iconSize} />
+      )}
+      {m.media_type === 'video' && (
+        <View style={s.badge}>
+          <Text style={s.badgeText}>VIDEO</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  box: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  play: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(43,38,34,.55)', alignItems: 'center', justifyContent: 'center', paddingLeft: 3 },
+  badge: { position: 'absolute', bottom: 6, left: 6, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: 'rgba(43,38,34,.75)' },
+  badgeText: { color: '#fff', fontFamily: fonts.bodyBold, fontSize: 11 },
+});
+

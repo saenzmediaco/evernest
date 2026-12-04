@@ -1,0 +1,70 @@
+# EverNest phone app
+
+The EverNest app for iPhone and Android: sign in, add a milestone with a photo or video and the story behind it, and see every first on one timeline.
+
+It uses the same Supabase project as the EverNest website in this repository, so children you already added there show up here too.
+
+**What's in version 1:** create an account and sign in · add your child · add, edit and delete milestones with a photo or video, a date, a kind and a story · the timeline with filters and "Coming up" suggestions.
+**Coming next:** inviting a co-parent and family, family notes and hearts, the scrapbook.
+
+---
+
+## Set it up (about 20 minutes, once)
+
+You'll do three things: get the database ready, start the app on your computer, and open it on your phone.
+
+### 1. Get the database ready in Supabase
+
+1. Go to [supabase.com/dashboard](https://supabase.com/dashboard) and sign in. Open the project you use for EverNest. (No project yet? Click **New project**, give it a name and a database password, pick the free plan, and wait a minute for it to start.)
+2. In the left menu, click **SQL Editor**, then **New query**.
+3. Open the file [`supabase/schema.sql`](supabase/schema.sql) in this folder, copy everything in it, paste it into the editor, and click **Run**. You should see "Success. No rows returned." It's safe to run again later; it doesn't touch what you already have.
+4. *(Recommended while testing)* In the left menu, go to **Authentication → Sign In / Providers → Email** and turn off **Confirm email**, then save. This lets you sign up in the app without clicking an email link. You can turn it back on before you share the app.
+5. Go to **Project Settings → API Keys** (on some projects it's called **API**). Keep this page open: you'll need the **Project URL** and the **anon public** key (newer projects call it the **publishable** key). Never use the key marked **secret** or **service_role** in the app.
+
+### 2. Start the app on your computer
+
+1. Install **Node.js** (the "LTS" version) from [nodejs.org](https://nodejs.org) if you don't have it.
+2. Get this code onto your computer: install [GitHub Desktop](https://desktop.github.com), sign in, and choose **File → Clone repository → saenzmediaco/evernest**.
+3. In the `mobile` folder, make a copy of the file `.env.example` and name the copy `.env`. Open it in any text editor and paste your two values from step 1.5 after the `=` signs:
+   ```
+   EXPO_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+   EXPO_PUBLIC_SUPABASE_ANON_KEY=your-anon-public-key
+   ```
+   Save it. This file stays on your computer and is never uploaded.
+4. Open **Terminal** (Mac) or **PowerShell** (Windows), go into the `mobile` folder, and run these two commands (the first one takes a few minutes the first time):
+   ```
+   npm install
+   npx expo start
+   ```
+   A QR code appears.
+
+### 3. Open it on your phone
+
+1. Install **Expo Go** from the App Store or Google Play.
+2. Make sure your phone is on the same Wi-Fi as your computer.
+3. iPhone: point the **Camera** app at the QR code and tap the link. Android: open **Expo Go** and tap **Scan QR code**.
+4. EverNest opens. Tap **Create account**, then add your child and your first milestone.
+
+If the phone can't connect (common on work or public Wi-Fi), stop the app with Ctrl+C and start it with `npx expo start --tunnel` instead.
+
+---
+
+## How it works (for developers)
+
+- Expo SDK 58 with Expo Router; screens live in `src/app/`.
+- Supabase handles sign-in (email and password), the database and file storage.
+- Photos and videos go to a **private** storage bucket called `media`, in a folder per child. The app shows them through links that expire after a few hours.
+- Access rules are enforced in the database (row level security), not only in the app: only people who are members of a child's nest can see its milestones and files. Today that's the parent who created it; the `child_members` table is ready for co-parents (can add and edit) and family (can view) in the next version.
+- The website's `children` table is reused as is. The phone app adds `child_members` and `milestones`.
+
+Useful commands, from the `mobile` folder:
+
+```
+npx expo start        # run the app
+npx tsc --noEmit      # check types
+npx eslint src        # lint
+```
+
+### Publishing to the app stores (later)
+
+Testing in Expo Go is free. To put EverNest in the App Store and Google Play you'll need an Apple Developer account ($99 a year) and a Google Play developer account ($25 once), then build with [EAS](https://docs.expo.dev/build/introduction/): `npx eas-cli@latest build`.
