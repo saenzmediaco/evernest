@@ -14,7 +14,9 @@ import { colors, fonts } from '../theme';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({ Fraunces_600SemiBold, NunitoSans_400Regular, NunitoSans_600SemiBold, NunitoSans_700Bold });
+  const [loaded, fontError] = useFonts({ Fraunces_600SemiBold, NunitoSans_400Regular, NunitoSans_600SemiBold, NunitoSans_700Bold });
+  // If the fonts can't load, carry on with the phone's own fonts rather than a blank screen.
+  const fontsLoaded = loaded || !!fontError;
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
