@@ -6,6 +6,8 @@ import { supabase } from '../lib/supabase';
 import { fonts } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { Logo } from '../components/Logo';
+import { resetRedirectUrl } from '../lib/authLinks';
+import { router } from 'expo-router';
 
 type Mode = 'signIn' | 'signUp';
 
@@ -51,9 +53,9 @@ export default function SignIn() {
       setError('Type your email above first, then tap "Forgot password" again.');
       return;
     }
-    const { error: e } = await supabase.auth.resetPasswordForEmail(email.trim());
+    const { error: e } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: resetRedirectUrl() });
     if (e) setError(e.message);
-    else setNotice('If that email has an account, a reset link is on its way.');
+    else setNotice('If that email has an account, a reset link is on its way. Open it on this phone.');
   }
 
   return (
@@ -104,6 +106,9 @@ export default function SignIn() {
             </Pressable>
           )}
         </View>
+        <Pressable accessibilityRole="link" onPress={() => router.push('/privacy')} style={{ alignSelf: 'center', padding: 12, marginTop: 'auto' }}>
+          <Text style={[s.link, { color: colors.muted }]}>Privacy policy</Text>
+        </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
   );

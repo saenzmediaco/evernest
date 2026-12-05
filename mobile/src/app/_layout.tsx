@@ -1,13 +1,15 @@
 import { Manrope_500Medium, Manrope_600SemiBold } from '@expo-google-fonts/manrope';
 import { Outfit_500Medium, Outfit_600SemiBold } from '@expo-google-fonts/outfit';
 import { useFonts } from 'expo-font';
-import { SplashScreen, Stack } from 'expo-router';
+import * as Linking from 'expo-linking';
+import { router, SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
-import { ScrollView, Text } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, ScrollView, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PrimaryButton } from '../components/ui';
 import { AppProvider, useApp } from '../lib/AppContext';
+import { handleAuthLink } from '../lib/authLinks';
 import { isConfigured } from '../lib/supabase';
 import { fonts } from '../theme';
 import { ThemeProvider, useTheme } from '../lib/ThemeContext';
@@ -57,6 +59,36 @@ function Routes({ fontsLoaded }: { fontsLoaded: boolean }) {
   const { colors } = useTheme();
   const { loading, session, child, loadError, reloadChildren } = useApp();
   const ready = fontsLoaded && !loading;
+  const recovery = useRef(false);
+  const [linkSeen, setLinkSeen] = useState(0);
+  const [linkError, setLinkError] = useState('');
+
+  // Password-reset links from email open the app with sign-in tokens attached.
+  useEffect(() => {
+    const handle = (url: string | null) =>
+      handleAuthLink(url)
+        .then((type) => {
+          if (type === 'recovery') {
+            recovery.current = true;
+            setLinkSeen((n) => n + 1);
+          }
+        })
+        .catch((e) => setLinkError(e instanceof Error ? e.message : 'That link didn’t work.'));
+    Linking.getInitialURL().then(handle);
+    const sub = Linking.addEventListener('url', ({ url }) => handle(url));
+    return () => sub.remove();
+  }, []);
+
+  useEffect(() => {
+    if (recovery.current && session && ready) {
+      recovery.current = false;
+      router.push('/reset-password');
+    }
+  }, [linkSeen, session, ready]);
+
+  useEffect(() => {
+    if (linkError) Alert.alert('That link didn’t work', `${linkError}\n\nAsk for a new reset email from the sign-in screen.`, [{ text: 'OK', onPress: () => setLinkError('') }]);
+  }, [linkError]);
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
@@ -102,7 +134,9 @@ function Routes({ fontsLoaded }: { fontsLoaded: boolean }) {
       {/* Start a nest or join one with a code: the first screen with no nest yet, and reachable later from Family. */}
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="setup" options={{ presentation: child ? 'modal' : undefined }} />
+        <Stack.Screen name="reset-password" />
       </Stack.Protected>
+      <Stack.Screen name="privacy" />
     </Stack>
   );
 }

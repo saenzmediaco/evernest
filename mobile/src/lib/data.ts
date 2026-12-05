@@ -614,6 +614,16 @@ async function callFunction<T>(name: string, body: Record<string, unknown>): Pro
   return data as T;
 }
 
+/** Permanently deletes the signed-in account (see supabase/functions/delete-account). */
+export async function deleteAccount(): Promise<void> {
+  try {
+    await callFunction<{ ok: boolean }>('delete-account', {});
+  } catch (e) {
+    const m = e instanceof Error ? e.message : '';
+    throw new Error(/assistant/.test(m) ? 'Couldn’t reach EverNest to delete your account. Check your connection and try again.' : m);
+  }
+}
+
 export type AskTurn = { role: 'user' | 'assistant'; content: string };
 export type AskAnswer = { answer: string; moment_ids: string[]; found: boolean };
 

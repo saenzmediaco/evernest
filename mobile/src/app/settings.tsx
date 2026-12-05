@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../components/Icons';
 import { Body, DateField, Field, PrimaryButton, SecondaryButton, Title } from '../components/ui';
 import { useApp } from '../lib/AppContext';
-import { canEdit, setChildTheme, setMyName, updateChild } from '../lib/data';
+import { canEdit, deleteAccount, setChildTheme, setMyName, updateChild } from '../lib/data';
 import { todayISO } from '../lib/dates';
 import { makeStyles, useTheme, type Appearance } from '../lib/ThemeContext';
 import { fonts } from '../theme';
@@ -66,9 +66,60 @@ export default function Settings() {
             }
           />
 
+          <DeleteAccount onDeleted={signOut} />
+
+          <Pressable accessibilityRole="link" onPress={() => router.push('/privacy')} style={{ alignSelf: 'center', padding: 8 }}>
+            <Text style={s.footLink}>Privacy policy</Text>
+          </Pressable>
+
           <Logo color={colors.muted} size={34} style={{ alignSelf: 'center', marginTop: 18, opacity: 0.8 }} />
         </ScrollView>
       </KeyboardAvoidingView>
+    </View>
+  );
+}
+
+/** Deletes the account for good, after two confirmations. Apple requires this inside the app. */
+function DeleteAccount({ onDeleted }: { onDeleted: () => Promise<void> }) {
+  const { colors } = useTheme();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+
+  async function run() {
+    setBusy(true);
+    setMsg('');
+    try {
+      await deleteAccount();
+      await onDeleted();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Couldn’t delete your account.');
+      setBusy(false);
+    }
+  }
+
+  function confirm() {
+    Alert.alert(
+      'Delete your account?',
+      'Nests you started go to their co-parent if they have one. Otherwise the nest and every photo, video, story and letter in it are deleted forever. You’ll also leave every nest you joined.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Continue',
+          style: 'destructive',
+          onPress: () =>
+            Alert.alert('This can’t be undone', 'Delete your EverNest account and its memories now?', [
+              { text: 'Keep my account', style: 'cancel' },
+              { text: 'Delete forever', style: 'destructive', onPress: run },
+            ]),
+        },
+      ],
+    );
+  }
+
+  return (
+    <View style={{ gap: 6 }}>
+      <SecondaryButton label={busy ? 'Deleting…' : 'Delete account'} color={colors.danger} onPress={busy ? () => {} : confirm} />
+      {msg ? <Body style={{ color: colors.danger, textAlign: 'center' }}>{msg}</Body> : null}
     </View>
   );
 }
@@ -226,6 +277,7 @@ const useStyles = makeStyles((colors) => ({
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
   h2: { fontFamily: fonts.display, fontSize: 19, color: colors.ink },
+  footLink: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.muted },
   card: { padding: 18, borderRadius: 24, backgroundColor: colors.paper, gap: 12 },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   swatch: { width: '31%', flexGrow: 1, padding: 10, gap: 8, borderRadius: 16, borderWidth: 2 },

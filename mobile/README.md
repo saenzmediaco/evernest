@@ -88,6 +88,16 @@ npx tsc --noEmit      # check types
 npx eslint src        # lint
 ```
 
-### Publishing to the app stores (later)
+### Publishing to TestFlight and the App Store
 
-Testing in Expo Go is free. To put EverNest in the App Store and Google Play you'll need an Apple Developer account ($99 a year) and a Google Play developer account ($25 once), then build with [EAS](https://docs.expo.dev/build/introduction/): `npx eas-cli@latest build`.
+You need an Apple Developer account ($99 a year, from developer.apple.com/programs). Then, once:
+
+1. **Let reset emails open the app.** In Supabase, go to Authentication → URL Configuration → Redirect URLs and add `evernest://**` and `exp://**`.
+2. **Turn on in-app account deletion.** From this `mobile` folder: `npx supabase functions deploy delete-account --use-api --yes`.
+3. **Connect the project to Expo's build service.** `npx eas-cli@latest login`, then `npx eas-cli@latest init`.
+4. **Give the cloud build your Supabase address and public key** (the `.env` file isn't uploaded):
+   `npx eas-cli@latest env:create --environment production --environment preview --name EXPO_PUBLIC_SUPABASE_URL --value https://YOUR-PROJECT.supabase.co --visibility plaintext`
+   and the same for `EXPO_PUBLIC_SUPABASE_ANON_KEY` (and `EXPO_PUBLIC_SUPPORT_EMAIL`).
+5. **Build and send to TestFlight.** `npx eas-cli@latest build --platform ios --profile production --auto-submit`. It asks you to sign in to Apple the first time and handles certificates for you. About 20 minutes later the build appears in TestFlight, where you can invite testers.
+
+The privacy policy is in the app (Settings → Privacy policy) and on the website at `/privacy`; App Store Connect asks for that web address.
