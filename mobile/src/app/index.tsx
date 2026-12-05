@@ -116,11 +116,11 @@ export default function Timeline() {
         </View>
 
         <View style={s.stats}>
-          <View style={[s.stat, { backgroundColor: '#FCEFC7' }]}>
+          <View style={[s.stat, { backgroundColor: '#FDF0C8' }]}>
             <Text style={s.statNum}>{all.length}</Text>
             <Text style={s.statLabel}>{all.length === 1 ? 'moment' : 'moments'}</Text>
           </View>
-          <View style={[s.stat, { backgroundColor: '#FFD9E6' }]}>
+          <View style={[s.stat, { backgroundColor: '#DDEFFA' }]}>
             <HeartIcon size={16} filled />
             <Text style={s.statNum}>{hearts}</Text>
             <Text style={s.statLabel}>{hearts === 1 ? 'heart' : 'hearts'}</Text>
@@ -269,7 +269,7 @@ const s = StyleSheet.create({
   tile: { width: '32.2%', aspectRatio: 1, borderRadius: 18, borderWidth: 4, overflow: 'hidden' },
   tag: { position: 'absolute', left: 8, bottom: 8, maxWidth: '85%', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10 },
   tagText: { fontFamily: fonts.display, fontSize: 13 },
-  lock: { position: 'absolute', top: 8, left: 8, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: 'rgba(30,20,24,.7)' },
+  lock: { position: 'absolute', top: 8, left: 8, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: 'rgba(26,33,32,.7)' },
   lockText: { fontFamily: fonts.bodyBold, fontSize: 10, color: '#fff' },
   next: { borderStyle: 'dashed', borderWidth: 2, borderColor: colors.coral, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
   nextPlus: { fontFamily: fonts.display, fontSize: 30, lineHeight: 32, color: colors.coral },

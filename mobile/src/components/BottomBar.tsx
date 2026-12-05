@@ -59,7 +59,7 @@ const s = StyleSheet.create({
     marginTop: 6,
     borderRadius: 32,
     backgroundColor: '#FFFFFF',
-    shadowColor: '#1E1418',
+    shadowColor: '#1A2120',
     shadowOpacity: 0.12,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },

@@ -316,6 +316,6 @@ const s = StyleSheet.create({
   shareText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.sage },
   choice: { flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: colors.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   choiceText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
-  invite: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 12, borderRadius: 18, backgroundColor: '#FCEFC7' },
+  invite: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 12, borderRadius: 18, backgroundColor: '#FDF0C8' },
   code: { fontFamily: fonts.bodyBold, fontSize: 20, letterSpacing: 3, color: colors.ink },
 });
