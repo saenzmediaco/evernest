@@ -4,15 +4,14 @@
 
 /* EverNest brand colors (see /branding/README.md) */
 :root {
-  --evernest-ivory: #F5F1E9;
-  --evernest-sage: #899486;
-  --evernest-forest: #39473D;
-  --evernest-taupe: #B7A997;
-  --evernest-charcoal: #343632;
+  --evernest-ink: #1D1D1B;
+  --evernest-sage: #C3CFB7;
+  --evernest-orange: #EE6A3C;
+  --evernest-paper: #F6F7F3;
   --evernest-white: #FFFFFF;
 }
 
 body {
-  background: var(--evernest-ivory);
-  color: var(--evernest-charcoal);
+  background: var(--evernest-paper);
+  color: var(--evernest-ink);
 }

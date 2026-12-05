@@ -62,7 +62,7 @@ export default function SignIn() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[s.wrap, { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24 }]}
       >
-        <Logo layout="stacked" size={72} color={colors.sage} style={{ marginBottom: 18 }} />
+        <Logo layout="stacked" size={72} color={colors.ink} eggColor={colors.coral} style={{ marginBottom: 18 }} />
         <Body muted style={{ textAlign: 'center', marginBottom: 12 }}>
           Every first, in one place. Photos, videos and the story behind them.
         </Body>

@@ -37,22 +37,22 @@ const INK2 = '#2E2A33';
 
 export const SCHEMES: Scheme[] = [
   {
-    // The EverNest brand colors: warm ivory, forest, sage and taupe. The default for every nest.
+    // The EverNest brand colors: ink, sage and one warm orange (the egg in the logo). The default for every nest.
     id: 'evernest',
     name: 'EverNest',
-    blurb: 'Ivory, forest and sage',
+    blurb: 'Ink, sage and orange',
     categories: 'natural',
     light: {
-      cream: '#F5F1E9', paper: '#FFFFFF', paperWarm: '#ECE6DA', ink: '#343632', muted: '#62655E', tabIdle: '#62655E',
-      sage: '#39473D', sageDark: '#2B362E', sageSoft: '#DDE2D9', sageDisabled: '#A9B1A6', onSage: '#F5F1E9',
-      line: '#E3DDD1', lineSoft: '#ECE6DA', dashed: '#899486', clay: '#B7A997', peach: '#EFE3D6',
-      coral: '#899486', onCoral: '#1F2620', letter: '#FBF7EE', danger: '#A63A2B',
+      cream: '#F6F7F3', paper: '#FFFFFF', paperWarm: '#ECEFE6', ink: '#1D1D1B', muted: '#5E625B', tabIdle: '#5E625B',
+      sage: '#1D1D1B', sageDark: '#000000', sageSoft: '#DDE5D4', sageDisabled: '#A9ADA5', onSage: '#FFFFFF',
+      line: '#E3E6DD', lineSoft: '#ECEFE6', dashed: '#8FA083', clay: '#EE6A3C', peach: '#FBE1D6',
+      coral: '#EE6A3C', onCoral: '#FFFFFF', letter: '#FFF8EC', danger: '#B42318',
     },
     dark: {
-      cream: '#1E221F', paper: '#272C28', paperWarm: '#303631', ink: '#F5F1E9', muted: '#B5B8AE', tabIdle: '#B5B8AE',
-      sage: '#C9D2C3', sageDark: '#E1E7DC', sageSoft: '#34403A', sageDisabled: '#4C574F', onSage: '#1E2620',
-      line: '#3A403B', lineSoft: '#303631', dashed: '#899486', clay: '#B7A997', peach: '#3E352C',
-      coral: '#899486', onCoral: '#141814', letter: '#2C2A24', danger: '#F08A7A',
+      cream: '#161716', paper: '#202220', paperWarm: '#2A2D29', ink: '#F4F5F0', muted: '#B1B6AC', tabIdle: '#B1B6AC',
+      sage: '#C3CFB7', sageDark: '#DCE5D2', sageSoft: '#2E372A', sageDisabled: '#4A5246', onSage: '#1D1D1B',
+      line: '#33372F', lineSoft: '#2A2D29', dashed: '#8FA083', clay: '#EE6A3C', peach: '#3D271E',
+      coral: '#EE6A3C', onCoral: '#1D1D1B', letter: '#2A2620', danger: '#F97066',
     },
   },
   {
@@ -213,7 +213,7 @@ export const TONES: Record<Mode, string[]> = {
   dark: ['#3D3420', '#2C3A2F', '#43312A', '#2B3541', '#373045', '#3A3424'],
 };
 
-/** Calm, natural kind-of-moment colors for the EverNest brand scheme. Same hues as the other sets. */
+/** Soft, natural kind-of-moment colors for the EverNest brand scheme. Same hues as the other sets. */
 export const NATURAL_CATEGORY_COLORS: Record<Mode, Record<string, CategoryColor>> = {
   light: {
     Firsts: { fill: '#E3C98F', onFill: '#343632', text: '#7A5F22', soft: '#F3EAD6' },

@@ -34,14 +34,14 @@ export function categoryColor(category: string) {
 
 export const tones = ['#FBEBC0', '#DCE8DE', '#FBE2D7', '#E1EAF3', '#EDE6F5', '#FFF3D6'];
 
-/** EverNest brand type: Newsreader (serif) for titles, Manrope (sans) for everything you read and tap. */
+/** EverNest brand type: Outfit for titles (and the logo), Manrope for everything you read and tap. */
 export const fonts = {
-  display: 'Newsreader_500Medium',
-  heading: 'Newsreader_500Medium',
+  display: 'Outfit_600SemiBold',
+  heading: 'Outfit_600SemiBold',
   body: 'Manrope_500Medium',
   bodySemi: 'Manrope_600SemiBold',
   bodyBold: 'Manrope_600SemiBold',
-  hand: 'Newsreader_400Regular_Italic',
+  hand: 'Outfit_500Medium',
 };
 
 export function toneFor(id: string): string {

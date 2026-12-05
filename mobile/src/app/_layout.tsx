@@ -1,5 +1,5 @@
 import { Manrope_500Medium, Manrope_600SemiBold } from '@expo-google-fonts/manrope';
-import { Newsreader_400Regular_Italic, Newsreader_500Medium } from '@expo-google-fonts/newsreader';
+import { Outfit_500Medium, Outfit_600SemiBold } from '@expo-google-fonts/outfit';
 import { useFonts } from 'expo-font';
 import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -16,8 +16,8 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   const [loaded, fontError] = useFonts({
-    Newsreader_500Medium,
-    Newsreader_400Regular_Italic,
+    Outfit_600SemiBold,
+    Outfit_500Medium,
     Manrope_500Medium,
     Manrope_600SemiBold,
   });
