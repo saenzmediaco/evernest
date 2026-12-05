@@ -5,6 +5,7 @@ import { useApp } from '../lib/AppContext';
 import { canEdit } from '../lib/data';
 import { fonts } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
+import { schemeById } from '../themes';
 import { Glass, useGlassAvailable } from './Glass';
 
 type Tab = 'timeline' | 'scrapbook' | 'family';
@@ -31,7 +32,9 @@ export function useBottomBarSpace(withAsk = false) {
  */
 export function BottomBar({ active, ask }: { active: Tab; ask?: string }) {
   const s = useStyles();
-  const { colors } = useTheme();
+  const { mode } = useTheme();
+  // The menu and + always use the EverNest brand colors, whatever color theme the nest has.
+  const colors = schemeById('evernest')[mode];
   const glass = useGlassAvailable();
   const insets = useSafeAreaInsets();
   const { child } = useApp();
@@ -44,14 +47,14 @@ export function BottomBar({ active, ask }: { active: Tab; ask?: string }) {
     <View pointerEvents="box-none" style={[s.wrap, { paddingBottom: pad }]}>
       {ask ? (
         <Pressable accessibilityRole="button" accessibilityLabel={ask} onPress={() => router.push('/ask')}>
-          <Glass interactive style={s.ask}>
+          <Glass interactive fallback={colors.paper} style={s.ask}>
             <Text style={s.askSpark}>✦</Text>
             <Text style={s.askText} numberOfLines={1}>{ask}</Text>
           </Glass>
         </Pressable>
       ) : null}
       <View style={s.row}>
-        <Glass style={s.bar}>
+        <Glass fallback={colors.paper} style={s.bar}>
           {TABS.map(({ key, label, href }) => {
             const on = key === active;
             return (
@@ -79,7 +82,9 @@ export function BottomBar({ active, ask }: { active: Tab; ask?: string }) {
   );
 }
 
-const useStyles = makeStyles((colors) => ({
+const useStyles = makeStyles((_theme, mode) => {
+  const colors = schemeById('evernest')[mode];
+  return {
   wrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 14, gap: GAP },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   bar: { flex: 1, flexDirection: 'row', height: BAR, padding: 5, borderRadius: BAR / 2 },
@@ -91,4 +96,5 @@ const useStyles = makeStyles((colors) => ({
   ask: { flexDirection: 'row', alignItems: 'center', gap: 10, height: ASK, paddingHorizontal: 18, borderRadius: ASK / 2 },
   askSpark: { fontFamily: fonts.display, fontSize: 18, color: colors.coral },
   askText: { flex: 1, fontFamily: fonts.bodySemi, fontSize: 15, color: colors.muted },
-}));
+  };
+});
