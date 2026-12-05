@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActionSheetIOS, ActivityIndicator, Alert, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActionSheetIOS, ActivityIndicator, Alert, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar } from '../components/BottomBar';
 import { ChevronDown, HeartIcon } from '../components/Icons';
@@ -18,6 +18,7 @@ const TILTS = ['-1deg', '2deg', '-2deg', '1.5deg', '-1.5deg', '1deg'];
 
 export default function Timeline() {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const { child, children: nests, selectChild, userId } = useApp();
   const editor = canEdit(child?.role);
   const [items, setItems] = useState<Milestone[] | null>(null);
@@ -55,6 +56,8 @@ export default function Timeline() {
   const birth = child.birthdate;
   const months = birth ? monthsBetween(birth, todayISO()) : null;
   const newest = all[0];
+  // Big age number scales with the screen so two or three digits never get cut off.
+  const bigSize = Math.min(124, Math.round(width * 0.3));
 
   function switchNest() {
     const others = nests.filter((n) => n.id !== child!.id);
@@ -113,7 +116,15 @@ export default function Timeline() {
         <View style={s.hero}>
           {months !== null ? (
             <>
-              <Text accessibilityLabel={`${months} months`} style={s.bigNum}>{String(months).padStart(2, '0')}</Text>
+              <Text
+                accessibilityLabel={`${months} months`}
+                style={[s.bigNum, { fontSize: bigSize, lineHeight: Math.round(bigSize * 1.22), maxWidth: width * 0.52 }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.5}
+              >
+                {String(months).padStart(2, '0')}
+              </Text>
               <View style={{ flex: 1, paddingBottom: 18 }}>
                 <Text style={s.heroLabel}>{months === 1 ? 'month' : 'months'}</Text>
                 <Text accessibilityRole="header" style={s.heroName} numberOfLines={2}>of {child.name}</Text>
@@ -291,7 +302,7 @@ const s = StyleSheet.create({
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, minHeight: 40, borderRadius: 20, backgroundColor: colors.paperWarm, flexShrink: 1 },
   pillText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink },
   hero: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginTop: 6 },
-  bigNum: { fontFamily: fonts.display, fontSize: 124, lineHeight: 132, color: colors.sage, letterSpacing: -4 },
+  bigNum: { fontFamily: fonts.display, color: colors.sage, letterSpacing: -2, paddingRight: 4, includeFontPadding: false },
   heroLabel: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.muted },
   heroName: { fontFamily: fonts.display, fontSize: 26, lineHeight: 30, color: colors.ink },
   small: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, lineHeight: 18 },
