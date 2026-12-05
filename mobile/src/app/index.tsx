@@ -271,7 +271,7 @@ export default function Timeline() {
           </View>
         )}
       </ScrollView>
-      <BottomBar active="timeline" ask={`Ask about ${child.name}’s memories…`} />
+      <BottomBar active="timeline" ask={`Search or ask about ${child.name}’s memories…`} />
       {/* Floating glass header: whose nest, albums, search, settings */}
       <View pointerEvents="box-none" style={[s.topRow, s.topFloat, { top: insets.top + 6 }]}>
         <Pressable accessibilityRole="button" accessibilityHint="Switch to another child's nest" onPress={switchNest} style={{ flexShrink: 1 }}>
@@ -285,11 +285,6 @@ export default function Timeline() {
           <Pressable accessibilityRole="button" accessibilityLabel="Albums" onPress={() => router.push('/albums')}>
             <Glass interactive style={s.pill}>
               <Text style={s.pillText}>Albums</Text>
-            </Glass>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Search moments" onPress={() => router.push('/search')}>
-            <Glass interactive style={s.pill}>
-              <Text style={s.pillText}>Search</Text>
             </Glass>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')}>

@@ -46,7 +46,7 @@ export function BottomBar({ active, ask }: { active: Tab; ask?: string }) {
   return (
     <View pointerEvents="box-none" style={[s.wrap, { paddingBottom: pad }]}>
       {ask ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={ask} onPress={() => router.push('/ask')}>
+        <Pressable accessibilityRole="button" accessibilityLabel={ask} onPress={() => router.push('/search')}>
           <Glass interactive fallback={colors.paper} style={s.ask}>
             <Text style={s.askSpark}>✦</Text>
             <Text style={s.askText} numberOfLines={1}>{ask}</Text>
