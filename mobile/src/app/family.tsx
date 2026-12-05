@@ -13,6 +13,7 @@ import {
   listOpenInvites,
   removeMember,
   setMyName,
+  nestTitle,
   updateChild,
   type Invite,
   type Member,
@@ -106,7 +107,7 @@ export default function Family() {
   function confirmRemove(mem: Member) {
     const leaving = mem.user_id === userId;
     Alert.alert(
-      leaving ? `Leave ${child!.name}'s nest?` : `Remove ${mem.name}?`,
+      leaving ? `Leave ${nestTitle(child!)}?` : `Remove ${mem.name}?`,
       leaving ? 'You won’t see these milestones anymore unless you’re invited again.' : 'They won’t see these milestones anymore. You can invite them again later.',
       [
         { text: 'Cancel', style: 'cancel' },
@@ -132,7 +133,7 @@ export default function Family() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: 32, gap: 14 }}>
           <Text style={s.small}>Sharing</Text>
-          <Title style={{ marginTop: -10 }}>{child.name}’s nest</Title>
+          <Title style={{ marginTop: -10 }}>{nestTitle(child)}</Title>
           <Body muted>
             Only people in this nest can see {child.name}’s milestones. Co-parents can add and edit; family can view, heart and leave notes.
           </Body>
@@ -241,14 +242,16 @@ function ChildDetails() {
   const { child, reloadChildren } = useApp();
   const [name, setName] = useState(child?.name ?? '');
   const [birth, setBirth] = useState(child?.birthdate ?? todayISO());
+  const [family, setFamily] = useState(child?.family_name ?? '');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   if (!child) return null;
-  const changed = name.trim() !== child.name || birth !== child.birthdate;
+  const changed = name.trim() !== child.name || birth !== child.birthdate || family.trim() !== (child.family_name ?? '');
   return (
     <View style={s.card}>
       <Text style={s.h2}>{child.name}’s details</Text>
       <Field label="First name" value={name} onChangeText={(t) => { setName(t); setMsg(''); }} autoCapitalize="words" maxLength={80} />
+      <Field label="Family last name" value={family} onChangeText={(t) => { setFamily(t); setMsg(''); }} placeholder="e.g. Saenz, for “The Saenz Nest”" autoCapitalize="words" maxLength={60} />
       <DateField label="Birthday" value={birth} onChange={(d) => { setBirth(d); setMsg(''); }} maximumDate={new Date()} />
       {msg ? <Body style={{ color: msg === 'Saved.' ? colors.sage : colors.danger }}>{msg}</Body> : null}
       <PrimaryButton
@@ -258,7 +261,7 @@ function ChildDetails() {
         onPress={async () => {
           setBusy(true);
           try {
-            await updateChild(child, name.trim(), birth);
+            await updateChild(child, name.trim(), birth, family.trim());
             await reloadChildren(child.id);
             setMsg('Saved.');
           } catch (e) {

@@ -14,7 +14,15 @@ export type Child = {
   birthdate: string | null;
   /** The signed-in person's role in this child's nest. */
   role: Role;
+  /** The family's last name, for "The Saenz Nest". Empty until set (needs the step 4 update). */
+  family_name?: string;
 };
+
+/** "The Saenz Nest", or "Mila's nest" when no family name is set. */
+export function nestTitle(c: Pick<Child, 'name' | 'family_name'>): string {
+  const f = c.family_name?.trim();
+  return f ? `The ${f} Nest` : `${c.name}’s nest`;
+}
 
 export const canEdit = (role: Role | undefined) => role === 'owner' || role === 'coparent';
 
@@ -69,10 +77,19 @@ export async function listMyChildren(userId: string): Promise<Child[]> {
     .order('created_at', { ascending: true });
   fail(error);
   type Row = { role: Role; children: Omit<Child, 'role'> | Omit<Child, 'role'>[] | null };
-  return ((data ?? []) as unknown as Row[]).flatMap((r) => {
+  const list = ((data ?? []) as unknown as Row[]).flatMap((r) => {
     const c = Array.isArray(r.children) ? r.children[0] : r.children;
     return c ? [{ ...c, role: r.role }] : [];
   });
+  // Read separately so the app still works before the step 4 database update adds the column.
+  if (list.length) {
+    const { data: names, error: e2 } = await supabase.from('children').select('id, family_name').in('id', list.map((c) => c.id));
+    if (!e2) {
+      const byId = new Map((names ?? []).map((n) => [n.id as string, (n.family_name as string) ?? '']));
+      return list.map((c) => ({ ...c, family_name: byId.get(c.id) ?? '' }));
+    }
+  }
+  return list;
 }
 
 export async function createChild(name: string, birthDate: string): Promise<Child> {
@@ -81,15 +98,17 @@ export async function createChild(name: string, birthDate: string): Promise<Chil
   return { ...(data as Omit<Child, 'role'>), role: 'owner' };
 }
 
-export async function updateChild(child: Child, name: string, birthDate: string): Promise<Child> {
+export async function updateChild(child: Child, name: string, birthDate: string, familyName?: string): Promise<Child> {
+  const changesFamily = familyName !== undefined && familyName !== (child.family_name ?? '');
   const { data, error } = await supabase
     .from('children')
-    .update({ name, birthdate: birthDate })
+    .update({ name, birthdate: birthDate, ...(changesFamily ? { family_name: familyName } : {}) })
     .eq('id', child.id)
     .select(CHILD_COLS)
     .single();
+  if (error && /family_name/.test(error.message)) throw new Error('Family name needs the step 4 database update. Run 004_letters_sharing.sql in Supabase.');
   fail(error);
-  return { ...(data as Omit<Child, 'role'>), role: child.role };
+  return { ...(data as Omit<Child, 'role'>), role: child.role, family_name: changesFamily ? familyName : child.family_name };
 }
 
 // ---------- People and sharing ----------

@@ -3,6 +3,14 @@
 -- It only adds things and is safe to run more than once.
 
 -- =====================================================================
+-- Family last name, for "The Saenz Nest"
+-- =====================================================================
+alter table public.children add column if not exists family_name text not null default '';
+do $$ begin
+  alter table public.children add constraint children_family_name_length check (char_length(family_name) <= 60);
+exception when duplicate_object then null; end $$;
+
+-- =====================================================================
 -- Letters to the future
 -- =====================================================================
 -- Anyone in a nest (parents and family) can write a letter to the child.

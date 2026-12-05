@@ -7,7 +7,7 @@ import { ChevronDown, HeartIcon } from '../components/Icons';
 import { MediaThumb } from '../components/MediaThumb';
 import { ErrorText, PrimaryButton } from '../components/ui';
 import { useApp } from '../lib/AppContext';
-import { canEdit, CATEGORIES, listMilestones, type Milestone } from '../lib/data';
+import { canEdit, CATEGORIES, nestTitle, listMilestones, type Milestone } from '../lib/data';
 import { ageLabel, formatDate, monthsBetween, todayISO } from '../lib/dates';
 import { onThisDay } from '../lib/onthisday';
 import { comingUp } from '../lib/suggestions';
@@ -58,7 +58,7 @@ export default function Timeline() {
 
   function switchNest() {
     const others = nests.filter((n) => n.id !== child!.id);
-    const labels = [...others.map((n) => `${n.name}'s nest`), 'Add or join another nest', 'Cancel'];
+    const labels = [...others.map((n) => (n.family_name?.trim() ? `${n.name} · ${nestTitle(n)}` : nestTitle(n))), 'Add or join another nest', 'Cancel'];
     const choose = (i: number) => {
       if (i < others.length) {
         setItems(null);
