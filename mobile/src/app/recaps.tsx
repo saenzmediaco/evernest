@@ -88,11 +88,11 @@ export default function Recaps() {
 const useStyles = makeStyles((colors) => ({
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
-  h1: { fontFamily: fonts.display, fontSize: 28, color: colors.ink },
-  hint: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, lineHeight: 19 },
+  h1: { ...fonts.display, fontSize: 28, color: colors.ink },
+  hint: { ...fonts.body, fontSize: 13, color: colors.muted, lineHeight: 19 },
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 22, backgroundColor: colors.paper, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.line },
   cardDone: { borderStyle: 'solid', borderColor: colors.sageSoft },
-  month: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.sage, textTransform: 'uppercase', letterSpacing: 0.5 },
-  title: { fontFamily: fonts.heading, fontSize: 18, color: colors.ink },
-  action: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink },
+  month: { ...fonts.bodyBold, fontSize: 12, color: colors.sage, textTransform: 'uppercase', letterSpacing: 0.5 },
+  title: { ...fonts.heading, fontSize: 18, color: colors.ink },
+  action: { ...fonts.bodyBold, fontSize: 14, color: colors.ink },
 }));

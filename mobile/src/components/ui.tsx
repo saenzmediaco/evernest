@@ -159,17 +159,17 @@ export function Centered({ children }: { children: ReactNode }) {
 }
 
 const useStyles = makeStyles((colors) => ({
-  title: { fontFamily: fonts.display, fontSize: 30, color: colors.ink, lineHeight: 32, letterSpacing: -0.8 },
-  label: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.muted },
-  body: { fontFamily: fonts.body, fontSize: 15, color: colors.ink, lineHeight: 21 },
+  title: { ...fonts.display, fontSize: 30, color: colors.ink, lineHeight: 32, letterSpacing: -0.8 },
+  label: { ...fonts.bodyBold, fontSize: 13, color: colors.muted },
+  body: { ...fonts.body, fontSize: 15, color: colors.ink, lineHeight: 21 },
   primary: { height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
-  primaryText: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.onSage },
+  primaryText: { ...fonts.bodyBold, fontSize: 16, color: colors.onSage },
   secondary: { height: 50, borderRadius: 25, borderWidth: 2, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
-  secondaryText: { fontFamily: fonts.bodyBold, fontSize: 15 },
+  secondaryText: { ...fonts.bodyBold, fontSize: 15 },
   chip: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1.5, borderColor: colors.ink, backgroundColor: 'transparent', justifyContent: 'center' },
-  chipText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink },
-  input: { minHeight: 48, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, fontFamily: fonts.body, fontSize: 15, color: colors.ink },
+  chipText: { ...fonts.bodyBold, fontSize: 14, color: colors.ink },
+  input: { minHeight: 48, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, ...fonts.body, fontSize: 15, color: colors.ink },
   inputMulti: { minHeight: 110, paddingTop: 12, paddingBottom: 12, textAlignVertical: 'top', lineHeight: 21 },
-  error: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.danger, lineHeight: 20 },
+  error: { ...fonts.bodySemi, fontSize: 14, color: colors.danger, lineHeight: 20 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12, backgroundColor: colors.cream },
 }));

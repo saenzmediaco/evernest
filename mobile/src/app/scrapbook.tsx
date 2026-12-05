@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar, useBottomBarSpace } from '../components/BottomBar';
-import { MediaThumb } from '../components/MediaThumb';
+import { PhotoCard } from '../components/PhotoCard';
 import { ErrorText } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import { listMilestones, type Milestone } from '../lib/data';
@@ -11,7 +11,6 @@ import { formatDate, monthsBetween } from '../lib/dates';
 import { fonts } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 
-const TILTS = [-3, 2.5, 1.5, -2, -1, 3];
 const CHAPTER_WORDS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
 function chapterTitle(index: number, name: string): string {
@@ -23,7 +22,7 @@ function chapterTitle(index: number, name: string): string {
 /** The milestones as a scrapbook: polaroids in time order, one chapter per year of age. */
 export default function Scrapbook() {
   const s = useStyles();
-  const { colors } = useTheme();
+  const { colors, categoryColor } = useTheme();
   const insets = useSafeAreaInsets();
   const barSpace = useBottomBarSpace();
   const { child, userId } = useApp();
@@ -52,16 +51,16 @@ export default function Scrapbook() {
   if (!child) return null;
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.paperWarm }}>
+    <View style={{ flex: 1, backgroundColor: colors.cream }}>
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: barSpace }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={s.small}>Memories</Text>
+          <Text accessibilityRole="header" style={s.pageTitle}>Memories</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Pressable accessibilityRole="button" onPress={() => router.push('/letters')} style={[s.recapPill, { backgroundColor: colors.paperWarm }]}>
-              <Text style={[s.recapText, { color: colors.ink }]}>💌 Letters</Text>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/letters')} style={s.recapPill}>
+              <Text style={s.recapText}>💌 Letters</Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => router.push('/recaps')} style={s.recapPill}>
-              <Text style={s.recapText}>Monthly recaps</Text>
+              <Text style={s.recapText}>Recaps</Text>
             </Pressable>
           </View>
         </View>
@@ -80,20 +79,22 @@ export default function Scrapbook() {
             </Text>
             <Text style={s.hand}>Chapter {CHAPTER_WORDS[year] ?? year + 1}</Text>
             <View style={s.grid}>
-              {list.map((m, i) => (
-                <Pressable
-                  key={m.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${m.title}, ${formatDate(m.happened_on)}`}
-                  onPress={() => router.push({ pathname: '/milestone/[id]', params: { id: m.id } })}
-                  style={[s.polaroid, { transform: [{ rotate: `${TILTS[i % TILTS.length]}deg` }] }]}
-                >
-                  <View style={s.tape} />
-                  <MediaThumb m={m} style={{ height: 132 }} iconSize={26} />
-                  <Text style={s.caption} numberOfLines={2}>{m.title}</Text>
-                  <Text style={s.date}>{formatDate(m.happened_on)}</Text>
-                </Pressable>
-              ))}
+              {list.map((m) => {
+                const cc = categoryColor(m.category);
+                return (
+                  <PhotoCard
+                    key={m.id}
+                    m={m}
+                    label={m.category}
+                    labelColor={cc.fill}
+                    labelText={cc.onFill}
+                    titleSize={14}
+                    style={s.tile}
+                    accessibilityLabel={`${m.title}, ${formatDate(m.happened_on)}`}
+                    onPress={() => router.push({ pathname: '/milestone/[id]', params: { id: m.id } })}
+                  />
+                );
+              })}
             </View>
           </View>
         ))}
@@ -104,36 +105,12 @@ export default function Scrapbook() {
 }
 
 const useStyles = makeStyles((colors) => ({
-  recapPill: { minHeight: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: colors.sage, justifyContent: 'center' },
-  recapText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.onSage },
-  small: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
-  h1: { fontFamily: fonts.display, fontSize: 26, color: colors.ink, lineHeight: 32 },
-  hand: { fontFamily: fonts.hand, fontSize: 20, color: colors.sage, marginBottom: 18 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 26 },
-  polaroid: {
-    width: '47%',
-    padding: 8,
-    paddingBottom: 10,
-    backgroundColor: colors.paper,
-    borderRadius: 18,
-    shadowColor: '#3B3530',
-    shadowOpacity: 0.14,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 3,
-  },
-  tape: {
-    position: 'absolute',
-    top: -9,
-    left: '50%',
-    marginLeft: -26,
-    width: 52,
-    height: 18,
-    borderRadius: 6,
-    backgroundColor: 'rgba(243,210,122,.75)',
-    transform: [{ rotate: '-4deg' }],
-    zIndex: 2,
-  },
-  caption: { fontFamily: fonts.hand, fontSize: 21, lineHeight: 23, color: colors.ink, textAlign: 'center', marginTop: 8 },
-  date: { fontFamily: fonts.body, fontSize: 11, color: colors.muted, textAlign: 'center', marginTop: 2 },
+  pageTitle: { ...fonts.display, fontSize: 32, letterSpacing: -0.6, color: colors.ink },
+  recapPill: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: colors.paper, justifyContent: 'center' },
+  recapText: { ...fonts.bodyBold, fontSize: 13.5, color: colors.ink },
+  small: { ...fonts.body, fontSize: 13, color: colors.muted },
+  h1: { ...fonts.display, fontSize: 22, letterSpacing: -0.3, color: colors.ink, lineHeight: 28 },
+  hand: { ...fonts.bodyBold, fontSize: 11.5, letterSpacing: 0.4, color: '#EE6A3C', marginBottom: 12, marginTop: 2, textTransform: 'uppercase' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
+  tile: { width: '48.4%', aspectRatio: 0.85, borderRadius: 20 },
 }));

@@ -39,7 +39,7 @@ export function MomentRow({ m, birth, right }: { m: Milestone; birth?: string | 
 const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 22, backgroundColor: colors.paper },
   thumb: { width: 68, height: 68, borderRadius: 16 },
-  kicker: { fontFamily: fonts.bodyBold, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 },
-  title: { fontFamily: fonts.heading, fontSize: 17, color: colors.ink },
-  meta: { fontFamily: fonts.body, fontSize: 12, color: colors.muted },
+  kicker: { ...fonts.bodyBold, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 },
+  title: { ...fonts.heading, fontSize: 17, color: colors.ink },
+  meta: { ...fonts.body, fontSize: 12, color: colors.muted },
 }));

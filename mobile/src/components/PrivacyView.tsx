@@ -51,6 +51,6 @@ const useStyles = makeStyles((colors) => ({
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
   card: { backgroundColor: colors.paper, borderRadius: 22, padding: 18, gap: 8 },
-  h2: { fontFamily: fonts.display, fontSize: 19, color: colors.ink },
-  link: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.sage },
+  h2: { ...fonts.display, fontSize: 19, color: colors.ink },
+  link: { ...fonts.bodyBold, fontSize: 14, color: colors.sage },
 }));

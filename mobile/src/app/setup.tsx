@@ -107,7 +107,7 @@ export default function Setup() {
               autoCapitalize="characters"
               autoCorrect={false}
               maxLength={8}
-              style={{ fontFamily: fonts.bodyBold, fontSize: 20, letterSpacing: 4 }}
+              style={{ ...fonts.bodyBold, fontSize: 20, letterSpacing: 4 }}
             />
           </>
         )}
@@ -121,9 +121,9 @@ export default function Setup() {
 }
 
 const useStyles = makeStyles((colors) => ({
-  cancel: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.muted },
+  cancel: { ...fonts.bodySemi, fontSize: 15, color: colors.muted },
   switcher: { flexDirection: 'row', backgroundColor: colors.paperWarm, borderRadius: 24, padding: 4 },
   switchItem: { flex: 1, minHeight: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   switchOn: { backgroundColor: colors.paper },
-  switchText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.muted, textAlign: 'center' },
+  switchText: { ...fonts.bodyBold, fontSize: 14, color: colors.muted, textAlign: 'center' },
 }));

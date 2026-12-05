@@ -34,15 +34,18 @@ export function categoryColor(category: string) {
 
 export const tones = ['#FBEBC0', '#DCE8DE', '#FBE2D7', '#E1EAF3', '#EDE6F5', '#FFF3D6'];
 
-/** EverNest brand type: Outfit for titles (and the logo), Manrope for everything you read and tap. */
+/**
+ * EverNest type: Apple's system font (SF Pro on iPhone), like the home screen widgets.
+ * Spread into a style: `{ ...fonts.display, fontSize: 28 }`. The logo's wordmark is a drawing, so it keeps Outfit.
+ */
 export const fonts = {
-  display: 'Outfit_600SemiBold',
-  heading: 'Outfit_600SemiBold',
-  body: 'Manrope_500Medium',
-  bodySemi: 'Manrope_600SemiBold',
-  bodyBold: 'Manrope_600SemiBold',
-  hand: 'Outfit_500Medium',
-};
+  display: { fontWeight: '700' },
+  heading: { fontWeight: '600' },
+  body: { fontWeight: '400' },
+  bodySemi: { fontWeight: '500' },
+  bodyBold: { fontWeight: '600' },
+  hand: { fontWeight: '500' },
+} as const;
 
 export function toneFor(id: string): string {
   let h = 0;

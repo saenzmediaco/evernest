@@ -89,12 +89,12 @@ const useStyles = makeStyles((_theme, mode) => {
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   bar: { flex: 1, flexDirection: 'row', height: BAR, padding: 5, borderRadius: BAR / 2 },
   cell: { flex: 1, borderRadius: (BAR - 10) / 2, alignItems: 'center', justifyContent: 'center' },
-  label: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink },
-  labelOn: { fontFamily: fonts.display, color: colors.coral },
+  label: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },
+  labelOn: { ...fonts.display, color: colors.coral },
   add: { width: BAR, height: BAR, borderRadius: BAR / 2, alignItems: 'center', justifyContent: 'center' },
-  plus: { fontFamily: fonts.display, fontSize: 34, lineHeight: 40, color: '#FFFFFF' },
+  plus: { ...fonts.display, fontSize: 34, lineHeight: 40, color: '#FFFFFF' },
   ask: { flexDirection: 'row', alignItems: 'center', gap: 10, height: ASK, paddingHorizontal: 18, borderRadius: ASK / 2 },
-  askSpark: { fontFamily: fonts.display, fontSize: 18, color: colors.coral },
-  askText: { flex: 1, fontFamily: fonts.bodySemi, fontSize: 15, color: colors.muted },
+  askSpark: { ...fonts.display, fontSize: 18, color: colors.coral },
+  askText: { flex: 1, ...fonts.bodySemi, fontSize: 15, color: colors.muted },
   };
 });

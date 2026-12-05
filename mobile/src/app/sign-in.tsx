@@ -121,6 +121,6 @@ const useStyles = makeStyles((colors) => ({
   switcher: { flexDirection: 'row', alignSelf: 'stretch', backgroundColor: colors.paperWarm, borderRadius: 24, padding: 4, marginBottom: 18 },
   switchItem: { flex: 1, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   switchOn: { backgroundColor: colors.paper },
-  switchText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.muted },
-  link: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.sage },
+  switchText: { ...fonts.bodyBold, fontSize: 14, color: colors.muted },
+  link: { ...fonts.bodyBold, fontSize: 14, color: colors.sage },
 }));
