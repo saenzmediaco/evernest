@@ -1,46 +1,46 @@
-/** EverNest "Contact Sheet in color": neutral misty paper, deep ink, teal accent, one bold color per kind of moment. */
+/** EverNest "Contact Sheet": black and white, soft rounded shapes, Inter Tight. */
 export const colors = {
-  cream: '#F4F6F5',
+  cream: '#F6F6F6',
   paper: '#FFFFFF',
-  paperWarm: '#E6ECEA',
-  ink: '#1A2120',
-  muted: '#5B6663',
-  tabIdle: '#5B6663',
-  sage: '#0F766E',
-  sageDark: '#0B5A54',
-  sageSoft: '#D5EFEC',
-  sageDisabled: '#9CCFC9',
-  line: '#D5DDDA',
-  lineSoft: '#E6ECEA',
-  dashed: '#6F7D79',
-  clay: '#0E1413',
-  peach: '#E6ECEA',
-  coral: '#1A2120',
+  paperWarm: '#EBEBEB',
+  ink: '#0A0A0A',
+  muted: '#5C5C5C',
+  tabIdle: '#5C5C5C',
+  sage: '#0A0A0A',
+  sageDark: '#333333',
+  sageSoft: '#E6E6E6',
+  sageDisabled: '#A3A3A3',
+  line: '#D6D6D6',
+  lineSoft: '#EBEBEB',
+  dashed: '#8A8A8A',
+  clay: '#333333',
+  peach: '#EBEBEB',
+  coral: '#0A0A0A',
   danger: '#B42318',
 };
 
-/** One color per kind of moment: fill (with readable text on it), text-on-paper, and a soft tint. */
+/** Black and white: each kind of moment gets its own shade of gray. */
 export const categoryColors: Record<string, { fill: string; onFill: string; text: string; soft: string }> = {
-  Firsts: { fill: '#F6C445', onFill: '#1A2120', text: '#7A5A00', soft: '#FDF0C8' },
-  Growth: { fill: '#5BAE6A', onFill: '#1A2120', text: '#2E7A3C', soft: '#DFF2E2' },
-  Feeding: { fill: '#F29B5C', onFill: '#1A2120', text: '#9A4B14', soft: '#FDE6D6' },
-  Health: { fill: '#5AAEE0', onFill: '#1A2120', text: '#1D6A99', soft: '#DDEFFA' },
-  Other: { fill: '#A99BD8', onFill: '#1A2120', text: '#5E4FA0', soft: '#ECE8F8' },
+  Firsts: { fill: '#0A0A0A', onFill: '#FFFFFF', text: '#0A0A0A', soft: '#E6E6E6' },
+  Growth: { fill: '#3D3D3D', onFill: '#FFFFFF', text: '#3D3D3D', soft: '#EBEBEB' },
+  Feeding: { fill: '#6E6E6E', onFill: '#FFFFFF', text: '#555555', soft: '#EFEFEF' },
+  Health: { fill: '#A8A8A8', onFill: '#0A0A0A', text: '#555555', soft: '#F2F2F2' },
+  Other: { fill: '#D4D4D4', onFill: '#0A0A0A', text: '#555555', soft: '#F4F4F4' },
 };
 
 export function categoryColor(category: string) {
   return categoryColors[category] ?? categoryColors.Other;
 }
 
-export const tones = ['#FDF0C8', '#DFF2E2', '#FDE6D6', '#DDEFFA', '#ECE8F8', '#D5EFEC'];
+export const tones = ['#E6E6E6', '#EBEBEB', '#EFEFEF', '#F2F2F2', '#E0E0E0', '#F4F4F4'];
 
 export const fonts = {
-  display: 'BricolageGrotesque_800ExtraBold',
-  heading: 'BricolageGrotesque_600SemiBold',
-  body: 'BricolageGrotesque_400Regular',
-  bodySemi: 'BricolageGrotesque_600SemiBold',
-  bodyBold: 'BricolageGrotesque_700Bold',
-  hand: 'BricolageGrotesque_600SemiBold',
+  display: 'InterTight_800ExtraBold',
+  heading: 'InterTight_600SemiBold',
+  body: 'InterTight_400Regular',
+  bodySemi: 'InterTight_600SemiBold',
+  bodyBold: 'InterTight_700Bold',
+  hand: 'InterTight_500Medium',
 };
 
 export function toneFor(id: string): string {
