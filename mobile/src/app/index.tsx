@@ -165,21 +165,6 @@ export default function Timeline() {
               accessibilityLabel={`On this day, ${flashbacks[0].label}: ${flashbacks[0].m.title}`}
               onPress={() => open(flashbacks[0].m)}
             />
-            {flashbacks.length > 1 ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-                {flashbacks.slice(1).map((f) => (
-                  <PhotoCard
-                    key={f.m.id}
-                    m={f.m}
-                    label={f.label}
-                    titleSize={13}
-                    style={{ width: 132, height: 132, borderRadius: 18 }}
-                    accessibilityLabel={`${f.label}: ${f.m.title}`}
-                    onPress={() => open(f.m)}
-                  />
-                ))}
-              </ScrollView>
-            ) : null}
           </View>
         ) : null}
 
@@ -201,6 +186,25 @@ export default function Timeline() {
                 </Pressable>
               ))}
             </View>
+          </View>
+        ) : null}
+
+        {/* More from this day, after Coming up */}
+        {flashbacks.length > 1 ? (
+          <View style={{ marginTop: 14 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+              {flashbacks.slice(1).map((f) => (
+                <PhotoCard
+                  key={f.m.id}
+                  m={f.m}
+                  label={f.label}
+                  titleSize={13}
+                  style={{ width: 132, height: 132, borderRadius: 18 }}
+                  accessibilityLabel={`${f.label}: ${f.m.title}`}
+                  onPress={() => open(f.m)}
+                />
+              ))}
+            </ScrollView>
           </View>
         ) : null}
 
