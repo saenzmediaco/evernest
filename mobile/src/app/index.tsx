@@ -103,7 +103,7 @@ export default function Timeline() {
         {/* Top row: whose nest, and add a child */}
         <View style={s.topRow}>
           <Pressable accessibilityRole="button" accessibilityHint="Switch to another child's nest" onPress={switchNest} style={s.pill}>
-            <NestSymbol size={17} strokeWidth={4} color={colors.sage} />
+            <NestSymbol size={17} color={colors.sage} />
             <Text style={s.pillText} numberOfLines={1}>{child.name}</Text>
             <ChevronDown size={12} color={colors.ink} />
           </Pressable>

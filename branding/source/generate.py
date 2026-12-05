@@ -11,20 +11,23 @@ NM=str(pathlib.Path(__file__).resolve().parents[2]/'mobile/node_modules/@expo-go
 FONTS={'serif':f'{NM}/newsreader/500Medium/Newsreader_500Medium.ttf','sans':f'{NM}/manrope/500Medium/Manrope_500Medium.ttf'}
 C=dict(ivory='#F5F1E9',sage='#899486',forest='#39473D',taupe='#B7A997',charcoal='#343632',white='#FFFFFF',black='#000000')
 
-# ---------- symbol: an "e" held in a nest ----------
-def arc(cx,cy,r,a0,a1,n=96):
-    pts=[(cx+r*math.cos(math.radians(a0+(a1-a0)*i/n)),cy+r*math.sin(math.radians(a0+(a1-a0)*i/n))) for i in range(n+1)]
-    return pts
+# ---------- symbol: "Rings", a nest seen from above ----------
+# Three open rings, like a nest seen from above and the growth rings of a tree:
+# generations around one center. Each ring is left open; the openings alternate sides,
+# the way twigs weave, and leave room for what comes next.
+def arc(cx,cy,r,a0,a1,n=120):
+    return [(cx+r*math.cos(math.radians(a0+(a1-a0)*i/n)),cy+r*math.sin(math.radians(a0+(a1-a0)*i/n))) for i in range(n+1)]
 def d(pts,move=True): return ("M" if move else "L")+" L".join(f"{x:.2f},{y:.2f}" for x,y in pts)
-ER,ECY,BR,BCY,GAP=9.5,24.5,22,28.5,35
-def symbol_paths():
-    e=f"M{32-ER:.2f},{ECY} L{32+ER:.2f},{ECY} "+d(arc(32,ECY,ER,0,-360+GAP,140),False)
-    bowl=d(arc(32,BCY,BR,8,172,120))
-    return [e,bowl]
-SYM=symbol_paths()
-SYM_BOX=(10,ECY-ER,54,BCY+BR)   # content box (without stroke)
-def sym_g(col,sw,tx=0,ty=0,k=1):
-    p="".join(f'<path d="{x}"/>' for x in SYM)
+RINGS=[(22,-60),(15,120),(8,-60)]          # (radius, direction of the opening in degrees)
+def gap_for(r): return 336/r                 # the same opening length on every ring
+def ring_paths(rings):
+    return [d(arc(32,32,r,g+gap_for(r)/2,g+360-gap_for(r)/2)) for r,g in rings]
+SYM=ring_paths(RINGS)
+SYM_BOX=(10,10,54,54)
+# Favicon / very small sizes: two rings, heavier
+SYM_SMALL=[d(arc(32,32,r,g+gap/2,g+360-gap/2)) for r,g,gap in ((21,-60,30),(10,120,70))]
+def sym_g(col,sw,tx=0,ty=0,k=1,paths=None):
+    p="".join(f'<path d="{x}"/>' for x in (paths or SYM))
     return f'<g transform="translate({tx:.2f} {ty:.2f}) scale({k:.4f})" fill="none" stroke="{col}" stroke-width="{sw}" stroke-linecap="round" stroke-linejoin="round">{p}</g>'
 
 # ---------- wordmark outlines ----------
@@ -60,7 +63,7 @@ def lock_symbol(col,sw=SW,pad=4):
 def lock_h(kind,col,colT=None,pad=6):
     colT=colT or col
     x0,y0,x1,y1=SYM_BOX; symH=y1-y0
-    capH=symH*0.56; gap=symH*0.36
+    capH=symH*0.42; gap=symH*0.30
     base=y0+symH/2+capH/2+0.5
     g=sym_g(col,SW)
     t,tw=wm_g(kind,colT,x1+SW/2+gap,base,capH)
@@ -69,24 +72,24 @@ def lock_h(kind,col,colT=None,pad=6):
 def lock_v(kind,col,colT=None,pad=6):
     colT=colT or col
     x0,y0,x1,y1=SYM_BOX; symW=x1-x0; symH=y1-y0
-    capH=symH*0.42
+    capH=symH*0.32
     _,tw=wm_g(kind,colT,0,0,capH)
     W=max(tw,symW+SW)+2*pad
     sx=(W-symW)/2-x0; sy=pad-y0+SW/2
-    base=pad+symH+SW+symH*0.38+capH
+    base=pad+symH+SW+symH*0.30+capH
     t,_=wm_g(kind,colT,(W-tw)/2,base,capH)
     H=base+pad+capH*0.05
     return svg(W,H,sym_g(col,SW,sx,sy)+t)
 def lock_wm(kind,col,pad=4):
     capH=40; t,tw=wm_g(kind,col,pad,pad+capH,capH)
     return svg(tw+2*pad,capH+2*pad+capH*0.02,t)
-def app_icon(bg=C['forest'],fg=C['ivory'],size=1024,rx=0,scale=0.60,sw=2.5):
+def app_icon(bg=C['forest'],fg=C['ivory'],size=1024,rx=0,scale=0.56,sw=2.4,paths=None):
     x0,y0,x1,y1=SYM_BOX; k=size*scale/(x1-x0)
     cw=(x1-x0)*k; ch=(y1-y0)*k
-    tx=(size-cw)/2-x0*k; ty=(size-ch)/2-y0*k - size*0.01
-    return svg(size,size,sym_g(fg,sw,tx,ty,k),bg=bg,rx=rx)
-def fav(bg=C['forest'],fg=C['ivory'],size=64,sw=3.6,rx=14):
-    return app_icon(bg,fg,size,rx,0.72,sw)
+    tx=(size-cw)/2-x0*k; ty=(size-ch)/2-y0*k
+    return svg(size,size,sym_g(fg,sw,tx,ty,k,paths),bg=bg,rx=rx)
+def fav(bg=C['forest'],fg=C['ivory'],size=64,sw=4.6,rx=14):
+    return app_icon(bg,fg,size,rx,0.74,sw,SYM_SMALL)
 
 VAR={'light':(C['forest'],C['forest']),'dark':(C['ivory'],C['ivory']),'black':(C['black'],C['black']),'white':(C['white'],C['white'])}
 out={}
@@ -100,13 +103,13 @@ for v,(a,b) in VAR.items():
     out[f'logo/svg/evernest-wordmark-sans-{v}.svg']=lock_wm('sans',b)
 out['app-icon/app-icon.svg']=app_icon()
 out['app-icon/app-icon-dark.svg']=app_icon(C['charcoal'],C['ivory'])
-out['app-icon/android-foreground.svg']=app_icon(None,C['ivory'],scale=0.42,sw=2.5)
-out['app-icon/android-monochrome.svg']=app_icon(None,C['white'],scale=0.42,sw=2.5)
+out['app-icon/android-foreground.svg']=app_icon(None,C['ivory'],scale=0.40,sw=2.4)
+out['app-icon/android-monochrome.svg']=app_icon(None,C['white'],scale=0.40,sw=2.4)
 out['app-icon/android-background.svg']=svg(1024,1024,'',bg=C['forest'])
-out['app-icon/splash-light.svg']=app_icon(None,C['forest'],scale=0.80,sw=2.4)
-out['app-icon/splash-dark.svg']=app_icon(None,C['ivory'],scale=0.80,sw=2.4)
+out['app-icon/splash-light.svg']=app_icon(None,C['forest'],scale=0.70,sw=2.2)
+out['app-icon/splash-dark.svg']=app_icon(None,C['ivory'],scale=0.70,sw=2.2)
 out['favicon/favicon.svg']=fav()
 for p,s in out.items():
     fp=os.path.join(ROOT,p); os.makedirs(os.path.dirname(fp),exist_ok=True); open(fp,'w').write(s)
-json.dump({'sym':SYM,'box':SYM_BOX,'sw':SW,'wm':{k:{'d':v['d'],'width':v['width'],'cap':v['cap']} for k,v in WM.items()}},open(os.path.join(ROOT,'source','geometry.json'),'w'))
+json.dump({'sym':SYM,'small':SYM_SMALL,'box':SYM_BOX,'sw':SW,'wm':{k:{'d':v['d'],'width':v['width'],'cap':v['cap']} for k,v in WM.items()}},open(os.path.join(ROOT,'source','geometry.json'),'w'))
 print(len(out),'svgs')

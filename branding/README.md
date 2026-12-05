@@ -6,23 +6,35 @@ EverNest helps families keep photos, videos, milestones and stories for the peop
 
 Visual overview: https://claude.ai/artifact/WbvauNedF6Q1eXJji7KkbC
 
-## 1. The symbol: "Held"
+## 1. The symbol: "Rings"
 
-A single open curve forms the nest. Resting inside it is a small lowercase **e**, for EverNest and for every memory it keeps.
+Three open rings share one center. It reads as a nest seen from above and as the growth rings of a tree: generations gathered around one center.
 
-- The e is one continuous line. Its open tail keeps the mark from feeling closed off.
-- The nest is also left open at the top. There is always room for the next memory.
-- Both shapes share one vertical center line, on a 64 × 64 grid:
-  - The e: radius 9.5, centered at (32, 24.5).
-  - The nest: radius 22, centered at (32, 28.5), drawn from 8° to 172°.
-- Stroke: 2.7 units with round ends. Small sizes use heavier strokes:
-  - Favicon: 3.6.
-  - App icon: 2.5 at icon scale.
+- Each ring is left open, with the openings on one diagonal and alternating sides, the way twigs weave. There is always room for what comes next.
+- Geometry, on a 64 × 64 grid:
+  - Center (32, 32).
+  - Radii 22, 15 and 8.
+  - Openings point to −60°, 120° and −60°.
+  - Every opening is the same length along the ring (336 / radius degrees).
+- Stroke: 2.7 units with round ends.
+- **Small version:** below about 24 px, use the two-ring version in `favicon/` (radii 21 and 10, stroke 4.6) so the mark stays crisp.
+
+### How it was chosen
+
+Three directions were developed and scored from 1 to 5 on memorability, scalability, emotional connection and distinctiveness:
+
+| Direction | Idea | Score |
+|---|---|---|
+| **A · Rings (selected)** | A nest from above, tree rings, generations | **19 / 20** |
+| B · Weave | A side-view nest of crossing arcs | 13 / 20: blurs when small, reads as a lotus |
+| C · Loop | An infinity line, "forever" | 12 / 20: generic, close to well-known tech marks |
+
+An earlier sketch, a small "e" resting in a curve, was set aside because it read as a smiley face.
 
 ### Do
 
 - Use the files in this folder exactly as they are.
-- Keep clear space around the logo equal to the height of the e on every side.
+- Keep clear space around the logo equal to the gap between two rings × 2 (about a third of the symbol's width) on every side.
 - Use one color per logo: forest, ivory, black or white.
 
 ### Don't
@@ -37,7 +49,7 @@ A single open curve forms the nest. Resting inside it is a small lowercase **e**
 
 | Logo | Smallest size |
 |---|---|
-| Symbol | 16 px wide (use the favicon file) |
+| Symbol | 24 px wide (below that, use the two-ring favicon version) |
 | Horizontal logo | 96 px wide on screen, 25 mm in print |
 | Stacked logo | 64 px wide on screen, 18 mm in print |
 
@@ -126,7 +138,7 @@ Body text on ivory (charcoal and `#62655E`) passes WCAG AA, and so does ivory on
   - The older schemes are still available in Settings → Colors.
 - **Fonts:** set in `mobile/src/theme.ts` (`fonts`) and loaded in `mobile/src/app/_layout.tsx`.
 - **Logo component:** `mobile/src/components/Logo.tsx`.
-  - Exports `Logo` (horizontal or stacked), `NestSymbol` and `Wordmark`, all drawn as vectors.
+  - Exports `Logo` (horizontal or stacked), `NestSymbol` (it switches to the two-ring version below 24 points) and `Wordmark`, all drawn as vectors.
   - Used on the sign-in screen, the first-time welcome screen, the nest pill on Home, and the bottom of Settings.
 - **App icon, Android icons, splash screen and web favicon:** in `mobile/assets/`, configured in `mobile/app.json`.
 
