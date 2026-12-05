@@ -5,7 +5,7 @@
  *
  * Not available in Expo Go: only load this file through lib/widgetSync.ts, which checks first.
  */
-import { HStack, Image, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
+import { AccessoryWidgetBackground, HStack, Image, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
 import {
   background,
   clipShape,
@@ -19,6 +19,7 @@ import {
   padding,
   resizable,
   aspectRatio,
+  widgetAccentedRenderingMode,
   widgetURL,
 } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
@@ -66,93 +67,118 @@ export const EMPTY_WIDGET_PROPS: NestWidgetProps = {
   next2Hint: '',
 };
 
+/*
+ * iOS style notes: system font (SF Pro), 16 pt margins, SF Symbols, and every widget reads
+ * env.widgetRenderingMode. In tinted and clear home screens (iOS 18 and 26) the system drops
+ * backgrounds and tints content, so colors switch to iOS's own primary/secondary styles and
+ * photos stay visible with widgetAccentedRenderingMode.
+ */
+
 /** 1. On this day: a past moment's photo filling the widget, with its title on top. */
 const OnThisDay = (p: NestWidgetProps, env: WidgetEnvironment) => {
   'widget';
+  const tinted = !!env.widgetRenderingMode && env.widgetRenderingMode !== 'fullColor';
   const dark = env.colorScheme === 'dark';
-  const ink = dark ? '#F4F5F0' : '#1D1D1B';
+  const ink = tinted ? ({ type: 'hierarchical', style: 'primary' } as const) : dark ? '#F4F5F0' : '#1D1D1B';
+  const orange = tinted ? ({ type: 'hierarchical', style: 'secondary' } as const) : '#EE6A3C';
   const paper = dark ? '#161716' : '#F6F7F3';
-  const orange = '#EE6A3C';
   const small = env.widgetFamily === 'systemSmall';
+  const large = env.widgetFamily === 'systemLarge';
   const fill = [frame({ maxWidth: 100000, maxHeight: 100000 })];
 
-  if (!p.name) {
-    return (
-      <VStack alignment="leading" spacing={4} modifiers={[containerBackground(paper, 'widget'), padding({ all: 16 }), ...fill, widgetURL('evernest://')]}>
-        <Text modifiers={[font({ size: 12, weight: 'bold' }), foregroundStyle(orange)]}>ON THIS DAY</Text>
-        <Spacer />
-        <Text modifiers={[font({ size: 15, weight: 'semibold' }), foregroundStyle(ink)]}>Open EverNest to see your memories here</Text>
-      </VStack>
-    );
-  }
-
-  if (!p.otdTitle) {
-    return (
-      <VStack alignment="leading" spacing={4} modifiers={[containerBackground(paper, 'widget'), padding({ all: 16 }), ...fill, widgetURL('evernest://add')]}>
-        <Text modifiers={[font({ size: 12, weight: 'bold' }), foregroundStyle(orange)]}>ON THIS DAY</Text>
-        <Spacer />
-        <Text modifiers={[font({ size: small ? 15 : 18, weight: 'semibold' }), foregroundStyle(ink)]}>Your first moments with {p.name} will show up here</Text>
-      </VStack>
-    );
-  }
-
-  const caption = (
-    <VStack alignment="leading" spacing={2} modifiers={[padding({ all: small ? 12 : 16 }), frame({ maxWidth: 100000, maxHeight: 100000, alignment: 'bottomLeading' })]}>
-      <Text modifiers={[font({ size: 11, weight: 'bold' }), foregroundStyle(p.otdImage ? '#FFFFFF' : orange), padding({ horizontal: 7, vertical: 3 }), background(p.otdImage ? orange : 'transparent'), clipShape('capsule')]}>
-        {p.otdLabel.toUpperCase()}
-      </Text>
-      <Text modifiers={[font({ size: small ? 16 : 20, weight: 'semibold' }), foregroundStyle(p.otdImage ? '#FFFFFF' : ink), lineLimit(2), minimumScaleFactor(0.8)]}>
-        {p.otdTitle}
-      </Text>
-    </VStack>
+  const header = (
+    <HStack spacing={4}>
+      <Image systemName="clock.arrow.circlepath" size={11} color={tinted ? undefined : '#EE6A3C'} />
+      <Text modifiers={[font({ size: 11, weight: 'bold' }), foregroundStyle(orange)]}>ON THIS DAY</Text>
+    </HStack>
   );
 
+  if (!p.name || !p.otdTitle) {
+    return (
+      <VStack alignment="leading" spacing={4} modifiers={[containerBackground(paper, 'widget'), padding({ all: 16 }), ...fill, widgetURL(p.name ? 'evernest://add' : 'evernest://')]}>
+        {header}
+        <Spacer />
+        <Text modifiers={[font({ size: small ? 15 : 18, weight: 'semibold' }), foregroundStyle(ink)]}>
+          {p.name ? `Your first moments with ${p.name} will show up here` : 'Open EverNest to see your memories here'}
+        </Text>
+      </VStack>
+    );
+  }
+
   if (!p.otdImage) {
-    return <ZStack modifiers={[containerBackground(paper, 'widget'), ...fill, widgetURL(p.otdUrl)]}>{caption}</ZStack>;
+    return (
+      <VStack alignment="leading" spacing={4} modifiers={[containerBackground(paper, 'widget'), padding({ all: 16 }), ...fill, widgetURL(p.otdUrl)]}>
+        {header}
+        <Spacer />
+        <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(orange)]}>{p.otdLabel}</Text>
+        <Text modifiers={[font({ size: small ? 17 : 22, weight: 'semibold' }), foregroundStyle(ink), lineLimit(3), minimumScaleFactor(0.8)]}>{p.otdTitle}</Text>
+      </VStack>
+    );
   }
 
   return (
     <ZStack modifiers={[containerBackground('#1D1D1B', 'widget'), ...fill, widgetURL(p.otdUrl)]}>
-      <Image uiImage={p.otdImage} modifiers={[resizable(), aspectRatio({ contentMode: 'fill' }), ...fill, clipped()]} />
+      <Image uiImage={p.otdImage} modifiers={[resizable(), widgetAccentedRenderingMode('fullColor'), aspectRatio({ contentMode: 'fill' }), ...fill, clipped()]} />
       <VStack
         modifiers={[
           ...fill,
-          background({ type: 'linearGradient', colors: ['#00000000', '#00000000', '#0000008C'], startPoint: { x: 0.5, y: 0 }, endPoint: { x: 0.5, y: 1 } }),
+          background({ type: 'linearGradient', colors: ['#00000000', '#00000000', '#00000099'], startPoint: { x: 0.5, y: 0 }, endPoint: { x: 0.5, y: 1 } }),
         ]}
       >
         <Spacer />
       </VStack>
-      {caption}
+      <VStack alignment="leading" spacing={3} modifiers={[padding({ all: small ? 12 : 16 }), frame({ maxWidth: 100000, maxHeight: 100000, alignment: 'bottomLeading' })]}>
+        <Text modifiers={[font({ size: 10, weight: 'bold' }), foregroundStyle('#FFFFFF'), padding({ horizontal: 7, vertical: 3 }), background(tinted ? '#FFFFFF33' : '#EE6A3C'), clipShape('capsule')]}>
+          {p.otdLabel.toUpperCase()}
+        </Text>
+        <Text modifiers={[font({ size: small ? 16 : large ? 24 : 20, weight: 'semibold' }), foregroundStyle('#FFFFFF'), lineLimit(2), minimumScaleFactor(0.8)]}>
+          {p.otdTitle}
+        </Text>
+      </VStack>
     </ZStack>
   );
 };
 
-/** 2. Age counter: "08 months with Andrea", on ink like the app icon; medium adds the latest photo. */
+/** 2. Age counter: "08 months with Andrea", on ink like the app icon; medium adds the latest photo. Also on the Lock Screen. */
 const AgeCounter = (p: NestWidgetProps, env: WidgetEnvironment) => {
   'widget';
-  const orange = '#EE6A3C';
+  const tinted = !!env.widgetRenderingMode && env.widgetRenderingMode !== 'fullColor';
+  const white = tinted ? ({ type: 'hierarchical', style: 'primary' } as const) : '#FFFFFF';
+  const orange = tinted ? ({ type: 'hierarchical', style: 'secondary' } as const) : '#EE6A3C';
   const fill = [frame({ maxWidth: 100000, maxHeight: 100000 })];
   const url = widgetURL('evernest://');
+  const big = p.ageBig || String(p.momentCount);
+  const unit = p.ageBig ? p.ageUnit : p.momentCount === 1 ? 'moment' : 'moments';
+
+  if (env.widgetFamily === 'accessoryInline') {
+    return <Text modifiers={[url]}>{p.name ? `${Number(big)} ${unit} with ${p.name}` : 'EverNest'}</Text>;
+  }
+
+  if (env.widgetFamily === 'accessoryRectangular') {
+    return (
+      <VStack alignment="leading" spacing={0} modifiers={[containerBackground('transparent', 'widget'), frame({ maxWidth: 100000, alignment: 'leading' }), url]}>
+        <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(({ type: 'hierarchical', style: 'secondary' } as const))]}>EverNest</Text>
+        <Text modifiers={[font({ size: 22, weight: 'semibold' }), lineLimit(1), minimumScaleFactor(0.6)]}>{p.name ? `${big} ${unit}` : 'Open the app'}</Text>
+        {p.name ? <Text modifiers={[font({ size: 13, weight: 'medium' }), lineLimit(1)]}>with {p.name}</Text> : null}
+      </VStack>
+    );
+  }
 
   if (!p.name) {
     return (
       <VStack alignment="leading" modifiers={[containerBackground('#1D1D1B', 'widget'), padding({ all: 16 }), ...fill, url]}>
         <Text modifiers={[font({ size: 13, weight: 'bold' }), foregroundStyle(orange)]}>EverNest</Text>
         <Spacer />
-        <Text modifiers={[font({ size: 15, weight: 'semibold' }), foregroundStyle('#FFFFFF')]}>Open the app to add your little one</Text>
+        <Text modifiers={[font({ size: 15, weight: 'semibold' }), foregroundStyle(white)]}>Open the app to add your little one</Text>
       </VStack>
     );
   }
 
   const counter = (
     <VStack alignment="leading" spacing={0}>
-      {p.ageBig ? (
-        <Text modifiers={[font({ size: 64, weight: 'semibold' }), foregroundStyle('#FFFFFF'), minimumScaleFactor(0.5), lineLimit(1)]}>{p.ageBig}</Text>
-      ) : (
-        <Text modifiers={[font({ size: 48, weight: 'semibold' }), foregroundStyle('#FFFFFF'), minimumScaleFactor(0.5), lineLimit(1)]}>{String(p.momentCount)}</Text>
-      )}
-      <Text modifiers={[font({ size: 15, weight: 'bold' }), foregroundStyle(orange)]}>{p.ageBig ? p.ageUnit : p.momentCount === 1 ? 'moment' : 'moments'}</Text>
-      <Text modifiers={[font({ size: 15, weight: 'semibold' }), foregroundStyle('#FFFFFF'), lineLimit(1), minimumScaleFactor(0.7)]}>with {p.name}</Text>
+      <Text modifiers={[font({ size: 64, weight: 'semibold' }), foregroundStyle(white), minimumScaleFactor(0.5), lineLimit(1)]}>{big}</Text>
+      <Text modifiers={[font({ size: 15, weight: 'bold' }), foregroundStyle(orange)]}>{unit}</Text>
+      <Text modifiers={[font({ size: 15, weight: 'semibold' }), foregroundStyle(white), lineLimit(1), minimumScaleFactor(0.7)]}>with {p.name}</Text>
     </VStack>
   );
 
@@ -161,7 +187,7 @@ const AgeCounter = (p: NestWidgetProps, env: WidgetEnvironment) => {
       <HStack spacing={14} modifiers={[containerBackground('#1D1D1B', 'widget'), padding({ all: 16 }), ...fill, url]}>
         {counter}
         <Spacer />
-        <Image uiImage={p.latestImage} modifiers={[resizable(), aspectRatio({ contentMode: 'fill' }), frame({ width: 124, height: 124 }), clipShape('roundedRectangle', 18)]} />
+        <Image uiImage={p.latestImage} modifiers={[resizable(), widgetAccentedRenderingMode('fullColor'), aspectRatio({ contentMode: 'fill' }), frame({ width: 124, height: 124 }), clipShape('roundedRectangle', 18)]} />
       </HStack>
     );
   }
@@ -177,25 +203,26 @@ const AgeCounter = (p: NestWidgetProps, env: WidgetEnvironment) => {
 /** 3. Quick add: a big orange + that opens straight to adding a moment. Also on the Lock Screen. */
 const QuickAdd = (p: NestWidgetProps, env: WidgetEnvironment) => {
   'widget';
+  const tinted = !!env.widgetRenderingMode && env.widgetRenderingMode !== 'fullColor';
   const dark = env.colorScheme === 'dark';
-  const ink = dark ? '#F4F5F0' : '#1D1D1B';
-  const muted = dark ? '#B1B6AC' : '#5E625B';
+  const ink = tinted ? ({ type: 'hierarchical', style: 'primary' } as const) : dark ? '#F4F5F0' : '#1D1D1B';
+  const muted = tinted ? ({ type: 'hierarchical', style: 'secondary' } as const) : dark ? '#B1B6AC' : '#5E625B';
   const paper = dark ? '#161716' : '#F6F7F3';
-  const orange = '#EE6A3C';
   const url = widgetURL('evernest://add');
 
   if (env.widgetFamily === 'accessoryCircular') {
     return (
       <ZStack modifiers={[containerBackground('transparent', 'widget'), url]}>
-        <Image systemName="plus" size={26} />
+        <AccessoryWidgetBackground />
+        <Image systemName="plus" size={24} />
       </ZStack>
     );
   }
 
   return (
     <VStack alignment="leading" modifiers={[containerBackground(paper, 'widget'), padding({ all: 16 }), frame({ maxWidth: 100000, maxHeight: 100000 }), url]}>
-      <ZStack modifiers={[frame({ width: 58, height: 58 }), background(orange), clipShape('circle')]}>
-        <Image systemName="plus" size={28} color="#FFFFFF" />
+      <ZStack modifiers={[frame({ width: 58, height: 58 }), background(tinted ? ({ type: 'hierarchical', style: 'tertiary' } as const) : '#EE6A3C'), clipShape('circle')]}>
+        <Image systemName="plus" size={28} color={tinted ? undefined : '#FFFFFF'} />
       </ZStack>
       <Spacer />
       <Text modifiers={[font({ size: 17, weight: 'semibold' }), foregroundStyle(ink)]}>Add a moment</Text>
@@ -207,18 +234,29 @@ const QuickAdd = (p: NestWidgetProps, env: WidgetEnvironment) => {
 /** 4. Coming up: the next firsts to watch for, based on the child's age. Tapping starts that moment. */
 const ComingUp = (p: NestWidgetProps, env: WidgetEnvironment) => {
   'widget';
+  const tinted = !!env.widgetRenderingMode && env.widgetRenderingMode !== 'fullColor';
   const dark = env.colorScheme === 'dark';
-  const ink = dark ? '#F4F5F0' : '#1D1D1B';
-  const muted = dark ? '#B1B6AC' : '#5E625B';
+  const ink = tinted ? ({ type: 'hierarchical', style: 'primary' } as const) : dark ? '#F4F5F0' : '#1D1D1B';
+  const muted = tinted ? ({ type: 'hierarchical', style: 'secondary' } as const) : dark ? '#B1B6AC' : '#5E625B';
+  const orange = tinted ? ({ type: 'hierarchical', style: 'secondary' } as const) : '#EE6A3C';
   const paper = dark ? '#161716' : '#F6F7F3';
-  const orange = '#EE6A3C';
-  const card = dark ? '#202220' : '#FFFFFF';
+  const card = tinted ? ({ type: 'hierarchical', style: 'quinary' } as const) : dark ? '#202220' : '#FFFFFF';
   const fill = frame({ maxWidth: 100000, maxHeight: 100000, alignment: 'topLeading' });
+  const medium = env.widgetFamily === 'systemMedium';
+
+  const header = (
+    <HStack spacing={4}>
+      <Image systemName="sparkles" size={11} color={tinted ? undefined : '#EE6A3C'} />
+      <Text modifiers={[font({ size: 11, weight: 'bold' }), foregroundStyle(orange), lineLimit(1)]}>
+        {medium && p.name ? `COMING UP FOR ${p.name.toUpperCase()}` : 'COMING UP'}
+      </Text>
+    </HStack>
+  );
 
   if (!p.next1Title) {
     return (
       <VStack alignment="leading" spacing={4} modifiers={[containerBackground(paper, 'widget'), padding({ all: 16 }), fill, widgetURL('evernest://')]}>
-        <Text modifiers={[font({ size: 12, weight: 'bold' }), foregroundStyle(orange)]}>COMING UP</Text>
+        {header}
         <Spacer />
         <Text modifiers={[font({ size: 15, weight: 'semibold' }), foregroundStyle(ink)]}>
           {p.name ? `Add ${p.name}'s birthday in EverNest to see what's next` : 'Open EverNest to see what’s next'}
@@ -227,11 +265,10 @@ const ComingUp = (p: NestWidgetProps, env: WidgetEnvironment) => {
     );
   }
 
-  const medium = env.widgetFamily === 'systemMedium';
-  return (
-    <VStack alignment="leading" spacing={8} modifiers={[containerBackground(paper, 'widget'), padding({ all: 16 }), fill, widgetURL(p.next1Url)]}>
-      <Text modifiers={[font({ size: 12, weight: 'bold' }), foregroundStyle(orange)]}>{p.name ? `COMING UP FOR ${p.name.toUpperCase()}` : 'COMING UP'}</Text>
-      {medium ? (
+  if (medium) {
+    return (
+      <VStack alignment="leading" spacing={8} modifiers={[containerBackground(paper, 'widget'), padding({ all: 16 }), fill, widgetURL(p.next1Url)]}>
+        {header}
         <HStack spacing={10}>
           <VStack alignment="leading" spacing={2} modifiers={[padding({ all: 12 }), frame({ maxWidth: 100000, maxHeight: 100000, alignment: 'topLeading' }), background(card), clipShape('roundedRectangle', 16)]}>
             <Text modifiers={[font({ size: 16, weight: 'semibold' }), foregroundStyle(ink), lineLimit(2)]}>{p.next1Title}</Text>
@@ -244,13 +281,16 @@ const ComingUp = (p: NestWidgetProps, env: WidgetEnvironment) => {
             </VStack>
           ) : null}
         </HStack>
-      ) : (
-        <VStack alignment="leading" spacing={4}>
-          <Spacer />
-          <Text modifiers={[font({ size: 18, weight: 'semibold' }), foregroundStyle(ink), lineLimit(2), minimumScaleFactor(0.8)]}>{p.next1Title}</Text>
-          <Text modifiers={[font({ size: 12, weight: 'medium' }), foregroundStyle(muted), lineLimit(2)]}>{p.next1Hint}</Text>
-        </VStack>
-      )}
+      </VStack>
+    );
+  }
+
+  return (
+    <VStack alignment="leading" spacing={4} modifiers={[containerBackground(paper, 'widget'), padding({ all: 16 }), fill, widgetURL(p.next1Url)]}>
+      {header}
+      <Spacer />
+      <Text modifiers={[font({ size: 18, weight: 'semibold' }), foregroundStyle(ink), lineLimit(2), minimumScaleFactor(0.8)]}>{p.next1Title}</Text>
+      <Text modifiers={[font({ size: 12, weight: 'medium' }), foregroundStyle(muted), lineLimit(2)]}>{p.next1Hint}</Text>
     </VStack>
   );
 };

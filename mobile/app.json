@@ -74,11 +74,13 @@
             {
               "name": "AgeCounter",
               "displayName": "Age counter",
-              "description": "How old your little one is, with your latest photo.",
+              "description": "How old your little one is, with your latest photo. Also for the Lock Screen.",
               "ios": {
                 "supportedFamilies": [
                   "systemSmall",
-                  "systemMedium"
+                  "systemMedium",
+                  "accessoryRectangular",
+                  "accessoryInline"
                 ],
                 "initialLayout": "./src/widgets/EverNestWidgets.tsx"
               }
@@ -86,7 +88,7 @@
             {
               "name": "QuickAdd",
               "displayName": "Add a moment",
-              "description": "Jump straight to adding a new moment.",
+              "description": "Jump straight to adding a new moment. Also for the Lock Screen.",
               "ios": {
                 "supportedFamilies": [
                   "systemSmall",
