@@ -129,7 +129,9 @@ export default function Timeline() {
                   >
                     {p.n}
                   </Text>
-                  <Text style={[s.heroLabel, { paddingBottom: Math.round(pairSize * 0.2) }]}>{p.u}</Text>
+                  <Text style={[s.heroLabel, { fontSize: Math.round(pairSize * 0.3), paddingBottom: Math.round(pairSize * 0.2) }]}>
+                    {p.u.startsWith('year') ? 'YR' : 'M'}
+                  </Text>
                 </View>
               ))}
             </View>
