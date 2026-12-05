@@ -52,7 +52,64 @@
           }
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-widgets",
+        {
+          "widgets": [
+            {
+              "name": "OnThisDay",
+              "displayName": "On this day",
+              "description": "A moment from this day in past months.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge"
+                ],
+                "contentMarginsDisabled": true,
+                "initialLayout": "./src/widgets/EverNestWidgets.tsx"
+              }
+            },
+            {
+              "name": "AgeCounter",
+              "displayName": "Age counter",
+              "description": "How old your little one is, with your latest photo.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ],
+                "initialLayout": "./src/widgets/EverNestWidgets.tsx"
+              }
+            },
+            {
+              "name": "QuickAdd",
+              "displayName": "Add a moment",
+              "description": "Jump straight to adding a new moment.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "accessoryCircular"
+                ],
+                "initialLayout": "./src/widgets/EverNestWidgets.tsx"
+              }
+            },
+            {
+              "name": "ComingUp",
+              "displayName": "Coming up",
+              "description": "The next firsts to watch for.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ],
+                "initialLayout": "./src/widgets/EverNestWidgets.tsx"
+              }
+            }
+          ]
+        }
+      ]
     ],
     "scheme": "evernest"
   }

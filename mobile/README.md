@@ -101,3 +101,12 @@ You need an Apple Developer account ($99 a year, from developer.apple.com/progra
 5. **Build and send to TestFlight.** `npx eas-cli@latest build --platform ios --profile production --auto-submit`. It asks you to sign in to Apple the first time and handles certificates for you. About 20 minutes later the build appears in TestFlight, where you can invite testers.
 
 The privacy policy is in the app (Settings → Privacy policy) and on the website at `/privacy`; App Store Connect asks for that web address.
+
+### Home screen widgets (iPhone)
+
+Four widgets live in `src/widgets/EverNestWidgets.tsx` (built with `expo-widgets`): **On this day**, **Age counter**, **Add a moment** (also on the Lock Screen) and **Coming up**. Home refreshes them every time it loads (`src/lib/widgetSync.ts`), saving small copies of photos in the shared widget folder. Signing out clears them.
+
+- They don't run in Expo Go. Expo Go keeps working; the widget code simply switches itself off there.
+- They need a real build (`eas build --profile preview` or TestFlight). The widget extension and its App Group (`group.com.saenzmedia.evernest`) are added automatically; EAS sets up the Apple side the first time you build with your Apple Developer account.
+- Widget layouts run in Apple's widget extension: inside a `'widget'` function only use `@expo/ui/swift-ui` views and props, nothing defined elsewhere in the file.
+- To add one: touch and hold the iPhone home screen, tap **Edit → Add Widget**, and search for EverNest.

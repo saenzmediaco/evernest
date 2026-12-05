@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { getMyName, listMyChildren, type Child } from './data';
 import { isConfigured, supabase } from './supabase';
+import { clearWidgets } from './widgetSync';
 
 const CURRENT_KEY = 'evernest.currentChildId';
 
@@ -116,6 +117,7 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
       loadError,
       signOut: async () => {
         await supabase.auth.signOut();
+        clearWidgets();
         setKids([]);
         setCurrentId(null);
         setMyName(null);

@@ -1,8 +1,9 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActionSheetIOS, ActivityIndicator, Alert, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar, useBottomBarSpace } from '../components/BottomBar';
+import { syncWidgets } from '../lib/widgetSync';
 import { Glass } from '../components/Glass';
 import { ChevronDown, GearIcon, HeartIcon } from '../components/Icons';
 import { MediaThumb } from '../components/MediaThumb';
@@ -56,6 +57,17 @@ export default function Timeline() {
     [child, all, editor],
   );
   const flashbacks = useMemo(() => onThisDay(all, todayISO()), [all]);
+  // Keep the home screen widgets in step with this nest (does nothing in Expo Go).
+  useEffect(() => {
+    if (!child || items === null) return;
+    syncWidgets({
+      name: child.name,
+      birthdate: child.birthdate,
+      moments: items,
+      flashbacks,
+      suggestions: child.birthdate ? comingUp(child.birthdate, items.map((m) => m.title)) : [],
+    });
+  }, [child, items, flashbacks]);
   const hearts = useMemo(() => all.reduce((n, m) => n + (m.heart_count ?? 0), 0), [all]);
 
   if (!child) return null;
