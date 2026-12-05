@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { ActionSheetIOS, ActivityIndicator, Alert, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar } from '../components/BottomBar';
-import { ChevronDown, HeartIcon } from '../components/Icons';
+import { ChevronDown, GearIcon, HeartIcon } from '../components/Icons';
 import { MediaThumb } from '../components/MediaThumb';
 import { ErrorText, PrimaryButton } from '../components/ui';
 import { useApp } from '../lib/AppContext';
@@ -111,6 +111,9 @@ export default function Timeline() {
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="Search moments" onPress={() => router.push('/search')} style={[s.pill, { backgroundColor: colors.sage }]}>
               <Text style={[s.pillText, { color: colors.onSage }]}>Search</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')} style={s.gear}>
+              <GearIcon size={18} />
             </Pressable>
           </View>
         </View>
@@ -304,6 +307,7 @@ const useStyles = makeStyles((colors) => ({
   topRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, minHeight: 40, borderRadius: 20, backgroundColor: colors.paperWarm, flexShrink: 1 },
   pillText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink },
+  gear: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
   hero: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginTop: 6 },
   bigNum: { fontFamily: fonts.display, color: colors.sage, letterSpacing: -2, paddingRight: 4, includeFontPadding: false },
   heroLabel: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.muted },

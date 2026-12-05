@@ -3,7 +3,8 @@ import { useCallback, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar } from '../components/BottomBar';
-import { Body, DateField, ErrorText, Field, PrimaryButton, SecondaryButton, Title } from '../components/ui';
+import { GearIcon } from '../components/Icons';
+import { Body, ErrorText, Field, PrimaryButton, Title } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import {
   cancelInvite,
@@ -12,18 +13,14 @@ import {
   listMembers,
   listOpenInvites,
   removeMember,
-  setChildTheme,
-  setMyName,
   nestTitle,
-  updateChild,
   type Invite,
   type Member,
   type Role,
 } from '../lib/data';
-import { formatDate, todayISO } from '../lib/dates';
+import { formatDate } from '../lib/dates';
 import { fonts } from '../theme';
-import { makeStyles, useTheme, type Appearance } from '../lib/ThemeContext';
-import { CATEGORY_COLORS, SCHEMES, VIVID_CATEGORY_COLORS } from '../themes';
+import { makeStyles, useTheme } from '../lib/ThemeContext';
 
 const ROLE_LABEL: Record<Role, string> = {
   owner: 'Parent · started this nest',
@@ -36,7 +33,7 @@ export default function Family() {
   const s = useStyles();
   const { colors, toneFor } = useTheme();
   const insets = useSafeAreaInsets();
-  const { child, userId, session, myName, setMyNameLocal, reloadChildren, signOut } = useApp();
+  const { child, userId, myName, reloadChildren } = useApp();
   const editor = canEdit(child?.role);
   const owner = child?.role === 'owner';
 
@@ -137,7 +134,12 @@ export default function Family() {
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: 32, gap: 14 }}>
-          <Text style={s.small}>Sharing</Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={s.small}>Sharing</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')} style={s.gear}>
+              <GearIcon />
+            </Pressable>
+          </View>
           <Title style={{ marginTop: -10 }}>{nestTitle(child)}</Title>
           <Body muted>
             Only people in this nest can see {child.name}’s milestones. Co-parents can add and edit; family can view, heart and leave notes.
@@ -210,186 +212,13 @@ export default function Family() {
             </View>
           )}
 
-          <Colors />
-
-          {editor && <ChildDetails key={child.id} />}
-
-          <View style={s.card}>
-            <Text style={s.h2}>You</Text>
-            <NameEditor
-              initial={myName ?? ''}
-              onSave={async (n) => {
-                if (!userId) return;
-                await setMyName(userId, n);
-                setMyNameLocal(n);
-                load();
-              }}
-            />
-            <Body muted>Signed in as {session?.user.email}</Body>
-            <SecondaryButton label="Add or join another nest" onPress={() => router.push('/setup')} />
-            <SecondaryButton
-              label="Sign out"
-              color={colors.muted}
-              onPress={() =>
-                Alert.alert('Sign out?', 'Your milestones stay saved. Sign back in any time to see them.', [
-                  { text: 'Cancel', style: 'cancel' },
-                  { text: 'Sign out', style: 'destructive', onPress: signOut },
-                ])
-              }
-            />
-          </View>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/settings')} style={s.settingsLink}>
+            <Text style={s.settingsText}>Your name, colors, {child.name}’s details and sign out are in Settings</Text>
+            <Text style={s.settingsArrow}>›</Text>
+          </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
       <BottomBar active="family" />
-    </View>
-  );
-}
-
-/** This nest's color scheme (parents choose; everyone sees it) and this phone's light or dark setting. */
-function Colors() {
-  const s = useStyles();
-  const { colors, scheme, mode, appearance, setAppearance } = useTheme();
-  const { child, reloadChildren } = useApp();
-  const [saving, setSaving] = useState<string | null>(null);
-  const [msg, setMsg] = useState('');
-  if (!child) return null;
-  const editor = canEdit(child.role);
-
-  async function pick(id: string) {
-    if (!child || id === scheme.id || saving) return;
-    setSaving(id);
-    setMsg('');
-    try {
-      await setChildTheme(child.id, id);
-      await reloadChildren(child.id);
-    } catch (e) {
-      setMsg(e instanceof Error ? e.message : 'Couldn’t change the colors.');
-    } finally {
-      setSaving(null);
-    }
-  }
-
-  return (
-    <View style={s.card}>
-      <Text style={s.h2}>Colors</Text>
-      <Body muted>{editor ? `Pick ${child.name}’s colors. Everyone in this nest sees them.` : `${child.name}’s colors are picked by the parents.`}</Body>
-      <View style={s.swatches}>
-        {SCHEMES.map((sc) => {
-          const on = sc.id === scheme.id;
-          const p = sc[mode];
-          const cats = (sc.categories === 'vivid' ? VIVID_CATEGORY_COLORS : CATEGORY_COLORS)[mode];
-          return (
-            <Pressable
-              key={sc.id}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: on, disabled: !editor }}
-              accessibilityLabel={`${sc.name}: ${sc.blurb}`}
-              disabled={!editor || !!saving}
-              onPress={() => pick(sc.id)}
-              style={[s.swatch, { backgroundColor: p.cream, borderColor: on ? colors.ink : colors.line }, !editor && !on && { opacity: 0.45 }]}
-            >
-              <View style={{ flexDirection: 'row', gap: 4 }}>
-                <View style={[s.dot, { backgroundColor: p.sage }]} />
-                <View style={[s.dot, { backgroundColor: p.coral }]} />
-                <View style={[s.dot, { backgroundColor: cats.Growth.fill }]} />
-                <View style={[s.dot, { backgroundColor: cats.Other.fill }]} />
-              </View>
-              <Text style={[s.swatchName, { color: p.ink }]} numberOfLines={1}>{saving === sc.id ? 'Saving…' : sc.name}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      {msg ? <Body style={{ color: colors.danger }}>{msg}</Body> : null}
-      <Text style={s.phoneLabel}>On this phone</Text>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {(
-          [
-            ['system', 'Match phone'],
-            ['light', 'Light'],
-            ['dark', 'Dark'],
-          ] as [Appearance, string][]
-        ).map(([k, label]) => (
-          <Pressable
-            key={k}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: appearance === k }}
-            onPress={() => setAppearance(k)}
-            style={[s.choice, appearance === k && { borderColor: colors.sage, backgroundColor: colors.sageSoft }]}
-          >
-            <Text style={s.choiceText}>{label}</Text>
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  );
-}
-
-function ChildDetails() {
-  const s = useStyles();
-  const { colors } = useTheme();
-  const { child, reloadChildren } = useApp();
-  const [name, setName] = useState(child?.name ?? '');
-  const [birth, setBirth] = useState(child?.birthdate ?? todayISO());
-  const [family, setFamily] = useState(child?.family_name ?? '');
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState('');
-  if (!child) return null;
-  const changed = name.trim() !== child.name || birth !== child.birthdate || family.trim() !== (child.family_name ?? '');
-  return (
-    <View style={s.card}>
-      <Text style={s.h2}>{child.name}’s details</Text>
-      <Field label="First name" value={name} onChangeText={(t) => { setName(t); setMsg(''); }} autoCapitalize="words" maxLength={80} />
-      <Field label="Family last name" value={family} onChangeText={(t) => { setFamily(t); setMsg(''); }} placeholder="e.g. Saenz, for “The Saenz Nest”" autoCapitalize="words" maxLength={60} />
-      <DateField label="Birthday" value={birth} onChange={(d) => { setBirth(d); setMsg(''); }} maximumDate={new Date()} />
-      {msg ? <Body style={{ color: msg === 'Saved.' ? colors.sage : colors.danger }}>{msg}</Body> : null}
-      <PrimaryButton
-        label="Save details"
-        disabled={!changed || !name.trim()}
-        busy={busy}
-        onPress={async () => {
-          setBusy(true);
-          try {
-            await updateChild(child, name.trim(), birth, family.trim());
-            await reloadChildren(child.id);
-            setMsg('Saved.');
-          } catch (e) {
-            setMsg(e instanceof Error ? e.message : 'Could not save.');
-          } finally {
-            setBusy(false);
-          }
-        }}
-      />
-    </View>
-  );
-}
-
-function NameEditor({ initial, onSave }: { initial: string; onSave: (n: string) => Promise<void> }) {
-  const { colors } = useTheme();
-  const [name, setName] = useState(initial);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState('');
-  const changed = name.trim() !== initial && name.trim().length > 0;
-  return (
-    <View style={{ gap: 10 }}>
-      <Field label="Your name, as family sees it" value={name} onChangeText={(t) => { setName(t); setMsg(''); }} placeholder="e.g. Gigi" autoCapitalize="words" maxLength={60} />
-      {msg ? <Body style={{ color: msg === 'Saved.' ? colors.sage : colors.danger }}>{msg}</Body> : null}
-      {changed && (
-        <PrimaryButton
-          label="Save name"
-          busy={busy}
-          onPress={async () => {
-            setBusy(true);
-            try {
-              await onSave(name.trim());
-              setMsg('Saved.');
-            } catch (e) {
-              setMsg(e instanceof Error ? e.message : 'Could not save.');
-            } finally {
-              setBusy(false);
-            }
-          }}
-        />
-      )}
     </View>
   );
 }
@@ -414,5 +243,9 @@ const useStyles = makeStyles((colors) => ({
   choice: { flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center' },
   choiceText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
   invite: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 12, borderRadius: 18, backgroundColor: colors.paperWarm },
+  gear: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
+  settingsLink: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, borderRadius: 22, backgroundColor: colors.paperWarm },
+  settingsText: { flex: 1, fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
+  settingsArrow: { fontFamily: fonts.display, fontSize: 24, color: colors.sage },
   code: { fontFamily: fonts.bodyBold, fontSize: 20, letterSpacing: 3, color: colors.ink },
 }));
