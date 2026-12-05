@@ -31,6 +31,8 @@ export type Milestone = {
   media_path: string | null;
   media_type: MediaType | null;
   audience: Audience;
+  /** Where it happened; empty when not given. */
+  place?: string;
   created_at: string;
   heart_count?: number;
   hearted_by_me?: boolean;
@@ -287,6 +289,7 @@ export type MilestoneInput = {
   happenedOn: string;
   story: string;
   audience: Audience;
+  place: string;
 };
 
 export async function createMilestone(childId: string, input: MilestoneInput, media: LocalMedia | null): Promise<Milestone> {
@@ -300,6 +303,8 @@ export async function createMilestone(childId: string, input: MilestoneInput, me
       happened_on: input.happenedOn,
       story: input.story,
       audience: input.audience,
+      // Only sent when used, so saving still works before the step 2 database update.
+      ...(input.place ? { place: input.place } : {}),
       media_path: mediaPath,
       media_type: media?.type ?? null,
     })
@@ -339,6 +344,7 @@ export async function updateMilestone(
       happened_on: input.happenedOn,
       story: input.story,
       audience: input.audience,
+      ...(input.place || existing.place ? { place: input.place } : {}),
       media_path: mediaPath,
       media_type: mediaType,
     })
@@ -354,7 +360,194 @@ export async function updateMilestone(
 }
 
 export async function deleteMilestone(m: Milestone): Promise<void> {
+  const extras = await listExtraMedia(m.id).catch(() => [] as ExtraMedia[]);
   const { error } = await supabase.from('milestones').delete().eq('id', m.id);
   fail(error);
   await removeMedia(m.media_path);
+  for (const x of extras) await removeMedia(x.media_path);
+}
+
+// ---------- More photos per moment ----------
+
+export type ExtraMedia = { id: string; milestone_id: string; media_path: string; media_type: MediaType; position: number; media_url?: string | null };
+
+export async function listExtraMedia(milestoneId: string): Promise<ExtraMedia[]> {
+  const { data, error } = await supabase
+    .from('milestone_media')
+    .select('id, milestone_id, media_path, media_type, position')
+    .eq('milestone_id', milestoneId)
+    .order('position', { ascending: true })
+    .order('created_at', { ascending: true });
+  fail(error);
+  const rows = (data ?? []) as ExtraMedia[];
+  if (!rows.length) return rows;
+  const { data: links, error: linkError } = await supabase.storage.from(BUCKET).createSignedUrls(rows.map((r) => r.media_path), LINK_SECONDS);
+  fail(linkError);
+  const byPath = new Map((links ?? []).map((d) => [d.path, d.signedUrl]));
+  return rows.map((r) => ({ ...r, media_url: byPath.get(r.media_path) ?? null }));
+}
+
+/** Uploads extra photos or videos one by one, after the existing ones. */
+export async function addExtraMedia(m: Pick<Milestone, 'id' | 'child_id'>, files: LocalMedia[], startAt = 0): Promise<void> {
+  for (let i = 0; i < files.length; i++) {
+    const path = await uploadMedia(m.child_id, files[i]);
+    const { error } = await supabase
+      .from('milestone_media')
+      .insert({ milestone_id: m.id, child_id: m.child_id, media_path: path, media_type: files[i].type, position: startAt + i });
+    if (error) {
+      await removeMedia(path);
+      throw new Error(error.message);
+    }
+  }
+}
+
+export async function removeExtraMedia(item: ExtraMedia): Promise<void> {
+  const { error } = await supabase.from('milestone_media').delete().eq('id', item.id);
+  fail(error);
+  await removeMedia(item.media_path);
+}
+
+// ---------- People in moments ----------
+
+export type Person = { id: string; child_id: string; name: string };
+
+export async function listPeople(childId: string): Promise<Person[]> {
+  const { data, error } = await supabase.from('people').select('id, child_id, name').eq('child_id', childId).order('name');
+  fail(error);
+  return (data ?? []) as Person[];
+}
+
+export async function addPerson(childId: string, name: string): Promise<Person> {
+  const clean = name.trim().replace(/\s+/g, ' ');
+  const { data, error } = await supabase.from('people').insert({ child_id: childId, name: clean }).select('id, child_id, name').single();
+  if (error) {
+    if (/duplicate|unique/i.test(error.message)) {
+      const existing = (await listPeople(childId)).find((p) => p.name.toLowerCase() === clean.toLowerCase());
+      if (existing) return existing;
+    }
+    throw new Error(error.message);
+  }
+  return data as Person;
+}
+
+export async function peopleInMoment(milestoneId: string): Promise<Person[]> {
+  const { data, error } = await supabase.from('milestone_people').select('people (id, child_id, name)').eq('milestone_id', milestoneId);
+  fail(error);
+  type Row = { people: Person | Person[] | null };
+  return ((data ?? []) as unknown as Row[]).flatMap((r) => (Array.isArray(r.people) ? r.people : r.people ? [r.people] : []));
+}
+
+/** Makes the moment's people exactly this list. */
+export async function setPeopleInMoment(milestoneId: string, personIds: string[]): Promise<void> {
+  const current = (await peopleInMoment(milestoneId)).map((p) => p.id);
+  const toAdd = personIds.filter((id) => !current.includes(id));
+  const toRemove = current.filter((id) => !personIds.includes(id));
+  if (toAdd.length) {
+    const { error } = await supabase.from('milestone_people').insert(toAdd.map((person_id) => ({ milestone_id: milestoneId, person_id })));
+    fail(error);
+  }
+  if (toRemove.length) {
+    const { error } = await supabase.from('milestone_people').delete().eq('milestone_id', milestoneId).in('person_id', toRemove);
+    fail(error);
+  }
+}
+
+// ---------- Albums ----------
+
+export const ALBUM_KINDS = ['custom', 'birthday', 'holiday', 'trip', 'month', 'event', 'firsts', 'family'] as const;
+export type AlbumKind = (typeof ALBUM_KINDS)[number];
+export type Album = { id: string; child_id: string; title: string; kind: AlbumKind; created_at: string; item_count?: number; item_ids?: string[] };
+
+export async function listAlbums(childId: string): Promise<Album[]> {
+  const { data, error } = await supabase
+    .from('albums')
+    .select('id, child_id, title, kind, created_at, album_items(milestone_id)')
+    .eq('child_id', childId)
+    .order('created_at', { ascending: false });
+  fail(error);
+  type Row = Album & { album_items?: { milestone_id: string }[] };
+  return ((data ?? []) as Row[]).map(({ album_items, ...a }) => ({
+    ...a,
+    item_count: album_items?.length ?? 0,
+    item_ids: (album_items ?? []).map((i) => i.milestone_id),
+  }));
+}
+
+export async function getAlbum(id: string): Promise<Album | null> {
+  const { data, error } = await supabase.from('albums').select('id, child_id, title, kind, created_at').eq('id', id).maybeSingle();
+  fail(error);
+  return (data as Album) ?? null;
+}
+
+export async function createAlbum(childId: string, title: string, kind: AlbumKind = 'custom', milestoneIds: string[] = []): Promise<Album> {
+  const { data, error } = await supabase
+    .from('albums')
+    .insert({ child_id: childId, title: title.trim(), kind })
+    .select('id, child_id, title, kind, created_at')
+    .single();
+  fail(error);
+  const album = data as Album;
+  if (milestoneIds.length) await addToAlbum(album.id, milestoneIds);
+  return album;
+}
+
+export async function renameAlbum(id: string, title: string): Promise<void> {
+  const { error } = await supabase.from('albums').update({ title: title.trim() }).eq('id', id);
+  fail(error);
+}
+
+export async function deleteAlbum(id: string): Promise<void> {
+  const { error } = await supabase.from('albums').delete().eq('id', id);
+  fail(error);
+}
+
+export async function addToAlbum(albumId: string, milestoneIds: string[]): Promise<void> {
+  if (!milestoneIds.length) return;
+  const { error } = await supabase
+    .from('album_items')
+    .upsert(milestoneIds.map((milestone_id) => ({ album_id: albumId, milestone_id })), { onConflict: 'album_id,milestone_id', ignoreDuplicates: true });
+  fail(error);
+}
+
+export async function removeFromAlbum(albumId: string, milestoneId: string): Promise<void> {
+  const { error } = await supabase.from('album_items').delete().eq('album_id', albumId).eq('milestone_id', milestoneId);
+  fail(error);
+}
+
+export async function albumsForMoment(milestoneId: string): Promise<Album[]> {
+  const { data, error } = await supabase.from('album_items').select('albums (id, child_id, title, kind, created_at)').eq('milestone_id', milestoneId);
+  fail(error);
+  type Row = { albums: Album | Album[] | null };
+  return ((data ?? []) as unknown as Row[]).flatMap((r) => (Array.isArray(r.albums) ? r.albums : r.albums ? [r.albums] : []));
+}
+
+// ---------- Search ----------
+
+export type SearchFilters = {
+  q?: string;
+  from?: string | null;
+  to?: string | null;
+  category?: string | null;
+  personId?: string | null;
+  albumId?: string | null;
+};
+
+/** Finds moments the signed-in person is allowed to see. Newest first, up to 200. */
+export async function searchMemories(childId: string, f: SearchFilters, userId?: string): Promise<Milestone[]> {
+  const { data, error } = await supabase
+    .rpc('search_memories', {
+      cid: childId,
+      q: f.q?.trim() ?? '',
+      from_date: f.from ?? null,
+      to_date: f.to ?? null,
+      cat: f.category ?? null,
+      person: f.personId ?? null,
+      album: f.albumId ?? null,
+    })
+    .select(MILESTONE_SELECT);
+  if (error && /search_memories|function/i.test(error.message)) {
+    throw new Error('Search needs a one-time database update. Run the new setup file in Supabase (see the setup steps).');
+  }
+  fail(error);
+  return withMediaLinks(withCounts((data ?? []) as RawMilestone[], userId));
 }

@@ -97,9 +97,14 @@ export default function Timeline() {
             <Text style={s.pillText} numberOfLines={1}>{child.name}</Text>
             <ChevronDown size={12} color={colors.ink} />
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/setup')} style={[s.pill, { backgroundColor: colors.sage }]}>
-            <Text style={[s.pillText, { color: '#fff' }]}>+ Child</Text>
-          </Pressable>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Albums" onPress={() => router.push('/albums')} style={s.pill}>
+              <Text style={s.pillText}>Albums</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Search moments" onPress={() => router.push('/search')} style={[s.pill, { backgroundColor: colors.sage }]}>
+              <Text style={[s.pillText, { color: '#fff' }]}>Search</Text>
+            </Pressable>
+          </View>
         </View>
 
         {/* Big age */}

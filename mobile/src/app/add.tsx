@@ -2,12 +2,29 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CameraIcon, PlayIcon } from '../components/Icons';
 import { Chip, DateField, ErrorText, Field, Label, PrimaryButton } from '../components/ui';
 import { useApp } from '../lib/AppContext';
-import { CATEGORIES, createMilestone, type Audience, getMilestone, updateMilestone, type LocalMedia, type Milestone } from '../lib/data';
+import {
+  addExtraMedia,
+  addPerson,
+  CATEGORIES,
+  createMilestone,
+  type Audience,
+  type ExtraMedia,
+  getMilestone,
+  listExtraMedia,
+  listPeople,
+  type LocalMedia,
+  type Milestone,
+  peopleInMoment,
+  type Person,
+  removeExtraMedia,
+  setPeopleInMoment,
+  updateMilestone,
+} from '../lib/data';
 import { todayISO } from '../lib/dates';
 import { categoryForTitle, PRESETS } from '../lib/suggestions';
 import { colors, fonts, toneFor } from '../theme';
@@ -35,8 +52,35 @@ export default function AddMilestone() {
   const [audience, setAudience] = useState<Audience>('family');
   const [media, setMedia] = useState<(LocalMedia & { duration?: number | null }) | null>(null);
   const [removeExisting, setRemoveExisting] = useState(false);
+  const [place, setPlace] = useState('');
+  const [extras, setExtras] = useState<LocalMedia[]>([]);
+  const [savedExtras, setSavedExtras] = useState<ExtraMedia[]>([]);
+  const [dropExtras, setDropExtras] = useState<string[]>([]);
+  const [people, setPeople] = useState<Person[]>([]);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [newPerson, setNewPerson] = useState('');
+  const [stepTwoReady, setStepTwoReady] = useState(true);
+  const [progress, setProgress] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  // People in this nest, for tagging. If the step 2 database update hasn't run yet, the extras stay hidden.
+  useEffect(() => {
+    if (!child) return;
+    listPeople(child.id)
+      .then(setPeople)
+      .catch(() => setStepTwoReady(false));
+  }, [child]);
+
+  useEffect(() => {
+    if (!editingId) return;
+    Promise.all([listExtraMedia(editingId), peopleInMoment(editingId)])
+      .then(([x, ppl]) => {
+        setSavedExtras(x);
+        setPicked(ppl.map((p) => p.id));
+      })
+      .catch(() => setStepTwoReady(false));
+  }, [editingId]);
 
   useEffect(() => {
     if (!editingId) return;
@@ -49,6 +93,7 @@ export default function AddMilestone() {
         setDate(m.happened_on);
         setStory(m.story);
         setAudience(m.audience ?? 'family');
+        setPlace(m.place ?? '');
       })
       .catch((e) => setError(e instanceof Error ? e.message : String(e)))
       .finally(() => setLoadingExisting(false));
@@ -106,6 +151,44 @@ export default function AddMilestone() {
     Alert.alert('Add a photo or video', undefined, buttons);
   }
 
+  async function addMorePhotos() {
+    const result = await ImagePicker.launchImageLibraryAsync({ ...PICKER_OPTIONS, allowsMultipleSelection: true, selectionLimit: 30 });
+    if (result.canceled || !result.assets?.length) return;
+    const tooBig = result.assets.filter((a) => a.fileSize && a.fileSize > MAX_BYTES).length;
+    const ok = result.assets
+      .filter((a) => !(a.fileSize && a.fileSize > MAX_BYTES))
+      .map((a) => ({
+        uri: a.uri,
+        type: (a.type === 'video' || a.type === 'pairedVideo' ? 'video' : 'photo') as LocalMedia['type'],
+        mimeType: a.mimeType,
+        fileName: a.fileName,
+      }));
+    // With no cover yet, the first pick becomes the cover.
+    if (!media && !hasExistingMedia && ok.length) {
+      setMedia(ok[0]);
+      setRemoveExisting(false);
+      ok.shift();
+    }
+    setExtras((list) => [...list, ...ok]);
+    setError(tooBig ? `${tooBig} ${tooBig === 1 ? 'file was' : 'files were'} over 50 MB and left out.` : '');
+  }
+
+  function togglePerson(id: string) {
+    setPicked((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
+  }
+
+  async function addNewPerson() {
+    if (!child || !newPerson.trim()) return;
+    try {
+      const p = await addPerson(child.id, newPerson);
+      setPeople((list) => (list.some((x) => x.id === p.id) ? list : [...list, p].sort((a, b) => a.name.localeCompare(b.name))));
+      setPicked((list) => (list.includes(p.id) ? list : [...list, p.id]));
+      setNewPerson('');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not add that person.');
+    }
+  }
+
   function pickPreset(label: string) {
     setTitle(label);
     setCategory(categoryForTitle(label) ?? 'Firsts');
@@ -115,14 +198,31 @@ export default function AddMilestone() {
     if (!child) return;
     setBusy(true);
     setError('');
-    const input = { title: title.trim(), category, happenedOn: date, story: story.trim(), audience };
+    const input = { title: title.trim(), category, happenedOn: date, story: story.trim(), audience, place: place.trim() };
     try {
-      if (existing) await updateMilestone(existing, input, media, removeExisting);
-      else await createMilestone(child.id, input, media);
+      setProgress(media ? `Uploading your ${media.type}…` : 'Saving…');
+      const saved = existing ? await updateMilestone(existing, input, media, removeExisting) : await createMilestone(child.id, input, media);
+      if (stepTwoReady) {
+        try {
+          for (const id of dropExtras) {
+            const item = savedExtras.find((x) => x.id === id);
+            if (item) await removeExtraMedia(item);
+          }
+          if (extras.length) {
+            setProgress(`Uploading ${extras.length} more ${extras.length === 1 ? 'photo' : 'photos'}…`);
+            await addExtraMedia(saved, extras, savedExtras.length);
+          }
+          await setPeopleInMoment(saved.id, picked);
+        } catch (e) {
+          // The moment itself is saved; don't let a retry make a second copy.
+          Alert.alert('Saved, with one problem', `${e instanceof Error ? e.message : 'Some photos or people did not save.'} You can add them again with Edit.`);
+        }
+      }
       router.back();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save. Please try again.');
       setBusy(false);
+      setProgress('');
     }
   }
 
@@ -179,6 +279,22 @@ export default function AddMilestone() {
           )}
         </Pressable>
 
+        {stepTwoReady && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.extras}>
+            {savedExtras
+              .filter((x) => !dropExtras.includes(x.id))
+              .map((x) => (
+                <Thumb key={x.id} uri={x.media_type === 'photo' ? x.media_url ?? null : null} video={x.media_type === 'video'} onRemove={() => setDropExtras((l) => [...l, x.id])} disabled={busy} />
+              ))}
+            {extras.map((x, i) => (
+              <Thumb key={x.uri + i} uri={x.type === 'photo' ? x.uri : null} video={x.type === 'video'} onRemove={() => setExtras((l) => l.filter((_, j) => j !== i))} disabled={busy} />
+            ))}
+            <Pressable accessibilityRole="button" accessibilityLabel="Add more photos or videos" onPress={addMorePhotos} disabled={busy} style={s.addMore}>
+              <Text style={s.addMoreText}>+ More photos</Text>
+            </Pressable>
+          </ScrollView>
+        )}
+
         <Label style={{ marginTop: 20, marginBottom: 8 }}>What happened?</Label>
         <View style={s.wrap}>
           {PRESETS.map((p) => (
@@ -197,6 +313,35 @@ export default function AddMilestone() {
             </View>
           </View>
           <DateField label="When did it happen?" value={date} onChange={setDate} maximumDate={new Date()} />
+          {stepTwoReady && (
+            <>
+              <Field label="Where (optional)" value={place} onChangeText={setPlace} placeholder="e.g. Grandma’s house, Austin" maxLength={80} />
+              <View style={{ gap: 8 }}>
+                <Label>Who was there (optional)</Label>
+                <View style={s.wrap}>
+                  {people.map((p) => (
+                    <Chip key={p.id} label={p.name} selected={picked.includes(p.id)} onPress={() => togglePerson(p.id)} />
+                  ))}
+                </View>
+                <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                  <TextInput
+                    accessibilityLabel="Add a person"
+                    value={newPerson}
+                    onChangeText={setNewPerson}
+                    onSubmitEditing={addNewPerson}
+                    returnKeyType="done"
+                    placeholder="Add someone, e.g. Grandma"
+                    placeholderTextColor="#9C9188"
+                    maxLength={60}
+                    style={s.personInput}
+                  />
+                  <Pressable accessibilityRole="button" onPress={addNewPerson} disabled={!newPerson.trim()} style={[s.personAdd, !newPerson.trim() && { opacity: 0.5 }]}>
+                    <Text style={s.personAddText}>Add</Text>
+                  </Pressable>
+                </View>
+              </View>
+            </>
+          )}
           <Field
             label="The story behind it"
             value={story}
@@ -235,13 +380,33 @@ export default function AddMilestone() {
           busy={busy}
           style={{ marginTop: 22 }}
         />
-        {busy && media && <Text style={[s.mediaSub, { textAlign: 'center', marginTop: 10 }]}>Uploading your {media.type}. Keep the app open.</Text>}
+        {busy && progress ? <Text style={[s.mediaSub, { textAlign: 'center', marginTop: 10 }]}>{progress} Keep the app open.</Text> : null}
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
+function Thumb({ uri, video, onRemove, disabled }: { uri: string | null; video: boolean; onRemove: () => void; disabled: boolean }) {
+  return (
+    <View style={s.thumb}>
+      {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <PlayIcon size={video ? 18 : 0} />}
+      <Pressable accessibilityRole="button" accessibilityLabel="Remove this photo" onPress={onRemove} disabled={disabled} hitSlop={8} style={s.thumbX}>
+        <Text style={s.thumbXText}>×</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
+  extras: { gap: 8, paddingTop: 10, alignItems: 'center' },
+  thumb: { width: 72, height: 72, borderRadius: 18, overflow: 'hidden', backgroundColor: colors.sageSoft, alignItems: 'center', justifyContent: 'center' },
+  thumbX: { position: 'absolute', top: 4, right: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(59,53,48,.7)', alignItems: 'center', justifyContent: 'center' },
+  thumbXText: { color: '#fff', fontSize: 16, lineHeight: 18, fontFamily: fonts.bodyBold },
+  addMore: { height: 72, paddingHorizontal: 16, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.sage, alignItems: 'center', justifyContent: 'center' },
+  addMoreText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.sage },
+  personInput: { flex: 1, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1.5, borderColor: colors.line, backgroundColor: '#fff', fontFamily: fonts.body, fontSize: 15, color: colors.ink },
+  personAdd: { minHeight: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: colors.sage, alignItems: 'center', justifyContent: 'center' },
+  personAddText: { fontFamily: fonts.bodyBold, fontSize: 15, color: '#fff' },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   h1: { fontFamily: fonts.display, fontSize: 24, color: colors.ink },
   cancel: { height: 44, paddingHorizontal: 12, justifyContent: 'center' },

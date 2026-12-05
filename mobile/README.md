@@ -10,6 +10,8 @@ It uses the same Supabase project as the EverNest website in this repository, so
 - Timeline with filters and "Coming up" suggestions, and a Scrapbook view with polaroids in chapters by year.
 - Invite a co-parent (can add and edit) or family (can view, heart and leave notes) with a 6-letter code you share by text or email. Remove people or cancel invites any time.
 
+**Step 2 update (more photos per moment, people, places, albums, search):** in the Supabase SQL Editor, run [`supabase/002_photos_people_albums_search.sql`](supabase/002_photos_people_albums_search.sql) the same way. It only adds new things, and the app keeps working before you run it (the new parts just stay hidden).
+
 **Updating from version 1:** run [`supabase/schema.sql`](supabase/schema.sql) again in the Supabase SQL Editor (same as step 1.3 below). It only adds what's new.
 
 ---

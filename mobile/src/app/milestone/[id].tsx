@@ -7,7 +7,27 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon, HeartIcon, PhotoIcon } from '../../components/Icons';
 import { ErrorText, SecondaryButton } from '../../components/ui';
 import { useApp } from '../../lib/AppContext';
-import { addNote, canEdit, deleteMilestone, deleteNote, getMilestone, listNotes, setHeart, type Milestone, type Note } from '../../lib/data';
+import {
+  addNote,
+  addToAlbum,
+  type Album,
+  albumsForMoment,
+  canEdit,
+  createAlbum,
+  deleteMilestone,
+  deleteNote,
+  type ExtraMedia,
+  getMilestone,
+  listAlbums,
+  listExtraMedia,
+  listNotes,
+  type Milestone,
+  type Note,
+  peopleInMoment,
+  type Person,
+  removeFromAlbum,
+  setHeart,
+} from '../../lib/data';
 import { ageLabel, formatDate } from '../../lib/dates';
 import { categoryColor, colors, fonts } from '../../theme';
 
@@ -21,6 +41,10 @@ export default function MilestoneDetail() {
   const [draft, setDraft] = useState('');
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState('');
+  const [extras, setExtras] = useState<ExtraMedia[]>([]);
+  const [people, setPeople] = useState<Person[]>([]);
+  const [albums, setAlbums] = useState<Album[]>([]);
+  const [shown, setShown] = useState<{ uri: string; type: 'photo' | 'video'; key: string } | null>(null);
 
   const load = useCallback(() => {
     Promise.all([getMilestone(id, userId ?? undefined), listNotes(id)])
@@ -29,7 +53,68 @@ export default function MilestoneDetail() {
         setNotes(nn);
       })
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+    // Extra photos, people and albums come from the step 2 database update; quietly skip them if it hasn't run.
+    Promise.all([listExtraMedia(id), peopleInMoment(id), albumsForMoment(id)])
+      .then(([x, p, a]) => {
+        setExtras(x);
+        setPeople(p);
+        setAlbums(a);
+      })
+      .catch(() => {});
   }, [id, userId]);
+
+  async function chooseAlbum() {
+    if (!m || !child) return;
+    try {
+      const all = await listAlbums(child.id);
+      const inIds = new Set(albums.map((a) => a.id));
+      const options = all.filter((a) => !inIds.has(a.id)).slice(0, 6);
+      Alert.alert('Add to an album', undefined, [
+        ...options.map((a) => ({
+          text: a.title,
+          onPress: async () => {
+            try {
+              await addToAlbum(a.id, [m.id]);
+              setAlbums((list) => [...list, a]);
+            } catch (e) {
+              setError(e instanceof Error ? e.message : 'Could not add to the album.');
+            }
+          },
+        })),
+        {
+          text: 'New album…',
+          onPress: () => {
+            if (Platform.OS !== 'ios') {
+              router.push({ pathname: '/albums', params: { add: m.id } });
+              return;
+            }
+            Alert.prompt('New album', 'Give it a name', async (name) => {
+              if (!name?.trim()) return;
+              try {
+                const a = await createAlbum(child.id, name, 'custom', [m.id]);
+                setAlbums((list) => [...list, a]);
+              } catch (e) {
+                setError(e instanceof Error ? e.message : 'Could not make the album.');
+              }
+            });
+          },
+        },
+        { text: 'Cancel', style: 'cancel' as const },
+      ]);
+    } catch {
+      setError('Albums need a one-time database update. See the setup steps.');
+    }
+  }
+
+  async function takeOutOfAlbum(a: Album) {
+    if (!m) return;
+    try {
+      await removeFromAlbum(a.id, m.id);
+      setAlbums((list) => list.filter((x) => x.id !== a.id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not take it out of the album.');
+    }
+  }
 
   useFocusEffect(load);
 
@@ -125,7 +210,13 @@ export default function MilestoneDetail() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.cream }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
         <View style={[s.hero, { backgroundColor: categoryColor(m.category).soft, height: 340 + insets.top }]}>
-          {m.media_type === 'video' && m.media_url ? (
+          {shown ? (
+            shown.type === 'video' ? (
+              <VideoBlock key={shown.key} uri={shown.uri} />
+            ) : (
+              <Image source={{ uri: shown.uri, cacheKey: shown.key }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel={`Photo: ${m.title}`} />
+            )
+          ) : m.media_type === 'video' && m.media_url ? (
             <VideoBlock uri={m.media_url} />
           ) : m.media_type === 'photo' && m.media_url ? (
             <Image
@@ -138,6 +229,28 @@ export default function MilestoneDetail() {
             <PhotoIcon size={64} />
           )}
         </View>
+
+        {extras.length > 0 && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.strip}>
+            {[
+              ...(m.media_url && m.media_type ? [{ key: m.media_path ?? 'cover', uri: m.media_url, type: m.media_type }] : []),
+              ...extras.filter((x) => x.media_url).map((x) => ({ key: x.media_path, uri: x.media_url!, type: x.media_type })),
+            ].map((x, i) => {
+              const on = shown ? shown.key === x.key : i === 0;
+              return (
+                <Pressable
+                  key={x.key}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Show ${x.type} ${i + 1}`}
+                  onPress={() => setShown(x)}
+                  style={[s.stripThumb, on && { borderColor: colors.sage }]}
+                >
+                  {x.type === 'photo' ? <Image source={{ uri: x.uri, cacheKey: x.key }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <Text style={s.stripVideo}>Video</Text>}
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        )}
 
         <View style={{ padding: 20, gap: 6 }}>
           <Text style={[s.kicker, { color: categoryColor(m.category).text }]}>
@@ -162,8 +275,41 @@ export default function MilestoneDetail() {
             </Text>
           </Pressable>
 
+          {(m.place || people.length > 0) && (
+            <Text style={s.meta}>
+              {people.length ? `With ${people.map((p) => p.name).join(', ')}` : ''}
+              {people.length && m.place ? ' · ' : ''}
+              {m.place ? `at ${m.place}` : ''}
+            </Text>
+          )}
+
           <Text style={s.section}>The story</Text>
           <Text style={s.story}>{m.story || 'No story yet. Tap Edit to add one.'}</Text>
+
+          {(albums.length > 0 || editor) && (
+            <>
+              <Text style={s.section}>Albums</Text>
+              <View style={s.albumRow}>
+                {albums.map((a) => (
+                  <Pressable
+                    key={a.id}
+                    accessibilityRole="button"
+                    accessibilityHint={editor ? 'Opens the album. Long press to take this moment out.' : 'Opens the album'}
+                    onPress={() => router.push({ pathname: '/album/[id]', params: { id: a.id } })}
+                    onLongPress={editor ? () => takeOutOfAlbum(a) : undefined}
+                    style={s.albumPill}
+                  >
+                    <Text style={s.albumText}>{a.title}</Text>
+                  </Pressable>
+                ))}
+                {editor && (
+                  <Pressable accessibilityRole="button" onPress={chooseAlbum} style={[s.albumPill, s.albumAdd]}>
+                    <Text style={[s.albumText, { color: colors.sage }]}>+ Add to album</Text>
+                  </Pressable>
+                )}
+              </View>
+            </>
+          )}
 
           <Text style={s.section}>From the family</Text>
           {notes.length === 0 ? <Text style={s.meta}>No notes yet. Be the first to leave one.</Text> : null}
@@ -253,4 +399,11 @@ const s = StyleSheet.create({
   post: { height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: colors.sage, alignItems: 'center', justifyContent: 'center' },
   postText: { fontFamily: fonts.bodyBold, fontSize: 15, color: '#fff' },
   story: { fontFamily: fonts.body, fontSize: 16, color: colors.ink, lineHeight: 25 },
+  strip: { gap: 8, paddingHorizontal: 20, paddingTop: 12 },
+  stripThumb: { width: 64, height: 64, borderRadius: 16, overflow: 'hidden', borderWidth: 3, borderColor: 'transparent', backgroundColor: colors.sageSoft, alignItems: 'center', justifyContent: 'center' },
+  stripVideo: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.ink },
+  albumRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
+  albumPill: { minHeight: 38, paddingHorizontal: 14, borderRadius: 19, backgroundColor: colors.paperWarm, justifyContent: 'center' },
+  albumAdd: { backgroundColor: 'transparent', borderWidth: 2, borderStyle: 'dashed', borderColor: colors.sage },
+  albumText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink },
 });

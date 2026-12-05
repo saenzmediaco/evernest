@@ -71,6 +71,9 @@ function Routes({ fontsLoaded }: { fontsLoaded: boolean }) {
         <Stack.Screen name="family" options={{ animation: 'none' }} />
         <Stack.Screen name="add" options={{ presentation: 'modal' }} />
         <Stack.Screen name="milestone/[id]" />
+        <Stack.Screen name="search" />
+        <Stack.Screen name="albums" />
+        <Stack.Screen name="album/[id]" />
       </Stack.Protected>
       {/* Start a nest or join one with a code: the first screen with no nest yet, and reachable later from Family. */}
       <Stack.Protected guard={signedIn}>
