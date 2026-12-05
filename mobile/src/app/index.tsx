@@ -16,6 +16,7 @@ import { comingUp } from '../lib/suggestions';
 import { fonts } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { NestSymbol } from '../components/Logo';
+import { ChildAvatar } from '../components/ChildAvatar';
 
 export default function Timeline() {
   const s = useStyles();
@@ -71,8 +72,9 @@ export default function Timeline() {
   const birth = child.birthdate;
   const age = birth ? ageParts(birth, todayISO()) : null;
   // Big age number scales with the screen so two or three digits never get cut off.
-  const bigSize = Math.min(124, Math.round(width * 0.3));
-  const pairSize = Math.min(112, Math.round(width * 0.25));
+  const bigSize = Math.min(112, Math.round(width * 0.26));
+  const pairSize = Math.min(100, Math.round(width * 0.21));
+  const avatarSize = Math.min(80, Math.round(width * 0.19));
 
   function switchNest() {
     const others = nests.filter((n) => n.id !== child!.id);
@@ -116,6 +118,9 @@ export default function Timeline() {
           // From the first birthday: years and months side by side, both numbers the same big size.
           <View accessibilityLabel={`${age.big} ${age.unit} with ${child.name}`}>
             <View style={s.heroPairs}>
+              <View style={{ alignSelf: 'center' }}>
+                <ChildAvatar child={child} size={avatarSize} />
+              </View>
               {[
                 { n: age.big, u: age.unit.split(', ')[0] },
                 { n: age.unit.split(', ')[1].split(' ')[0], u: age.unit.split(', ')[1].split(' ')[1] },
@@ -140,11 +145,14 @@ export default function Timeline() {
           </View>
         ) : (
         <View style={s.hero}>
+          <View style={{ alignSelf: 'center' }}>
+            <ChildAvatar child={child} size={avatarSize} />
+          </View>
           {age ? (
             <>
               <Text
                 accessibilityLabel={`${age.big} ${age.unit}`}
-                style={[s.bigNum, { fontSize: bigSize, lineHeight: Math.round(bigSize * 1.22), maxWidth: width * 0.52 }]}
+                style={[s.bigNum, { fontSize: bigSize, lineHeight: Math.round(bigSize * 1.22), maxWidth: width * 0.4 }]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.5}
@@ -333,7 +341,7 @@ const useStyles = makeStyles((colors) => ({
   gear: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   hero: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
   bigNum: { ...fonts.display, color: colors.sage, letterSpacing: -2, paddingRight: 4, includeFontPadding: false },
-  heroPairs: { flexDirection: 'row', alignItems: 'flex-end', gap: 14 },
+  heroPairs: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   heroPair: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, flexShrink: 1 },
   heroLabel: { ...fonts.bodyBold, fontSize: 16, color: colors.muted },
   heroName: { ...fonts.display, fontSize: 26, lineHeight: 30, color: colors.ink },

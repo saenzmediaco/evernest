@@ -18,6 +18,9 @@ export type Child = {
   family_name?: string;
   /** Color scheme id for this nest (see themes.ts). Empty means the default. */
   theme?: string;
+  /** Profile photo in the media bucket (needs the step 7 update), and a signed link to show it. */
+  avatar_path?: string | null;
+  avatar_url?: string | null;
 };
 
 /** "The Saenz Nest", or "Mila's nest" when no family name is set. */
@@ -107,6 +110,18 @@ export async function listMyChildren(userId: string): Promise<Child[]> {
       const byId = new Map((themes ?? []).map((n) => [n.id as string, (n.theme as string) ?? '']));
       list.forEach((c) => (c.theme = byId.get(c.id) ?? ''));
     }
+    // Profile photo needs the step 7 database update; without it no photo shows.
+    const { data: photos, error: e4 } = await supabase.from('children').select('id, avatar_path').in('id', ids);
+    if (!e4) {
+      const byId = new Map((photos ?? []).map((n) => [n.id as string, (n.avatar_path as string | null) ?? null]));
+      list.forEach((c) => (c.avatar_path = byId.get(c.id) ?? null));
+      const paths = list.map((c) => c.avatar_path).filter((p): p is string => !!p);
+      if (paths.length) {
+        const { data: links } = await supabase.storage.from(BUCKET).createSignedUrls(paths, LINK_SECONDS);
+        const urls = new Map((links ?? []).map((d) => [d.path, d.signedUrl]));
+        list.forEach((c) => (c.avatar_url = c.avatar_path ? urls.get(c.avatar_path) ?? null : null));
+      }
+    }
   }
   return list;
 }
@@ -121,6 +136,29 @@ export async function setChildTheme(childId: string, theme: string): Promise<voi
   const { error } = await supabase.from('children').update({ theme }).eq('id', childId);
   if (error && /theme/.test(error.message)) throw new Error('Color schemes need the step 5 database update. Run 005_themes.sql in Supabase.');
   fail(error);
+}
+
+const PHOTO_SETUP = 'Profile photos need one more database step: run supabase/007_child_photo.sql in Supabase (SQL Editor > New query > Run).';
+
+/** Sets (uri) or removes (null) the child's profile photo. The photo is shrunk to 600px first. */
+export async function setChildPhoto(child: Child, uri: string | null): Promise<void> {
+  let path: string | null = null;
+  if (uri) {
+    const { ImageManipulator, SaveFormat } = await import('expo-image-manipulator');
+    const image = await ImageManipulator.manipulate(uri).resize({ width: 600 }).renderAsync();
+    const small = await image.saveAsync({ compress: 0.85, format: SaveFormat.JPEG });
+    path = `${child.id}/avatar-${randomName()}.jpg`;
+    const body = await (await fetch(small.uri)).arrayBuffer();
+    const { error: upError } = await supabase.storage.from(BUCKET).upload(path, body, { contentType: 'image/jpeg', upsert: false });
+    fail(upError);
+  }
+  const { error } = await supabase.from('children').update({ avatar_path: path }).eq('id', child.id);
+  if (error) {
+    await removeMedia(path);
+    if (/avatar_path/.test(error.message)) throw new Error(PHOTO_SETUP);
+    fail(error);
+  }
+  await removeMedia(child.avatar_path);
 }
 
 export async function updateChild(child: Child, name: string, birthDate: string, familyName?: string): Promise<Child> {

@@ -114,3 +114,7 @@ Four widgets live in `src/widgets/EverNestWidgets.tsx` (built with `expo-widgets
 ### Voice notes
 
 Each moment can have a voice note (recorded in the app with `expo-audio`, saved as `.m4a` in the private `media` bucket). Run `supabase/006_voice.sql` once in Supabase (SQL Editor > New query > Run) to add the `voice_path` and `voice_seconds` columns and let family members who can see a moment play its voice note. Until then, saving without a voice note works as before.
+
+### Child profile photo
+
+Parents can tap the round bubble next to the age on Home to add, change or remove the child's photo (shrunk to 600px, saved in the private `media` bucket). Run `supabase/007_child_photo.sql` once in Supabase (SQL Editor > New query > Run) to add the `avatar_path` column and let everyone in the nest see it. Until then the bubble shows the child's first letter.
