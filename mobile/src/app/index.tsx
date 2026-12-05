@@ -12,6 +12,9 @@ import { ageLabel, formatDate, monthsBetween, todayISO } from '../lib/dates';
 import { comingUp } from '../lib/suggestions';
 import { categoryColor, colors, fonts } from '../theme';
 
+/** Small tilts so the photos look like snapshots stuck on a fridge. */
+const TILTS = ['-1deg', '2deg', '-2deg', '1.5deg', '-1.5deg', '1deg'];
+
 export default function Timeline() {
   const insets = useSafeAreaInsets();
   const { child, children: nests, selectChild, userId } = useApp();
@@ -94,7 +97,7 @@ export default function Timeline() {
             <Text style={s.pillText} numberOfLines={1}>{child.name}</Text>
             <ChevronDown size={12} color={colors.ink} />
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/setup')} style={[s.pill, { backgroundColor: colors.ink }]}>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/setup')} style={[s.pill, { backgroundColor: colors.sage }]}>
             <Text style={[s.pillText, { color: '#fff' }]}>+ Child</Text>
           </Pressable>
         </View>
@@ -116,11 +119,11 @@ export default function Timeline() {
         </View>
 
         <View style={s.stats}>
-          <View style={[s.stat, { backgroundColor: '#FFFFFF' }]}>
+          <View style={[s.stat, { backgroundColor: colors.paperWarm }]}>
             <Text style={s.statNum}>{all.length}</Text>
             <Text style={s.statLabel}>{all.length === 1 ? 'moment' : 'moments'}</Text>
           </View>
-          <View style={[s.stat, { backgroundColor: '#FFFFFF' }]}>
+          <View style={[s.stat, { backgroundColor: colors.paperWarm }]}>
             <HeartIcon size={16} filled />
             <Text style={s.statNum}>{hearts}</Text>
             <Text style={s.statLabel}>{hearts === 1 ? 'heart' : 'hearts'}</Text>
@@ -136,7 +139,7 @@ export default function Timeline() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filters}>
           {['All', ...CATEGORIES].map((c) => {
             const on = filter === c;
-            const cc = c === 'All' ? { fill: colors.ink, onFill: '#fff', soft: '#fff' } : categoryColor(c);
+            const cc = c === 'All' ? { fill: colors.sage, onFill: '#fff', soft: colors.paperWarm } : categoryColor(c);
             return (
               <Pressable
                 key={c}
@@ -175,7 +178,7 @@ export default function Timeline() {
                   accessibilityRole="button"
                   accessibilityLabel={`${m.title}, ${m.category}, ${formatDate(m.happened_on)}`}
                   onPress={() => open(m)}
-                  style={({ pressed }) => [big ? s.tileBig : s.tile, { borderColor: cc.fill }, pressed && { opacity: 0.85 }]}
+                  style={({ pressed }) => [big ? s.tileBig : s.tile, { borderColor: cc.fill, transform: [{ rotate: TILTS[i % TILTS.length] }] }, pressed && { opacity: 0.85 }]}
                 >
                   <MediaThumb m={m} toneOverride={cc.soft} style={StyleSheet.absoluteFill} iconSize={big ? 34 : 22} />
                   <View style={[s.tag, { backgroundColor: cc.fill }]}>
@@ -192,7 +195,7 @@ export default function Timeline() {
               );
             })}
             {editor && (
-              <Pressable accessibilityRole="button" accessibilityLabel="Add the next first" onPress={() => router.push('/add')} style={[s.tile, s.next]}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Add the next first" onPress={() => router.push('/add')} style={[s.tile, s.next, { transform: [{ rotate: '1deg' }] }]}>
                 <Text style={s.nextPlus}>+</Text>
                 <Text style={s.nextText}>next first?</Text>
               </Pressable>
@@ -249,10 +252,10 @@ export default function Timeline() {
 
 const s = StyleSheet.create({
   topRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, minHeight: 40, borderRadius: 20, backgroundColor: '#fff', flexShrink: 1 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, minHeight: 40, borderRadius: 20, backgroundColor: colors.paperWarm, flexShrink: 1 },
   pillText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink },
   hero: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginTop: 6 },
-  bigNum: { fontFamily: fonts.display, fontSize: 124, lineHeight: 132, color: colors.sage, letterSpacing: -6 },
+  bigNum: { fontFamily: fonts.display, fontSize: 124, lineHeight: 132, color: colors.sage, letterSpacing: -4 },
   heroLabel: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.muted },
   heroName: { fontFamily: fonts.display, fontSize: 26, lineHeight: 30, color: colors.ink },
   small: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, lineHeight: 18 },
@@ -264,16 +267,16 @@ const s = StyleSheet.create({
   filters: { gap: 8, paddingVertical: 14 },
   filter: { paddingHorizontal: 16, minHeight: 38, borderRadius: 19, borderWidth: 1.5, justifyContent: 'center' },
   filterText: { fontFamily: fonts.bodyBold, fontSize: 14 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-start' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 9, paddingVertical: 4, justifyContent: 'flex-start' },
   tileBig: { width: '100%', aspectRatio: 1.45, borderRadius: 22, borderWidth: 4, overflow: 'hidden' },
-  tile: { width: '32.2%', aspectRatio: 1, borderRadius: 18, borderWidth: 4, overflow: 'hidden' },
+  tile: { width: '31.5%', aspectRatio: 1, borderRadius: 18, borderWidth: 4, overflow: 'hidden' },
   tag: { position: 'absolute', left: 8, bottom: 8, maxWidth: '85%', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10 },
   tagText: { fontFamily: fonts.display, fontSize: 13 },
-  lock: { position: 'absolute', top: 8, left: 8, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: 'rgba(10,10,10,.7)' },
+  lock: { position: 'absolute', top: 8, left: 8, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: 'rgba(59,53,48,.7)' },
   lockText: { fontFamily: fonts.bodyBold, fontSize: 10, color: '#fff' },
-  next: { borderStyle: 'dashed', borderWidth: 2, borderColor: colors.coral, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
-  nextPlus: { fontFamily: fonts.display, fontSize: 30, lineHeight: 32, color: colors.coral },
-  nextText: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.coral },
+  next: { borderStyle: 'dashed', borderWidth: 2, borderColor: colors.sage, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+  nextPlus: { fontFamily: fonts.display, fontSize: 30, lineHeight: 34, color: colors.sage },
+  nextText: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.sage },
   feature: { marginTop: 18, padding: 18, borderRadius: 20, gap: 6 },
   featureKicker: { fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 1, opacity: 0.85 },
   featureTitle: { fontFamily: fonts.display, fontSize: 26, lineHeight: 30 },

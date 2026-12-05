@@ -1,46 +1,46 @@
-/** EverNest "Contact Sheet": black and white, soft rounded shapes, Inter Tight. */
+/** EverNest "Morning light, playful": warm white, sage and honey, Fredoka headings, Quicksand text. */
 export const colors = {
-  cream: '#F6F6F6',
+  cream: '#FFFCF8',
   paper: '#FFFFFF',
-  paperWarm: '#EBEBEB',
-  ink: '#0A0A0A',
-  muted: '#5C5C5C',
-  tabIdle: '#5C5C5C',
-  sage: '#0A0A0A',
-  sageDark: '#333333',
-  sageSoft: '#E6E6E6',
-  sageDisabled: '#A3A3A3',
-  line: '#D6D6D6',
-  lineSoft: '#EBEBEB',
-  dashed: '#8A8A8A',
-  clay: '#333333',
-  peach: '#EBEBEB',
-  coral: '#0A0A0A',
+  paperWarm: '#F5EFE9',
+  ink: '#3B3530',
+  muted: '#756B63',
+  tabIdle: '#756B63',
+  sage: '#5F8268',
+  sageDark: '#4C6B54',
+  sageSoft: '#DCE8DE',
+  sageDisabled: '#B5C8BA',
+  line: '#E6DED6',
+  lineSoft: '#F5EFE9',
+  dashed: '#5F8268',
+  clay: '#E5BE5C',
+  peach: '#FBE2D7',
+  coral: '#F3D27A',
   danger: '#B42318',
 };
 
-/** Black and white: each kind of moment gets its own shade of gray. */
+/** One soft color per kind of moment: fill (with readable text on it), text-on-paper, and a soft tint. */
 export const categoryColors: Record<string, { fill: string; onFill: string; text: string; soft: string }> = {
-  Firsts: { fill: '#0A0A0A', onFill: '#FFFFFF', text: '#0A0A0A', soft: '#E6E6E6' },
-  Growth: { fill: '#3D3D3D', onFill: '#FFFFFF', text: '#3D3D3D', soft: '#EBEBEB' },
-  Feeding: { fill: '#6E6E6E', onFill: '#FFFFFF', text: '#555555', soft: '#EFEFEF' },
-  Health: { fill: '#A8A8A8', onFill: '#0A0A0A', text: '#555555', soft: '#F2F2F2' },
-  Other: { fill: '#D4D4D4', onFill: '#0A0A0A', text: '#555555', soft: '#F4F4F4' },
+  Firsts: { fill: '#F3D27A', onFill: '#3B3530', text: '#8A6410', soft: '#FBEBC0' },
+  Growth: { fill: '#A9C3AE', onFill: '#3B3530', text: '#4C7055', soft: '#DCE8DE' },
+  Feeding: { fill: '#F2BFA8', onFill: '#3B3530', text: '#A2553A', soft: '#FBE2D7' },
+  Health: { fill: '#B9CCE0', onFill: '#3B3530', text: '#3F6688', soft: '#E1EAF3' },
+  Other: { fill: '#D3C4E3', onFill: '#3B3530', text: '#6D5596', soft: '#EDE6F5' },
 };
 
 export function categoryColor(category: string) {
   return categoryColors[category] ?? categoryColors.Other;
 }
 
-export const tones = ['#E6E6E6', '#EBEBEB', '#EFEFEF', '#F2F2F2', '#E0E0E0', '#F4F4F4'];
+export const tones = ['#FBEBC0', '#DCE8DE', '#FBE2D7', '#E1EAF3', '#EDE6F5', '#FFF3D6'];
 
 export const fonts = {
-  display: 'InterTight_800ExtraBold',
-  heading: 'InterTight_600SemiBold',
-  body: 'InterTight_400Regular',
-  bodySemi: 'InterTight_600SemiBold',
-  bodyBold: 'InterTight_700Bold',
-  hand: 'InterTight_500Medium',
+  display: 'Fredoka_700Bold',
+  heading: 'Fredoka_600SemiBold',
+  body: 'Quicksand_500Medium',
+  bodySemi: 'Quicksand_600SemiBold',
+  bodyBold: 'Quicksand_700Bold',
+  hand: 'Fredoka_500Medium',
 };
 
 export function toneFor(id: string): string {

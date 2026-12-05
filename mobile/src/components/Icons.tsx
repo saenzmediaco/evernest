@@ -2,7 +2,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 type P = { size?: number; color?: string };
 
-export function PhotoIcon({ size = 30, color = '#5C5C5C' }: P) {
+export function PhotoIcon({ size = 30, color = '#756B63' }: P) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
       <Rect x={3} y={4} width={18} height={16} rx={3} />
@@ -12,7 +12,7 @@ export function PhotoIcon({ size = 30, color = '#5C5C5C' }: P) {
   );
 }
 
-export function CameraIcon({ size = 30, color = '#0A0A0A' }: P) {
+export function CameraIcon({ size = 30, color = '#3B3530' }: P) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
       <Path d="M4 8h3l2-3h6l2 3h3v11H4z" />
@@ -29,7 +29,7 @@ export function PlayIcon({ size = 28, color = '#FFFFFF' }: P) {
   );
 }
 
-export function BackIcon({ size = 20, color = '#0A0A0A' }: P) {
+export function BackIcon({ size = 20, color = '#3B3530' }: P) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
       <Path d="M15 18l-6-6 6-6" />
@@ -74,7 +74,7 @@ export function FamilyIcon({ size = 22, color }: P) {
   );
 }
 
-export function HeartIcon({ size = 22, color = '#0A0A0A', filled }: P & { filled?: boolean }) {
+export function HeartIcon({ size = 22, color = '#D9785A', filled }: P & { filled?: boolean }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? color : 'none'} stroke={color} strokeWidth={1.8} strokeLinejoin="round">
       <Path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
@@ -82,7 +82,7 @@ export function HeartIcon({ size = 22, color = '#0A0A0A', filled }: P & { filled
   );
 }
 
-export function ChevronDown({ size = 16, color = '#5C5C5C' }: P) {
+export function ChevronDown({ size = 16, color = '#756B63' }: P) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
       <Path d="M6 9l6 6 6-6" />

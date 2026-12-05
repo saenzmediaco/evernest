@@ -59,7 +59,7 @@ const s = StyleSheet.create({
     marginTop: 6,
     borderRadius: 32,
     backgroundColor: '#FFFFFF',
-    shadowColor: '#0A0A0A',
+    shadowColor: '#3B3530',
     shadowOpacity: 0.12,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },
@@ -68,5 +68,5 @@ const s = StyleSheet.create({
   cell: { flex: 1, minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   label: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink },
   add: { backgroundColor: colors.coral },
-  plus: { fontFamily: fonts.body, fontSize: 36, lineHeight: 40, color: '#FFFFFF' },
+  plus: { fontFamily: fonts.display, fontSize: 32, lineHeight: 38, color: colors.ink },
 });
