@@ -1,9 +1,10 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar } from '../components/BottomBar';
-import { Body, DateField, ErrorText, Field, PrimaryButton, SecondaryButton, Title } from '../components/ui';
+import { GearIcon } from '../components/Icons';
+import { Body, ErrorText, Field, PrimaryButton, Title } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import {
   cancelInvite,
@@ -12,15 +13,14 @@ import {
   listMembers,
   listOpenInvites,
   removeMember,
-  setMyName,
   nestTitle,
-  updateChild,
   type Invite,
   type Member,
   type Role,
 } from '../lib/data';
-import { formatDate, todayISO } from '../lib/dates';
-import { colors, fonts, toneFor } from '../theme';
+import { formatDate } from '../lib/dates';
+import { fonts } from '../theme';
+import { makeStyles, useTheme } from '../lib/ThemeContext';
 
 const ROLE_LABEL: Record<Role, string> = {
   owner: 'Parent · started this nest',
@@ -30,8 +30,10 @@ const ROLE_LABEL: Record<Role, string> = {
 
 /** Sharing: who is in this nest, invites, the child's details, and your account. */
 export default function Family() {
+  const s = useStyles();
+  const { colors, toneFor } = useTheme();
   const insets = useSafeAreaInsets();
-  const { child, userId, session, myName, setMyNameLocal, reloadChildren, signOut } = useApp();
+  const { child, userId, myName, reloadChildren } = useApp();
   const editor = canEdit(child?.role);
   const owner = child?.role === 'owner';
 
@@ -132,7 +134,12 @@ export default function Family() {
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: 32, gap: 14 }}>
-          <Text style={s.small}>Sharing</Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={s.small}>Sharing</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')} style={s.gear}>
+              <GearIcon />
+            </Pressable>
+          </View>
           <Title style={{ marginTop: -10 }}>{nestTitle(child)}</Title>
           <Body muted>
             Only people in this nest can see {child.name}’s milestones. Co-parents can add and edit; family can view, heart and leave notes.
@@ -205,32 +212,10 @@ export default function Family() {
             </View>
           )}
 
-          {editor && <ChildDetails key={child.id} />}
-
-          <View style={s.card}>
-            <Text style={s.h2}>You</Text>
-            <NameEditor
-              initial={myName ?? ''}
-              onSave={async (n) => {
-                if (!userId) return;
-                await setMyName(userId, n);
-                setMyNameLocal(n);
-                load();
-              }}
-            />
-            <Body muted>Signed in as {session?.user.email}</Body>
-            <SecondaryButton label="Add or join another nest" onPress={() => router.push('/setup')} />
-            <SecondaryButton
-              label="Sign out"
-              color={colors.muted}
-              onPress={() =>
-                Alert.alert('Sign out?', 'Your milestones stay saved. Sign back in any time to see them.', [
-                  { text: 'Cancel', style: 'cancel' },
-                  { text: 'Sign out', style: 'destructive', onPress: signOut },
-                ])
-              }
-            />
-          </View>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/settings')} style={s.settingsLink}>
+            <Text style={s.settingsText}>Your name, colors, {child.name}’s details and sign out are in Settings</Text>
+            <Text style={s.settingsArrow}>›</Text>
+          </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
       <BottomBar active="family" />
@@ -238,87 +223,29 @@ export default function Family() {
   );
 }
 
-function ChildDetails() {
-  const { child, reloadChildren } = useApp();
-  const [name, setName] = useState(child?.name ?? '');
-  const [birth, setBirth] = useState(child?.birthdate ?? todayISO());
-  const [family, setFamily] = useState(child?.family_name ?? '');
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState('');
-  if (!child) return null;
-  const changed = name.trim() !== child.name || birth !== child.birthdate || family.trim() !== (child.family_name ?? '');
-  return (
-    <View style={s.card}>
-      <Text style={s.h2}>{child.name}’s details</Text>
-      <Field label="First name" value={name} onChangeText={(t) => { setName(t); setMsg(''); }} autoCapitalize="words" maxLength={80} />
-      <Field label="Family last name" value={family} onChangeText={(t) => { setFamily(t); setMsg(''); }} placeholder="e.g. Saenz, for “The Saenz Nest”" autoCapitalize="words" maxLength={60} />
-      <DateField label="Birthday" value={birth} onChange={(d) => { setBirth(d); setMsg(''); }} maximumDate={new Date()} />
-      {msg ? <Body style={{ color: msg === 'Saved.' ? colors.sage : colors.danger }}>{msg}</Body> : null}
-      <PrimaryButton
-        label="Save details"
-        disabled={!changed || !name.trim()}
-        busy={busy}
-        onPress={async () => {
-          setBusy(true);
-          try {
-            await updateChild(child, name.trim(), birth, family.trim());
-            await reloadChildren(child.id);
-            setMsg('Saved.');
-          } catch (e) {
-            setMsg(e instanceof Error ? e.message : 'Could not save.');
-          } finally {
-            setBusy(false);
-          }
-        }}
-      />
-    </View>
-  );
-}
-
-function NameEditor({ initial, onSave }: { initial: string; onSave: (n: string) => Promise<void> }) {
-  const [name, setName] = useState(initial);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState('');
-  const changed = name.trim() !== initial && name.trim().length > 0;
-  return (
-    <View style={{ gap: 10 }}>
-      <Field label="Your name, as family sees it" value={name} onChangeText={(t) => { setName(t); setMsg(''); }} placeholder="e.g. Gigi" autoCapitalize="words" maxLength={60} />
-      {msg ? <Body style={{ color: msg === 'Saved.' ? colors.sage : colors.danger }}>{msg}</Body> : null}
-      {changed && (
-        <PrimaryButton
-          label="Save name"
-          busy={busy}
-          onPress={async () => {
-            setBusy(true);
-            try {
-              await onSave(name.trim());
-              setMsg('Saved.');
-            } catch (e) {
-              setMsg(e instanceof Error ? e.message : 'Could not save.');
-            } finally {
-              setBusy(false);
-            }
-          }}
-        />
-      )}
-    </View>
-  );
-}
-
-const s = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   small: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, lineHeight: 18 },
   label: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.muted },
   h2: { fontFamily: fonts.display, fontSize: 19, color: colors.ink },
-  card: { padding: 18, borderRadius: 24, backgroundColor: '#fff', gap: 12 },
-  member: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 22, backgroundColor: '#fff' },
+  card: { padding: 18, borderRadius: 24, backgroundColor: colors.paper, gap: 12 },
+  member: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 22, backgroundColor: colors.paper },
   avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.ink },
   memberName: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink },
   textBtn: { minHeight: 44, paddingHorizontal: 8, justifyContent: 'center' },
   removeText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.danger },
   shareText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.sage },
-  choice: { flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: colors.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  swatch: { width: '31%', flexGrow: 1, padding: 10, gap: 8, borderRadius: 16, borderWidth: 2 },
+  dot: { width: 14, height: 14, borderRadius: 7 },
+  swatchName: { fontFamily: fonts.bodyBold, fontSize: 13 },
+  phoneLabel: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink, marginTop: 4 },
+  choice: { flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center' },
   choiceText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
-  invite: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 12, borderRadius: 18, backgroundColor: '#F2F2F2' },
+  invite: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 12, borderRadius: 18, backgroundColor: colors.paperWarm },
+  gear: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
+  settingsLink: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, borderRadius: 22, backgroundColor: colors.paperWarm },
+  settingsText: { flex: 1, fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
+  settingsArrow: { fontFamily: fonts.display, fontSize: 24, color: colors.sage },
   code: { fontFamily: fonts.bodyBold, fontSize: 20, letterSpacing: 3, color: colors.ink },
-});
+}));

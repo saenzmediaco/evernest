@@ -40,6 +40,8 @@ export default function LoginPage() {
         onSubmit={handleLogin}
         className="w-full max-w-sm space-y-4 rounded-lg border p-6"
       >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/evernest-horizontal-light.svg" alt="EverNest" width={180} height={50} className="h-auto w-44" />
         <h1 className="text-2xl font-bold">Log in to EverNest</h1>
 
         {justSignedUp && (

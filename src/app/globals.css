@@ -1,3 +1,17 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* EverNest brand colors (see /branding/README.md) */
+:root {
+  --evernest-ink: #1D1D1B;
+  --evernest-sage: #C3CFB7;
+  --evernest-orange: #EE6A3C;
+  --evernest-paper: #F6F7F3;
+  --evernest-white: #FFFFFF;
+}
+
+body {
+  background: var(--evernest-paper);
+  color: var(--evernest-ink);
+}

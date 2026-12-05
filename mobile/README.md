@@ -12,6 +12,8 @@ It uses the same Supabase project as the EverNest website in this repository, so
 
 **Step 2 update (more photos per moment, people, places, albums, search):** in the Supabase SQL Editor, run [`supabase/002_photos_people_albums_search.sql`](supabase/002_photos_people_albums_search.sql) the same way. It only adds new things, and the app keeps working before you run it (the new parts just stay hidden).
 
+**Step 5 update (color schemes for each child, light and dark):** in the Supabase SQL Editor, run [`supabase/005_themes.sql`](supabase/005_themes.sql). Then pick colors in the app under Family > Colors.
+
 **Step 4 update (letters to the future, sharing a moment with chosen people, AI help writing a moment's story):**
 1. In the Supabase SQL Editor, run [`supabase/004_letters_sharing.sql`](supabase/004_letters_sharing.sql). It only adds things.
 2. Deploy the new function from the `mobile` folder: `npx supabase functions deploy story --use-api`.

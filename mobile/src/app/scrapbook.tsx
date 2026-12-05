@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar } from '../components/BottomBar';
 import { MediaThumb } from '../components/MediaThumb';
@@ -8,7 +8,8 @@ import { ErrorText } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import { listMilestones, type Milestone } from '../lib/data';
 import { formatDate, monthsBetween } from '../lib/dates';
-import { colors, fonts } from '../theme';
+import { fonts } from '../theme';
+import { makeStyles, useTheme } from '../lib/ThemeContext';
 
 const TILTS = [-3, 2.5, 1.5, -2, -1, 3];
 const CHAPTER_WORDS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
@@ -21,6 +22,8 @@ function chapterTitle(index: number, name: string): string {
 
 /** The milestones as a scrapbook: polaroids in time order, one chapter per year of age. */
 export default function Scrapbook() {
+  const s = useStyles();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { child, userId } = useApp();
   const [items, setItems] = useState<Milestone[] | null>(null);
@@ -99,9 +102,9 @@ export default function Scrapbook() {
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   recapPill: { minHeight: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: colors.sage, justifyContent: 'center' },
-  recapText: { fontFamily: fonts.bodyBold, fontSize: 14, color: '#fff' },
+  recapText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.onSage },
   small: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
   h1: { fontFamily: fonts.display, fontSize: 26, color: colors.ink, lineHeight: 32 },
   hand: { fontFamily: fonts.hand, fontSize: 20, color: colors.sage, marginBottom: 18 },
@@ -110,7 +113,7 @@ const s = StyleSheet.create({
     width: '47%',
     padding: 8,
     paddingBottom: 10,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.paper,
     borderRadius: 18,
     shadowColor: '#3B3530',
     shadowOpacity: 0.14,
@@ -132,4 +135,4 @@ const s = StyleSheet.create({
   },
   caption: { fontFamily: fonts.hand, fontSize: 21, lineHeight: 23, color: colors.ink, textAlign: 'center', marginTop: 8 },
   date: { fontFamily: fonts.body, fontSize: 11, color: colors.muted, textAlign: 'center', marginTop: 2 },
-});
+}));

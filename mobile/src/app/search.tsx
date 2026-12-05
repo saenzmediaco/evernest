@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../components/Icons';
 import { MomentRow } from '../components/MomentRow';
@@ -8,7 +8,8 @@ import { ErrorText } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import { type Album, CATEGORIES, listAlbums, listPeople, type Milestone, type Person, searchMemories, type SearchFilters } from '../lib/data';
 import { toISODate } from '../lib/dates';
-import { categoryColor, colors, fonts } from '../theme';
+import { fonts } from '../theme';
+import { makeStyles, useTheme } from '../lib/ThemeContext';
 
 type When = 'any' | 'month' | '3months' | 'year' | 'lastyear';
 const WHEN: [When, string][] = [
@@ -31,6 +32,8 @@ function range(when: When): { from: string | null; to: string | null } {
 
 /** Find any moment by words, time, kind, person or album. */
 export default function Search() {
+  const s = useStyles();
+  const { colors, categoryColor } = useTheme();
   const insets = useSafeAreaInsets();
   const { child, userId } = useApp();
   const params = useLocalSearchParams<{ person?: string; album?: string; q?: string }>();
@@ -93,7 +96,7 @@ export default function Search() {
         value={q}
         onChangeText={setQ}
         placeholder="Try “Grandma”, “beach”, “first tooth”"
-        placeholderTextColor="#9C9188"
+        placeholderTextColor={colors.muted}
         returnKeyType="search"
         autoFocus={!params.person && !params.album}
         clearButtonMode="while-editing"
@@ -158,6 +161,7 @@ export default function Search() {
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  const s = useStyles();
   return (
     <View style={{ gap: 6 }}>
       <Text style={s.rowLabel}>{label}</Text>
@@ -169,6 +173,8 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 function Pill({ label, on, onPress, color }: { label: string; on: boolean; onPress: () => void; color?: string }) {
+  const s = useStyles();
+  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -176,16 +182,16 @@ function Pill({ label, on, onPress, color }: { label: string; on: boolean; onPre
       onPress={onPress}
       style={[s.pill, on && { backgroundColor: colors.sage }, !on && color ? { borderColor: color } : null]}
     >
-      <Text style={[s.pillText, on && { color: '#fff' }]}>{label}</Text>
+      <Text style={[s.pillText, on && { color: colors.onSage }]}>{label}</Text>
     </Pressable>
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
   h1: { fontFamily: fonts.display, fontSize: 28, color: colors.ink },
-  input: { minHeight: 50, paddingHorizontal: 18, borderRadius: 25, borderWidth: 2, borderColor: colors.sage, backgroundColor: '#fff', fontFamily: fonts.body, fontSize: 16, color: colors.ink },
+  input: { minHeight: 50, paddingHorizontal: 18, borderRadius: 25, borderWidth: 2, borderColor: colors.sage, backgroundColor: colors.paper, fontFamily: fonts.body, fontSize: 16, color: colors.ink },
   rowLabel: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.muted },
   pill: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 2, borderColor: 'transparent', backgroundColor: colors.paperWarm, justifyContent: 'center' },
   pillText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink },
@@ -193,4 +199,4 @@ const s = StyleSheet.create({
   hint: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, textAlign: 'center', marginTop: 20, lineHeight: 20 },
   empty: { alignItems: 'center', padding: 20, gap: 4 },
   emptyTitle: { fontFamily: fonts.display, fontSize: 20, color: colors.ink },
-});
+}));

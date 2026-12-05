@@ -1,9 +1,10 @@
 import { router, type Href } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../lib/AppContext';
 import { canEdit } from '../lib/data';
-import { colors, fonts } from '../theme';
+import { fonts } from '../theme';
+import { makeStyles, useTheme } from '../lib/ThemeContext';
 
 type Tab = 'timeline' | 'scrapbook' | 'family';
 
@@ -15,6 +16,8 @@ const TABS: { key: Tab; label: string; href: Href }[] = [
 
 /** Floating rounded tab bar: soft cells, the current one filled in blue, a coral + cell for parents. */
 export function BottomBar({ active }: { active: Tab }) {
+  const s = useStyles();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { child } = useApp();
   const showAdd = canEdit(child?.role);
@@ -32,7 +35,7 @@ export function BottomBar({ active }: { active: Tab }) {
             onPress={() => !on && router.replace(href)}
             style={[s.cell, on && { backgroundColor: colors.sage }]}
           >
-            <Text style={[s.label, on && { color: '#FFFFFF', fontFamily: fonts.display }]}>{label}</Text>
+            <Text style={[s.label, on && { color: colors.onSage, fontFamily: fonts.display }]}>{label}</Text>
           </Pressable>
         );
       })}
@@ -50,7 +53,7 @@ export function BottomBar({ active }: { active: Tab }) {
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   bar: {
     flexDirection: 'row',
     gap: 6,
@@ -58,7 +61,7 @@ const s = StyleSheet.create({
     marginHorizontal: 14,
     marginTop: 6,
     borderRadius: 32,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.paper,
     shadowColor: '#3B3530',
     shadowOpacity: 0.12,
     shadowRadius: 12,
@@ -69,4 +72,4 @@ const s = StyleSheet.create({
   label: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink },
   add: { backgroundColor: colors.coral },
   plus: { fontFamily: fonts.display, fontSize: 32, lineHeight: 38, color: colors.ink },
-});
+}));

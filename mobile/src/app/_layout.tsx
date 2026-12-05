@@ -1,5 +1,5 @@
-import { Fredoka_500Medium, Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka';
-import { Quicksand_500Medium, Quicksand_600SemiBold, Quicksand_700Bold } from '@expo-google-fonts/quicksand';
+import { Manrope_500Medium, Manrope_600SemiBold } from '@expo-google-fonts/manrope';
+import { Outfit_500Medium, Outfit_600SemiBold } from '@expo-google-fonts/outfit';
 import { useFonts } from 'expo-font';
 import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -9,34 +9,52 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PrimaryButton } from '../components/ui';
 import { AppProvider, useApp } from '../lib/AppContext';
 import { isConfigured } from '../lib/supabase';
-import { colors, fonts } from '../theme';
+import { fonts } from '../theme';
+import { ThemeProvider, useTheme } from '../lib/ThemeContext';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   const [loaded, fontError] = useFonts({
-    Fredoka_500Medium,
-    Fredoka_600SemiBold,
-    Fredoka_700Bold,
-    Quicksand_500Medium,
-    Quicksand_600SemiBold,
-    Quicksand_700Bold,
+    Outfit_600SemiBold,
+    Outfit_500Medium,
+    Manrope_500Medium,
+    Manrope_600SemiBold,
   });
   // If the fonts can't load, carry on with the phone's own fonts rather than a blank screen.
   const fontsLoaded = loaded || !!fontError;
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
-      {!isConfigured ? <NotConfigured ready={fontsLoaded} /> : (
+      {!isConfigured ? (
+        <ThemeProvider schemeId={null}>
+          <ThemedStatusBar />
+          <NotConfigured ready={fontsLoaded} />
+        </ThemeProvider>
+      ) : (
         <AppProvider>
-          <Routes fontsLoaded={fontsLoaded} />
+          <ChildTheme>
+            <ThemedStatusBar />
+            <Routes fontsLoaded={fontsLoaded} />
+          </ChildTheme>
         </AppProvider>
       )}
     </SafeAreaProvider>
   );
 }
 
+/** Each child's nest has its own color scheme. */
+function ChildTheme({ children }: { children: React.ReactNode }) {
+  const { child } = useApp();
+  return <ThemeProvider schemeId={child?.theme}>{children}</ThemeProvider>;
+}
+
+function ThemedStatusBar() {
+  const { mode } = useTheme();
+  return <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />;
+}
+
 function Routes({ fontsLoaded }: { fontsLoaded: boolean }) {
+  const { colors } = useTheme();
   const { loading, session, child, loadError, reloadChildren } = useApp();
   const ready = fontsLoaded && !loading;
 
@@ -75,6 +93,7 @@ function Routes({ fontsLoaded }: { fontsLoaded: boolean }) {
         <Stack.Screen name="ask" />
         <Stack.Screen name="recaps" />
         <Stack.Screen name="recap/[month]" />
+        <Stack.Screen name="settings" />
         <Stack.Screen name="letters" />
         <Stack.Screen name="letter/[id]" />
         <Stack.Screen name="albums" />
@@ -90,6 +109,7 @@ function Routes({ fontsLoaded }: { fontsLoaded: boolean }) {
 
 /** Shown when the .env file with the Supabase address and key is missing. */
 function NotConfigured({ ready }: { ready: boolean }) {
+  const { colors } = useTheme();
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);

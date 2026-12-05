@@ -1,4 +1,4 @@
-/** EverNest "Morning light, playful": warm white, sage and honey, Fredoka headings, Quicksand text. */
+/** Older single-palette values (kept for reference). Live colors come from src/themes.ts through useTheme(). */
 export const colors = {
   cream: '#FFFCF8',
   paper: '#FFFFFF',
@@ -34,13 +34,14 @@ export function categoryColor(category: string) {
 
 export const tones = ['#FBEBC0', '#DCE8DE', '#FBE2D7', '#E1EAF3', '#EDE6F5', '#FFF3D6'];
 
+/** EverNest brand type: Outfit for titles (and the logo), Manrope for everything you read and tap. */
 export const fonts = {
-  display: 'Fredoka_700Bold',
-  heading: 'Fredoka_600SemiBold',
-  body: 'Quicksand_500Medium',
-  bodySemi: 'Quicksand_600SemiBold',
-  bodyBold: 'Quicksand_700Bold',
-  hand: 'Fredoka_500Medium',
+  display: 'Outfit_600SemiBold',
+  heading: 'Outfit_600SemiBold',
+  body: 'Manrope_500Medium',
+  bodySemi: 'Manrope_600SemiBold',
+  bodyBold: 'Manrope_600SemiBold',
+  hand: 'Outfit_500Medium',
 };
 
 export function toneFor(id: string): string {

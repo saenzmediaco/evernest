@@ -1,17 +1,21 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Body, DateField, ErrorText, Field, PrimaryButton, SecondaryButton, Title } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import { createChild, joinWithCode, setMyName } from '../lib/data';
 import { todayISO } from '../lib/dates';
-import { colors, fonts } from '../theme';
+import { fonts } from '../theme';
+import { makeStyles, useTheme } from '../lib/ThemeContext';
+import { NestSymbol } from '../components/Logo';
 
 type Mode = 'start' | 'join';
 
 /** Start a nest for your child, or join someone's nest with an invite code. */
 export default function Setup() {
+  const s = useStyles();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { child, userId, myName, setMyNameLocal, reloadChildren, signOut } = useApp();
   const [firstTime] = useState(!child);
@@ -55,6 +59,7 @@ export default function Setup() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ flexGrow: 1, padding: 24, paddingTop: firstTime ? insets.top + 40 : 24, paddingBottom: insets.bottom + 24, gap: 16 }}
       >
+        {firstTime && <NestSymbol size={72} color={colors.ink} />}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Title style={{ flex: 1 }}>{firstTime ? 'Welcome to EverNest' : 'Add a nest'}</Title>
           {!firstTime && (
@@ -115,10 +120,10 @@ export default function Setup() {
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   cancel: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.muted },
   switcher: { flexDirection: 'row', backgroundColor: colors.paperWarm, borderRadius: 24, padding: 4 },
   switchItem: { flex: 1, minHeight: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  switchOn: { backgroundColor: '#fff' },
+  switchOn: { backgroundColor: colors.paper },
   switchText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.muted, textAlign: 'center' },
-});
+}));

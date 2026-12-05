@@ -33,7 +33,8 @@ import {
 } from '../lib/data';
 import { todayISO } from '../lib/dates';
 import { categoryForTitle, PRESETS } from '../lib/suggestions';
-import { colors, fonts, toneFor } from '../theme';
+import { fonts } from '../theme';
+import { makeStyles, useTheme } from '../lib/ThemeContext';
 
 const MAX_BYTES = 50 * 1024 * 1024;
 const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
@@ -44,6 +45,8 @@ const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
 };
 
 export default function AddMilestone() {
+  const s = useStyles();
+  const { colors, toneFor } = useTheme();
   const insets = useSafeAreaInsets();
   const { child } = useApp();
   const params = useLocalSearchParams<{ id?: string; title?: string; category?: string }>();
@@ -376,7 +379,7 @@ export default function AddMilestone() {
                     onSubmitEditing={addNewPerson}
                     returnKeyType="done"
                     placeholder="Add someone, e.g. Grandma"
-                    placeholderTextColor="#9C9188"
+                    placeholderTextColor={colors.muted}
                     maxLength={60}
                     style={s.personInput}
                   />
@@ -479,6 +482,7 @@ export default function AddMilestone() {
 }
 
 function Thumb({ uri, video, onRemove, disabled }: { uri: string | null; video: boolean; onRemove: () => void; disabled: boolean }) {
+  const s = useStyles();
   return (
     <View style={s.thumb}>
       {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <PlayIcon size={video ? 18 : 0} />}
@@ -489,16 +493,16 @@ function Thumb({ uri, video, onRemove, disabled }: { uri: string | null; video: 
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   extras: { gap: 8, paddingTop: 10, alignItems: 'center' },
   thumb: { width: 72, height: 72, borderRadius: 18, overflow: 'hidden', backgroundColor: colors.sageSoft, alignItems: 'center', justifyContent: 'center' },
   thumbX: { position: 'absolute', top: 4, right: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(59,53,48,.7)', alignItems: 'center', justifyContent: 'center' },
   thumbXText: { color: '#fff', fontSize: 16, lineHeight: 18, fontFamily: fonts.bodyBold },
   addMore: { height: 72, paddingHorizontal: 16, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.sage, alignItems: 'center', justifyContent: 'center' },
   addMoreText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.sage },
-  personInput: { flex: 1, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1.5, borderColor: colors.line, backgroundColor: '#fff', fontFamily: fonts.body, fontSize: 15, color: colors.ink },
+  personInput: { flex: 1, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, fontFamily: fonts.body, fontSize: 15, color: colors.ink },
   personAdd: { minHeight: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: colors.sage, alignItems: 'center', justifyContent: 'center' },
-  personAddText: { fontFamily: fonts.bodyBold, fontSize: 15, color: '#fff' },
+  personAddText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.onSage },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   h1: { fontFamily: fonts.display, fontSize: 24, color: colors.ink },
   cancel: { height: 44, paddingHorizontal: 12, justifyContent: 'center' },
@@ -510,7 +514,7 @@ const s = StyleSheet.create({
     borderWidth: 2,
     borderStyle: 'dashed',
     borderColor: colors.dashed,
-    backgroundColor: '#fff',
+    backgroundColor: colors.paper,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
@@ -522,7 +526,7 @@ const s = StyleSheet.create({
   changePill: { position: 'absolute', bottom: 10, right: 10, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: 'rgba(255,255,255,.92)' },
   changeText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.ink },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  choice: { flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: colors.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  choice: { flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center' },
   helpRow: { flexDirection: 'row', gap: 8, marginTop: -4 },
   helpBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 42, paddingHorizontal: 16, borderRadius: 21, backgroundColor: colors.sageSoft },
   helpSpark: { fontFamily: fonts.display, fontSize: 16, color: colors.sage },
@@ -530,4 +534,4 @@ const s = StyleSheet.create({
   undoBtn: { minHeight: 42, paddingHorizontal: 14, borderRadius: 21, borderWidth: 1.5, borderColor: colors.line, justifyContent: 'center' },
   undoText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.muted },
   choiceText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
-});
+}));

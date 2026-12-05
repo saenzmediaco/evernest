@@ -10,7 +10,8 @@ import { useApp } from '../../lib/AppContext';
 import { deleteLetter, getLetter, type Letter, type LocalMedia, saveLetter } from '../../lib/data';
 import { formatDate, fromISODate, toISODate, todayISO } from '../../lib/dates';
 import { cancelLetterReminder, scheduleLetterReminder } from '../../lib/reminders';
-import { colors, fonts } from '../../theme';
+import { fonts } from '../../theme';
+import { makeStyles, useTheme } from '../../lib/ThemeContext';
 
 const MAX_PHOTOS = 6;
 
@@ -48,6 +49,8 @@ function presets(birth: string | null): { label: string; date: string }[] {
 }
 
 export default function LetterScreen() {
+  const s = useStyles();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { child, userId } = useApp();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -270,7 +273,7 @@ export default function LetterScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
   h1: { flex: 1, fontFamily: fonts.display, fontSize: 26, color: colors.ink },
@@ -281,11 +284,11 @@ const s = StyleSheet.create({
   xText: { color: '#fff', fontSize: 16, lineHeight: 18, fontFamily: fonts.bodyBold },
   addPhoto: { width: 96, height: 76, borderRadius: 16, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.sage, alignItems: 'center', justifyContent: 'center' },
   addPhotoText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.sage },
-  choice: { flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: colors.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  choice: { flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center' },
   choiceText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
-  paper: { padding: 20, gap: 12, borderRadius: 22, backgroundColor: '#FFF9EA', borderWidth: 2, borderColor: colors.coral },
+  paper: { padding: 20, gap: 12, borderRadius: 22, backgroundColor: colors.letter, borderWidth: 2, borderColor: colors.coral },
   kicker: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.muted },
   paperTitle: { fontFamily: fonts.display, fontSize: 24, color: colors.ink },
   paperBody: { fontFamily: fonts.body, fontSize: 17, lineHeight: 26, color: colors.ink },
   photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: 14, borderWidth: 6, borderColor: '#fff' },
-});
+}));

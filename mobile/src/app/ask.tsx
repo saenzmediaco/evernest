@@ -1,18 +1,21 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../components/Icons';
 import { MomentRow } from '../components/MomentRow';
 import { useApp } from '../lib/AppContext';
 import { askMemories, type AskTurn, getMilestonesByIds, type Milestone } from '../lib/data';
 import { todayISO } from '../lib/dates';
-import { colors, fonts } from '../theme';
+import { fonts } from '../theme';
+import { makeStyles, useTheme } from '../lib/ThemeContext';
 
 type Turn = { role: 'user' | 'assistant'; text: string; moments?: Milestone[]; error?: boolean; found?: boolean };
 
 /** Ask questions about the saved moments. Answers come only from what the family saved, with links to the moments. */
 export default function Ask() {
+  const s = useStyles();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { child, userId } = useApp();
   const params = useLocalSearchParams<{ q?: string }>();
@@ -93,7 +96,7 @@ export default function Ask() {
             </View>
           ) : (
             <View key={i} style={{ gap: 8 }}>
-              <View style={[s.theirs, t.error && { backgroundColor: '#FDECEA' }]}>
+              <View style={[s.theirs, t.error && { backgroundColor: colors.peach }]}>
                 <Text style={[s.theirsText, t.error && { color: colors.danger }]} accessibilityLiveRegion="polite">
                   {t.text}
                 </Text>
@@ -122,7 +125,7 @@ export default function Ask() {
           value={draft}
           onChangeText={setDraft}
           placeholder={`Ask about ${name}’s memories…`}
-          placeholderTextColor="#9C9188"
+          placeholderTextColor={colors.muted}
           multiline
           maxLength={1000}
           style={s.input}
@@ -141,20 +144,20 @@ export default function Ask() {
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   top: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18, paddingBottom: 8 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
   h1: { fontFamily: fonts.display, fontSize: 24, color: colors.ink },
   sub: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
   label: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.muted },
-  example: { padding: 14, borderRadius: 20, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.sage, backgroundColor: '#fff' },
+  example: { padding: 14, borderRadius: 20, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.sage, backgroundColor: colors.paper },
   exampleText: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
   mine: { alignSelf: 'flex-end', maxWidth: '85%', padding: 12, paddingHorizontal: 16, borderRadius: 20, borderBottomRightRadius: 6, backgroundColor: colors.sage },
-  mineText: { fontFamily: fonts.bodySemi, fontSize: 15, color: '#fff', lineHeight: 21 },
-  theirs: { alignSelf: 'flex-start', maxWidth: '92%', padding: 14, borderRadius: 20, borderBottomLeftRadius: 6, backgroundColor: '#fff' },
+  mineText: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.onSage, lineHeight: 21 },
+  theirs: { alignSelf: 'flex-start', maxWidth: '92%', padding: 14, borderRadius: 20, borderBottomLeftRadius: 6, backgroundColor: colors.paper },
   theirsText: { fontFamily: fonts.body, fontSize: 15, color: colors.ink, lineHeight: 22 },
   compose: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 14, paddingTop: 10, backgroundColor: colors.cream, borderTopWidth: 1, borderTopColor: colors.line },
-  input: { flex: 1, minHeight: 46, maxHeight: 120, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, borderRadius: 23, borderWidth: 1.5, borderColor: colors.line, backgroundColor: '#fff', fontFamily: fonts.body, fontSize: 16, color: colors.ink },
+  input: { flex: 1, minHeight: 46, maxHeight: 120, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, borderRadius: 23, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, fontFamily: fonts.body, fontSize: 16, color: colors.ink },
   send: { height: 46, paddingHorizontal: 20, borderRadius: 23, backgroundColor: colors.sage, alignItems: 'center', justifyContent: 'center' },
-  sendText: { fontFamily: fonts.bodyBold, fontSize: 15, color: '#fff' },
-});
+  sendText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.onSage },
+}));

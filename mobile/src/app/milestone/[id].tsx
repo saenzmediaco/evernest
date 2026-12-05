@@ -29,9 +29,12 @@ import {
   setHeart,
 } from '../../lib/data';
 import { ageLabel, formatDate } from '../../lib/dates';
-import { categoryColor, colors, fonts } from '../../theme';
+import { fonts } from '../../theme';
+import { makeStyles, useTheme } from '../../lib/ThemeContext';
 
 export default function MilestoneDetail() {
+  const s = useStyles();
+  const { colors, categoryColor } = useTheme();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { child, userId } = useApp();
@@ -373,7 +376,7 @@ function VideoBlock({ uri }: { uri: string }) {
   return <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls fullscreenOptions={{ enable: true }} />;
 }
 
-const s = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: colors.cream },
   hero: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   back: {
@@ -390,14 +393,14 @@ const s = StyleSheet.create({
   title: { fontFamily: fonts.display, fontSize: 28, color: colors.ink, lineHeight: 34 },
   meta: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
   section: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 20 },
-  heart: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: '#fff', marginTop: 8 },
+  heart: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.paper, marginTop: 8 },
   heartText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink },
-  note: { padding: 14, borderRadius: 20, backgroundColor: '#fff' },
+  note: { padding: 14, borderRadius: 20, backgroundColor: colors.paper },
   noteText: { fontFamily: fonts.body, fontSize: 14, color: colors.ink, lineHeight: 20 },
   compose: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 12 },
-  composeInput: { flex: 1, minHeight: 44, maxHeight: 120, paddingHorizontal: 14, paddingTop: 11, paddingBottom: 11, borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff', fontFamily: fonts.body, fontSize: 15, color: colors.ink },
+  composeInput: { flex: 1, minHeight: 44, maxHeight: 120, paddingHorizontal: 14, paddingTop: 11, paddingBottom: 11, borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.paper, fontFamily: fonts.body, fontSize: 15, color: colors.ink },
   post: { height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: colors.sage, alignItems: 'center', justifyContent: 'center' },
-  postText: { fontFamily: fonts.bodyBold, fontSize: 15, color: '#fff' },
+  postText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.onSage },
   story: { fontFamily: fonts.body, fontSize: 16, color: colors.ink, lineHeight: 25 },
   strip: { gap: 8, paddingHorizontal: 20, paddingTop: 12 },
   stripThumb: { width: 64, height: 64, borderRadius: 16, overflow: 'hidden', borderWidth: 3, borderColor: 'transparent', backgroundColor: colors.sageSoft, alignItems: 'center', justifyContent: 'center' },
@@ -406,4 +409,4 @@ const s = StyleSheet.create({
   albumPill: { minHeight: 38, paddingHorizontal: 14, borderRadius: 19, backgroundColor: colors.paperWarm, justifyContent: 'center' },
   albumAdd: { backgroundColor: 'transparent', borderWidth: 2, borderStyle: 'dashed', borderColor: colors.sage },
   albumText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink },
-});
+}));

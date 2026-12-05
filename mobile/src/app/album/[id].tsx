@@ -1,16 +1,19 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../../components/Icons';
 import { MomentRow } from '../../components/MomentRow';
 import { ErrorText, PrimaryButton } from '../../components/ui';
 import { useApp } from '../../lib/AppContext';
 import { type Album, addToAlbum, canEdit, deleteAlbum, getAlbum, listMilestones, type Milestone, removeFromAlbum, renameAlbum, searchMemories } from '../../lib/data';
-import { colors, fonts } from '../../theme';
+import { fonts } from '../../theme';
+import { makeStyles, useTheme } from '../../lib/ThemeContext';
 
 /** One album: its moments, and for parents rename, add, take out and delete. */
 export default function AlbumScreen() {
+  const s = useStyles();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { child, userId } = useApp();
@@ -217,18 +220,18 @@ export default function AlbumScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: colors.cream },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
   h1: { fontFamily: fonts.display, fontSize: 26, color: colors.ink, lineHeight: 30 },
-  titleInput: { flex: 1, minHeight: 46, paddingHorizontal: 14, borderRadius: 23, borderWidth: 2, borderColor: colors.sage, backgroundColor: '#fff', fontFamily: fonts.heading, fontSize: 20, color: colors.ink },
+  titleInput: { flex: 1, minHeight: 46, paddingHorizontal: 14, borderRadius: 23, borderWidth: 2, borderColor: colors.sage, backgroundColor: colors.paper, fontFamily: fonts.heading, fontSize: 20, color: colors.ink },
   hint: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
   pill: { minHeight: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: colors.paperWarm, justifyContent: 'center' },
   pillText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink },
-  pick: { padding: 14, borderRadius: 20, borderWidth: 2, borderColor: 'transparent', backgroundColor: '#fff', gap: 2 },
+  pick: { padding: 14, borderRadius: 20, borderWidth: 2, borderColor: 'transparent', backgroundColor: colors.paper, gap: 2 },
   pickTitle: { fontFamily: fonts.heading, fontSize: 16, color: colors.ink },
   x: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
   xText: { fontSize: 20, lineHeight: 22, color: colors.ink, fontFamily: fonts.bodyBold },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, paddingHorizontal: 18, paddingTop: 12, backgroundColor: colors.cream },
-});
+}));
