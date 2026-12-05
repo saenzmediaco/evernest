@@ -320,7 +320,8 @@ const useStyles = makeStyles((colors) => ({
   filter: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 36, borderRadius: 18, backgroundColor: colors.paper },
   dot: { width: 8, height: 8, borderRadius: 4 },
   filterText: { ...fonts.bodyBold, fontSize: 13.5, color: colors.ink },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'space-between' },
+  // alignItems flex-start: with the default stretch, Yoga gives aspect-ratio tiles zero height in a wrapping row.
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'space-between', alignItems: 'flex-start' },
   tileBig: { width: '100%', aspectRatio: 1.35 },
   tile: { width: '48.4%', aspectRatio: 0.9, borderRadius: 20 },
   next: { alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.paper, borderRadius: 20 },

@@ -111,6 +111,7 @@ const useStyles = makeStyles((colors) => ({
   small: { ...fonts.body, fontSize: 13, color: colors.muted },
   h1: { ...fonts.display, fontSize: 22, letterSpacing: -0.3, color: colors.ink, lineHeight: 28 },
   hand: { ...fonts.bodyBold, fontSize: 11.5, letterSpacing: 0.4, color: '#EE6A3C', marginBottom: 12, marginTop: 2, textTransform: 'uppercase' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
+  // alignItems flex-start: with the default stretch, Yoga gives aspect-ratio tiles zero height in a wrapping row.
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', rowGap: 10 },
   tile: { width: '48.4%', aspectRatio: 0.85, borderRadius: 20 },
 }));
