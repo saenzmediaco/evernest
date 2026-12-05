@@ -66,7 +66,7 @@ export default function Settings() {
             }
           />
 
-          <Logo color={colors.muted} eggColor={colors.coral} size={28} style={{ alignSelf: 'center', marginTop: 18, opacity: 0.8 }} />
+          <Logo color={colors.muted} eggColor={colors.coral} size={34} style={{ alignSelf: 'center', marginTop: 18, opacity: 0.8 }} />
         </ScrollView>
       </KeyboardAvoidingView>
     </View>

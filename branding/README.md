@@ -4,31 +4,28 @@
 
 Visual overview: https://claude.ai/artifact/WbvauNedF6Q1eXJji7KkbC
 
-## 1. The symbol: "The Nest"
+## 1. The symbol: "Vessel"
 
-Eight soft squares gather in a ring around one round egg: a nest seen from above, and a family gathered around its newest member.
+An egg settled into a nest bowl. A thin gap follows the curve of the nest, so the two read as separate shapes: what is precious, and what keeps it safe.
 
-- **The squares** are the moments you keep, each one its own little frame.
-- **The egg** is the only curve and the only color. The eye always lands on the child at the center.
+- **The egg** is the only color: orange. The eye always lands on it.
+- **The nest** is ink on light backgrounds, white or pale sage on dark ones.
 
 ### Geometry
 
-It sits on a 5 × 5 grid inside a 64 × 64 box:
-
-- Squares: 10 × 10, with 3.5 gaps and a corner radius of 2.8.
-- Egg: radius 5.4, in the center cell.
+Both shapes live in a 100 × 100 box (source: `source/generate.py`, `source/geometry.json`). The nest spans 17 to 83 across; the egg sits above it with a gap of about 4.5 units.
 
 ### Do
 
 - Use the files in this folder as they are.
-- Keep clear space equal to one grid square (about 1/6 of the symbol's width) on every side.
-- Keep the egg orange, or the same single color as the squares in one-color versions.
+- Keep clear space of about a quarter of the symbol's width on every side.
+- Keep the egg orange, or use one single color for both shapes in one-color versions.
 
 ### Don't
 
-- Rotate it, rearrange or add squares, or change the egg's shape.
+- Close the gap, rotate the symbol, or change the egg's shape.
 - Add outlines, shadows or gradients.
-- Use more than one color besides the orange egg.
+- Use any color other than ink, orange, white or pale sage.
 
 ### Minimum sizes
 
@@ -45,10 +42,10 @@ It sits on a 5 × 5 grid inside a 64 × 64 box:
 | 1 | Primary (stacked) | `logo/svg/evernest-stacked-light.svg` |
 | 2 | Secondary (horizontal) | `logo/svg/evernest-horizontal-light.svg` |
 | 3 | Standalone symbol | `logo/svg/evernest-symbol-light.svg` |
-| 4 | App icon | `app-icon/app-icon.png` (1024 × 1024, sage) and `app-icon/android-*.png` |
+| 4 | App icon | `app-icon/app-icon.png` (1024 × 1024, ink) and `app-icon/android-*.png` |
 | 5 | Light background | `*-light.svg` (ink, orange egg) |
-| 5b | Sage background | `*-sage.svg` (ink symbol, white name) |
-| 6 | Dark background | `*-dark.svg` (cream, orange egg) |
+| 5b | Alternate light | `*-sage.svg` (same as light) |
+| 6 | Dark background | `*-dark.svg` (pale sage nest, orange egg, light name) |
 | 7 | One color, black | `*-black.svg` |
 | 8 | One color, white | `*-white.svg` |
 | 9 | Favicon | `favicon/favicon.svg`, `favicon.ico`, `favicon-16/32/48/64/192/512.png`, `apple-touch-icon.png` |
@@ -68,8 +65,8 @@ Each version comes in two formats:
 
 | Name | Hex | Use |
 |---|---|---|
-| Ink | `#1D1D1B` | Symbol, text, buttons |
-| Sage | `#C3CFB7` | App icon, backgrounds, calm surfaces |
+| Ink | `#1D1D1B` | Nest, text, buttons, app icon |
+| Sage | `#C3CFB7` | Nest on dark backgrounds, calm surfaces |
 | Egg orange | `#EE6A3C` | The egg, the + button, highlights. Use it sparingly |
 | Paper | `#F6F7F3` | App background |
 | Mist | `#DDE5D4` | Soft cards and chips |
