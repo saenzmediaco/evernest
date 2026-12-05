@@ -12,7 +12,7 @@ export function PhotoIcon({ size = 30, color = '#575B6B' }: P) {
   );
 }
 
-export function CameraIcon({ size = 30, color = '#2F5BD3' }: P) {
+export function CameraIcon({ size = 30, color = '#C92E63' }: P) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
       <Path d="M4 8h3l2-3h6l2 3h3v11H4z" />
@@ -29,7 +29,7 @@ export function PlayIcon({ size = 28, color = '#FFFFFF' }: P) {
   );
 }
 
-export function BackIcon({ size = 20, color = '#111111' }: P) {
+export function BackIcon({ size = 20, color = '#1E1418' }: P) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
       <Path d="M15 18l-6-6 6-6" />
@@ -74,7 +74,7 @@ export function FamilyIcon({ size = 22, color }: P) {
   );
 }
 
-export function HeartIcon({ size = 22, color = '#D0346A', filled }: P & { filled?: boolean }) {
+export function HeartIcon({ size = 22, color = '#E8467C', filled }: P & { filled?: boolean }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? color : 'none'} stroke={color} strokeWidth={1.8} strokeLinejoin="round">
       <Path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />

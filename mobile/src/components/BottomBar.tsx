@@ -41,7 +41,7 @@ export function BottomBar({ active }: { active: Tab }) {
           accessibilityRole="button"
           accessibilityLabel="Add a milestone"
           onPress={() => router.push('/add')}
-          style={({ pressed }) => [s.cell, s.add, pressed && { backgroundColor: '#A8341F' }]}
+          style={({ pressed }) => [s.cell, s.add, pressed && { backgroundColor: colors.clay }]}
         >
           <Text style={s.plus}>+</Text>
         </Pressable>
@@ -59,7 +59,7 @@ const s = StyleSheet.create({
     marginTop: 6,
     borderRadius: 32,
     backgroundColor: '#FFFFFF',
-    shadowColor: '#111111',
+    shadowColor: '#1E1418',
     shadowOpacity: 0.12,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },

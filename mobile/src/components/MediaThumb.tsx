@@ -46,8 +46,8 @@ export function MediaThumb({
 
 const s = StyleSheet.create({
   box: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  play: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(17,17,17,.55)', alignItems: 'center', justifyContent: 'center', paddingLeft: 3 },
-  badge: { position: 'absolute', top: 6, right: 6, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: 'rgba(17,17,17,.75)' },
+  play: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(30,20,24,.55)', alignItems: 'center', justifyContent: 'center', paddingLeft: 3 },
+  badge: { position: 'absolute', top: 6, right: 6, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: 'rgba(30,20,24,.75)' },
   badgeText: { color: '#fff', fontFamily: fonts.bodyBold, fontSize: 11 },
 });
 

@@ -269,7 +269,7 @@ const s = StyleSheet.create({
   tile: { width: '32.2%', aspectRatio: 1, borderRadius: 18, borderWidth: 4, overflow: 'hidden' },
   tag: { position: 'absolute', left: 8, bottom: 8, maxWidth: '85%', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10 },
   tagText: { fontFamily: fonts.display, fontSize: 13 },
-  lock: { position: 'absolute', top: 8, left: 8, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: 'rgba(17,17,17,.7)' },
+  lock: { position: 'absolute', top: 8, left: 8, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: 'rgba(30,20,24,.7)' },
   lockText: { fontFamily: fonts.bodyBold, fontSize: 10, color: '#fff' },
   next: { borderStyle: 'dashed', borderWidth: 2, borderColor: colors.coral, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
   nextPlus: { fontFamily: fonts.display, fontSize: 30, lineHeight: 32, color: colors.coral },
