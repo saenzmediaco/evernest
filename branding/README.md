@@ -42,7 +42,7 @@ An earlier sketch, a small "e" resting in a curve, was set aside because it read
 - Stretch, rotate, outline or add shadows.
 - Use gradients.
 - Put the logo on a busy photo without a solid panel behind it.
-- Recolor the e and the nest differently.
+- Recolor the rings differently from one another.
 - Redraw the wordmark in another font.
 
 ### Minimum sizes
