@@ -72,6 +72,7 @@ export default function Timeline() {
   const age = birth ? ageParts(birth, todayISO()) : null;
   // Big age number scales with the screen so two or three digits never get cut off.
   const bigSize = Math.min(124, Math.round(width * 0.3));
+  const pairSize = Math.min(112, Math.round(width * 0.25));
 
   function switchNest() {
     const others = nests.filter((n) => n.id !== child!.id);
@@ -111,6 +112,31 @@ export default function Timeline() {
         }
       >
         {/* Big age, as before (not a widget card) */}
+        {age && age.unit.includes(', ') ? (
+          // From the first birthday: years and months side by side, both numbers the same big size.
+          <View accessibilityLabel={`${age.big} ${age.unit} with ${child.name}`}>
+            <View style={s.heroPairs}>
+              {[
+                { n: age.big, u: age.unit.split(', ')[0] },
+                { n: age.unit.split(', ')[1].split(' ')[0], u: age.unit.split(', ')[1].split(' ')[1] },
+              ].map((p) => (
+                <View key={p.u} style={s.heroPair}>
+                  <Text
+                    style={[s.bigNum, { fontSize: pairSize, lineHeight: Math.round(pairSize * 1.22) }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.5}
+                  >
+                    {p.n}
+                  </Text>
+                  <Text style={[s.heroLabel, { paddingBottom: Math.round(pairSize * 0.2) }]}>{p.u}</Text>
+                </View>
+              ))}
+            </View>
+            <Text accessibilityRole="header" style={s.heroName} numberOfLines={2}>with {child.name}</Text>
+            {birth ? <Text style={s.small}>born {formatDate(birth)}</Text> : null}
+          </View>
+        ) : (
         <View style={s.hero}>
           {age ? (
             <>
@@ -133,6 +159,7 @@ export default function Timeline() {
             <Text accessibilityRole="header" style={[s.heroName, { fontSize: 40, lineHeight: 44 }]}>{child.name}’s moments</Text>
           )}
         </View>
+        )}
 
         <View style={s.stats}>
           <View style={s.stat}>
@@ -304,6 +331,8 @@ const useStyles = makeStyles((colors) => ({
   gear: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   hero: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
   bigNum: { ...fonts.display, color: colors.sage, letterSpacing: -2, paddingRight: 4, includeFontPadding: false },
+  heroPairs: { flexDirection: 'row', alignItems: 'flex-end', gap: 14 },
+  heroPair: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, flexShrink: 1 },
   heroLabel: { ...fonts.bodyBold, fontSize: 16, color: colors.muted },
   heroName: { ...fonts.display, fontSize: 26, lineHeight: 30, color: colors.ink },
   stats: { flexDirection: 'row', gap: 8, marginTop: 4, marginBottom: 4 },
