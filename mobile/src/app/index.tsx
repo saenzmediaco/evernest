@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar, useBottomBarSpace } from '../components/BottomBar';
 import { syncWidgets } from '../lib/widgetSync';
 import { Glass } from '../components/Glass';
-import { ChevronDown, GearIcon, HeartIcon } from '../components/Icons';
+import { ChevronDown, GearIcon, HeartIcon, SearchIcon } from '../components/Icons';
 import { PhotoCard } from '../components/PhotoCard';
 import { ErrorText, PrimaryButton } from '../components/ui';
 import { useApp } from '../lib/AppContext';
@@ -21,7 +21,7 @@ export default function Timeline() {
   const s = useStyles();
   const { colors, categoryColor } = useTheme();
   const insets = useSafeAreaInsets();
-  const barSpace = useBottomBarSpace(true);
+  const barSpace = useBottomBarSpace();
   const { width } = useWindowDimensions();
   const { child, children: nests, selectChild, userId } = useApp();
   const editor = canEdit(child?.role);
@@ -271,7 +271,7 @@ export default function Timeline() {
           </View>
         )}
       </ScrollView>
-      <BottomBar active="timeline" ask={`Search or ask about ${child.name}’s memories…`} />
+      <BottomBar active="timeline" />
       {/* Floating glass header: whose nest, albums, search, settings */}
       <View pointerEvents="box-none" style={[s.topRow, s.topFloat, { top: insets.top + 6 }]}>
         <Pressable accessibilityRole="button" accessibilityHint="Switch to another child's nest" onPress={switchNest} style={{ flexShrink: 1 }}>
@@ -285,6 +285,11 @@ export default function Timeline() {
           <Pressable accessibilityRole="button" accessibilityLabel="Albums" onPress={() => router.push('/albums')}>
             <Glass interactive style={s.pill}>
               <Text style={s.pillText}>Albums</Text>
+            </Glass>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Search or ask about memories" onPress={() => router.push('/search')}>
+            <Glass interactive style={s.gear}>
+              <SearchIcon size={18} />
             </Glass>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')}>

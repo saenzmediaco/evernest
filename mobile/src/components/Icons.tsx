@@ -109,3 +109,14 @@ export function GearIcon({ size = 20, color: c }: P) {
     </Svg>
   );
 }
+
+export function SearchIcon({ size = 20, color: c }: P) {
+  const { colors } = useTheme();
+  const color = c ?? colors.ink;
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+      <Circle cx={10.5} cy={10.5} r={6.5} />
+      <Path d="M15.5 15.5 21 21" />
+    </Svg>
+  );
+}
