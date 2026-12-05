@@ -1,13 +1,16 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Body, ErrorText, Field, PrimaryButton } from '../components/ui';
 import { supabase } from '../lib/supabase';
-import { colors, fonts } from '../theme';
+import { fonts } from '../theme';
+import { makeStyles, useTheme } from '../lib/ThemeContext';
 
 type Mode = 'signIn' | 'signUp';
 
 export default function SignIn() {
+  const s = useStyles();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<Mode>('signIn');
   const [email, setEmail] = useState('');
@@ -108,14 +111,14 @@ export default function SignIn() {
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { flexGrow: 1, paddingHorizontal: 24, alignItems: 'center', backgroundColor: colors.cream },
   mark: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.sage, alignItems: 'center', justifyContent: 'center' },
-  markText: { fontFamily: fonts.display, fontSize: 32, color: '#fff' },
+  markText: { fontFamily: fonts.display, fontSize: 32, color: colors.onSage },
   brand: { fontFamily: fonts.display, fontSize: 34, color: colors.ink, marginTop: 12, marginBottom: 6 },
   switcher: { flexDirection: 'row', alignSelf: 'stretch', backgroundColor: colors.paperWarm, borderRadius: 24, padding: 4, marginBottom: 18 },
   switchItem: { flex: 1, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  switchOn: { backgroundColor: '#fff' },
+  switchOn: { backgroundColor: colors.paper },
   switchText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.muted },
   link: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.sage },
-});
+}));

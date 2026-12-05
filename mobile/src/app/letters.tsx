@@ -1,16 +1,19 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../components/Icons';
 import { ErrorText, PrimaryButton } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import { listLetters, listSealedLetters, type Letter, type SealedLetter } from '../lib/data';
 import { formatDate, todayISO } from '../lib/dates';
-import { colors, fonts } from '../theme';
+import { fonts } from '../theme';
+import { makeStyles, useTheme } from '../lib/ThemeContext';
 
 /** Letters to the child: opened ones to read, your own sealed ones, and who else has one waiting. */
 export default function Letters() {
+  const s = useStyles();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { child, userId } = useApp();
   const [letters, setLetters] = useState<Letter[] | null>(null);
@@ -99,17 +102,17 @@ export default function Letters() {
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
   h1: { flex: 1, fontFamily: fonts.display, fontSize: 26, color: colors.ink },
   h2: { fontFamily: fonts.display, fontSize: 19, color: colors.ink, marginTop: 10 },
   hint: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, lineHeight: 19 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 22, backgroundColor: '#fff', borderWidth: 2, borderColor: colors.line },
-  cardOpen: { borderColor: colors.coral, backgroundColor: '#FFF9EA' },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 22, backgroundColor: colors.paper, borderWidth: 2, borderColor: colors.line },
+  cardOpen: { borderColor: colors.coral, backgroundColor: colors.letter },
   icon: { fontSize: 24 },
   title: { fontFamily: fonts.heading, fontSize: 17, color: colors.ink },
-  empty: { alignItems: 'center', gap: 6, padding: 24, borderRadius: 22, backgroundColor: '#fff', marginTop: 6 },
+  empty: { alignItems: 'center', gap: 6, padding: 24, borderRadius: 22, backgroundColor: colors.paper, marginTop: 6 },
   emptyEmoji: { fontSize: 34 },
   emptyTitle: { fontFamily: fonts.display, fontSize: 20, color: colors.ink },
-});
+}));

@@ -11,12 +11,15 @@ import { ErrorText, PrimaryButton } from '../../components/ui';
 import { useApp } from '../../lib/AppContext';
 import { canEdit, getMilestonesByIds, getRecap, makeRecap, type Milestone, type Recap, saveRecap } from '../../lib/data';
 import { formatDate, monthName } from '../../lib/dates';
-import { colors, fonts } from '../../theme';
+import { fonts } from '../../theme';
+import { makeStyles, useTheme } from '../../lib/ThemeContext';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 /** One month's recap: the story, its highlights and photos. Parents can write, edit, share and export it. */
 export default function RecapScreen() {
+  const s = useStyles();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { month } = useLocalSearchParams<{ month: string }>();
   const { child, userId } = useApp();
@@ -235,21 +238,21 @@ export default function RecapScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
   kicker: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.sage, textTransform: 'uppercase', letterSpacing: 0.5 },
   h1: { fontFamily: fonts.display, fontSize: 30, lineHeight: 34, color: colors.ink },
-  editable: { borderRadius: 16, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: '#fff' },
+  editable: { borderRadius: 16, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: colors.paper },
   story: { fontFamily: fonts.body, fontSize: 16, lineHeight: 25, color: colors.ink },
   hint: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, lineHeight: 20 },
-  empty: { gap: 10, padding: 18, borderRadius: 24, backgroundColor: '#fff' },
+  empty: { gap: 10, padding: 18, borderRadius: 24, backgroundColor: colors.paper },
   section: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 8 },
   photos: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 6 },
   photo: { width: '47%', aspectRatio: 1, borderRadius: 18, overflow: 'hidden', borderWidth: 5, borderColor: '#fff', backgroundColor: colors.sageSoft },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   action: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: colors.paperWarm, justifyContent: 'center' },
   actionText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink },
-  shareRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 22, backgroundColor: '#fff', marginTop: 6 },
+  shareRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 22, backgroundColor: colors.paper, marginTop: 6 },
   shareTitle: { fontFamily: fonts.heading, fontSize: 16, color: colors.ink },
-});
+}));

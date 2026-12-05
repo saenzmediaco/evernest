@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar } from '../components/BottomBar';
 import { Body, DateField, ErrorText, Field, PrimaryButton, SecondaryButton, Title } from '../components/ui';
@@ -12,6 +12,7 @@ import {
   listMembers,
   listOpenInvites,
   removeMember,
+  setChildTheme,
   setMyName,
   nestTitle,
   updateChild,
@@ -20,7 +21,9 @@ import {
   type Role,
 } from '../lib/data';
 import { formatDate, todayISO } from '../lib/dates';
-import { colors, fonts, toneFor } from '../theme';
+import { fonts } from '../theme';
+import { makeStyles, useTheme, type Appearance } from '../lib/ThemeContext';
+import { CATEGORY_COLORS, SCHEMES, VIVID_CATEGORY_COLORS } from '../themes';
 
 const ROLE_LABEL: Record<Role, string> = {
   owner: 'Parent · started this nest',
@@ -30,6 +33,8 @@ const ROLE_LABEL: Record<Role, string> = {
 
 /** Sharing: who is in this nest, invites, the child's details, and your account. */
 export default function Family() {
+  const s = useStyles();
+  const { colors, toneFor } = useTheme();
   const insets = useSafeAreaInsets();
   const { child, userId, session, myName, setMyNameLocal, reloadChildren, signOut } = useApp();
   const editor = canEdit(child?.role);
@@ -205,6 +210,8 @@ export default function Family() {
             </View>
           )}
 
+          <Colors />
+
           {editor && <ChildDetails key={child.id} />}
 
           <View style={s.card}>
@@ -238,7 +245,88 @@ export default function Family() {
   );
 }
 
+/** This nest's color scheme (parents choose; everyone sees it) and this phone's light or dark setting. */
+function Colors() {
+  const s = useStyles();
+  const { colors, scheme, mode, appearance, setAppearance } = useTheme();
+  const { child, reloadChildren } = useApp();
+  const [saving, setSaving] = useState<string | null>(null);
+  const [msg, setMsg] = useState('');
+  if (!child) return null;
+  const editor = canEdit(child.role);
+
+  async function pick(id: string) {
+    if (!child || id === scheme.id || saving) return;
+    setSaving(id);
+    setMsg('');
+    try {
+      await setChildTheme(child.id, id);
+      await reloadChildren(child.id);
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Couldn’t change the colors.');
+    } finally {
+      setSaving(null);
+    }
+  }
+
+  return (
+    <View style={s.card}>
+      <Text style={s.h2}>Colors</Text>
+      <Body muted>{editor ? `Pick ${child.name}’s colors. Everyone in this nest sees them.` : `${child.name}’s colors are picked by the parents.`}</Body>
+      <View style={s.swatches}>
+        {SCHEMES.map((sc) => {
+          const on = sc.id === scheme.id;
+          const p = sc[mode];
+          const cats = (sc.categories === 'vivid' ? VIVID_CATEGORY_COLORS : CATEGORY_COLORS)[mode];
+          return (
+            <Pressable
+              key={sc.id}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on, disabled: !editor }}
+              accessibilityLabel={`${sc.name}: ${sc.blurb}`}
+              disabled={!editor || !!saving}
+              onPress={() => pick(sc.id)}
+              style={[s.swatch, { backgroundColor: p.cream, borderColor: on ? colors.ink : colors.line }, !editor && !on && { opacity: 0.45 }]}
+            >
+              <View style={{ flexDirection: 'row', gap: 4 }}>
+                <View style={[s.dot, { backgroundColor: p.sage }]} />
+                <View style={[s.dot, { backgroundColor: p.coral }]} />
+                <View style={[s.dot, { backgroundColor: cats.Growth.fill }]} />
+                <View style={[s.dot, { backgroundColor: cats.Other.fill }]} />
+              </View>
+              <Text style={[s.swatchName, { color: p.ink }]} numberOfLines={1}>{saving === sc.id ? 'Saving…' : sc.name}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {msg ? <Body style={{ color: colors.danger }}>{msg}</Body> : null}
+      <Text style={s.phoneLabel}>On this phone</Text>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {(
+          [
+            ['system', 'Match phone'],
+            ['light', 'Light'],
+            ['dark', 'Dark'],
+          ] as [Appearance, string][]
+        ).map(([k, label]) => (
+          <Pressable
+            key={k}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: appearance === k }}
+            onPress={() => setAppearance(k)}
+            style={[s.choice, appearance === k && { borderColor: colors.sage, backgroundColor: colors.sageSoft }]}
+          >
+            <Text style={s.choiceText}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 function ChildDetails() {
+  const s = useStyles();
+  const { colors } = useTheme();
   const { child, reloadChildren } = useApp();
   const [name, setName] = useState(child?.name ?? '');
   const [birth, setBirth] = useState(child?.birthdate ?? todayISO());
@@ -276,6 +364,7 @@ function ChildDetails() {
 }
 
 function NameEditor({ initial, onSave }: { initial: string; onSave: (n: string) => Promise<void> }) {
+  const { colors } = useTheme();
   const [name, setName] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -305,20 +394,25 @@ function NameEditor({ initial, onSave }: { initial: string; onSave: (n: string) 
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   small: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, lineHeight: 18 },
   label: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.muted },
   h2: { fontFamily: fonts.display, fontSize: 19, color: colors.ink },
-  card: { padding: 18, borderRadius: 24, backgroundColor: '#fff', gap: 12 },
-  member: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 22, backgroundColor: '#fff' },
+  card: { padding: 18, borderRadius: 24, backgroundColor: colors.paper, gap: 12 },
+  member: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 22, backgroundColor: colors.paper },
   avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.ink },
   memberName: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink },
   textBtn: { minHeight: 44, paddingHorizontal: 8, justifyContent: 'center' },
   removeText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.danger },
   shareText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.sage },
-  choice: { flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: colors.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  swatch: { width: '31%', flexGrow: 1, padding: 10, gap: 8, borderRadius: 16, borderWidth: 2 },
+  dot: { width: 14, height: 14, borderRadius: 7 },
+  swatchName: { fontFamily: fonts.bodyBold, fontSize: 13 },
+  phoneLabel: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink, marginTop: 4 },
+  choice: { flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center' },
   choiceText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
-  invite: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 12, borderRadius: 18, backgroundColor: '#F2F2F2' },
+  invite: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 12, borderRadius: 18, backgroundColor: colors.paperWarm },
   code: { fontFamily: fonts.bodyBold, fontSize: 20, letterSpacing: 3, color: colors.ink },
-});
+}));

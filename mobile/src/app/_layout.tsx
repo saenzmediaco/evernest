@@ -9,7 +9,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PrimaryButton } from '../components/ui';
 import { AppProvider, useApp } from '../lib/AppContext';
 import { isConfigured } from '../lib/supabase';
-import { colors, fonts } from '../theme';
+import { fonts } from '../theme';
+import { ThemeProvider, useTheme } from '../lib/ThemeContext';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -26,17 +27,36 @@ export default function RootLayout() {
   const fontsLoaded = loaded || !!fontError;
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
-      {!isConfigured ? <NotConfigured ready={fontsLoaded} /> : (
+      {!isConfigured ? (
+        <ThemeProvider schemeId={null}>
+          <ThemedStatusBar />
+          <NotConfigured ready={fontsLoaded} />
+        </ThemeProvider>
+      ) : (
         <AppProvider>
-          <Routes fontsLoaded={fontsLoaded} />
+          <ChildTheme>
+            <ThemedStatusBar />
+            <Routes fontsLoaded={fontsLoaded} />
+          </ChildTheme>
         </AppProvider>
       )}
     </SafeAreaProvider>
   );
 }
 
+/** Each child's nest has its own color scheme. */
+function ChildTheme({ children }: { children: React.ReactNode }) {
+  const { child } = useApp();
+  return <ThemeProvider schemeId={child?.theme}>{children}</ThemeProvider>;
+}
+
+function ThemedStatusBar() {
+  const { mode } = useTheme();
+  return <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />;
+}
+
 function Routes({ fontsLoaded }: { fontsLoaded: boolean }) {
+  const { colors } = useTheme();
   const { loading, session, child, loadError, reloadChildren } = useApp();
   const ready = fontsLoaded && !loading;
 
@@ -90,6 +110,7 @@ function Routes({ fontsLoaded }: { fontsLoaded: boolean }) {
 
 /** Shown when the .env file with the Supabase address and key is missing. */
 function NotConfigured({ ready }: { ready: boolean }) {
+  const { colors } = useTheme();
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);

@@ -1,17 +1,20 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../components/Icons';
 import { ErrorText } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import { canEdit, listMilestones, listRecaps, type Milestone, type Recap } from '../lib/data';
 import { monthName } from '../lib/dates';
-import { colors, fonts } from '../theme';
+import { fonts } from '../theme';
+import { makeStyles, useTheme } from '../lib/ThemeContext';
 
 
 /** One row per month that has moments: its recap if one exists, or a way to make it. */
 export default function Recaps() {
+  const s = useStyles();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { child, userId } = useApp();
   const editor = canEdit(child?.role);
@@ -82,14 +85,14 @@ export default function Recaps() {
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
   h1: { fontFamily: fonts.display, fontSize: 28, color: colors.ink },
   hint: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, lineHeight: 19 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 22, backgroundColor: '#fff', borderWidth: 2, borderStyle: 'dashed', borderColor: colors.line },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 22, backgroundColor: colors.paper, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.line },
   cardDone: { borderStyle: 'solid', borderColor: colors.sageSoft },
   month: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.sage, textTransform: 'uppercase', letterSpacing: 0.5 },
   title: { fontFamily: fonts.heading, fontSize: 18, color: colors.ink },
   action: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink },
-});
+}));

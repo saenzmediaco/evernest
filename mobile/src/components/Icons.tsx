@@ -1,8 +1,11 @@
+import { useTheme } from '../lib/ThemeContext';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 type P = { size?: number; color?: string };
 
-export function PhotoIcon({ size = 30, color = '#756B63' }: P) {
+export function PhotoIcon({ size = 30, color: c }: P) {
+  const { colors } = useTheme();
+  const color = c ?? colors.muted;
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
       <Rect x={3} y={4} width={18} height={16} rx={3} />
@@ -12,7 +15,9 @@ export function PhotoIcon({ size = 30, color = '#756B63' }: P) {
   );
 }
 
-export function CameraIcon({ size = 30, color = '#3B3530' }: P) {
+export function CameraIcon({ size = 30, color: c }: P) {
+  const { colors } = useTheme();
+  const color = c ?? colors.ink;
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
       <Path d="M4 8h3l2-3h6l2 3h3v11H4z" />
@@ -29,7 +34,9 @@ export function PlayIcon({ size = 28, color = '#FFFFFF' }: P) {
   );
 }
 
-export function BackIcon({ size = 20, color = '#3B3530' }: P) {
+export function BackIcon({ size = 20, color: c }: P) {
+  const { colors } = useTheme();
+  const color = c ?? colors.ink;
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
       <Path d="M15 18l-6-6 6-6" />
@@ -82,7 +89,9 @@ export function HeartIcon({ size = 22, color = '#D9785A', filled }: P & { filled
   );
 }
 
-export function ChevronDown({ size = 16, color = '#756B63' }: P) {
+export function ChevronDown({ size = 16, color: c }: P) {
+  const { colors } = useTheme();
+  const color = c ?? colors.muted;
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
       <Path d="M6 9l6 6 6-6" />

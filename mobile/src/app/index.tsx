@@ -11,12 +11,15 @@ import { canEdit, CATEGORIES, nestTitle, listMilestones, type Milestone } from '
 import { ageLabel, formatDate, monthsBetween, todayISO } from '../lib/dates';
 import { onThisDay } from '../lib/onthisday';
 import { comingUp } from '../lib/suggestions';
-import { categoryColor, colors, fonts } from '../theme';
+import { fonts } from '../theme';
+import { makeStyles, useTheme } from '../lib/ThemeContext';
 
 /** Small tilts so the photos look like snapshots stuck on a fridge. */
 const TILTS = ['-1deg', '2deg', '-2deg', '1.5deg', '-1.5deg', '1deg'];
 
 export default function Timeline() {
+  const s = useStyles();
+  const { colors, categoryColor } = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { child, children: nests, selectChild, userId } = useApp();
@@ -107,7 +110,7 @@ export default function Timeline() {
               <Text style={s.pillText}>Albums</Text>
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="Search moments" onPress={() => router.push('/search')} style={[s.pill, { backgroundColor: colors.sage }]}>
-              <Text style={[s.pillText, { color: '#fff' }]}>Search</Text>
+              <Text style={[s.pillText, { color: colors.onSage }]}>Search</Text>
             </Pressable>
           </View>
         </View>
@@ -186,7 +189,7 @@ export default function Timeline() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filters}>
           {['All', ...CATEGORIES].map((c) => {
             const on = filter === c;
-            const cc = c === 'All' ? { fill: colors.sage, onFill: '#fff', soft: colors.paperWarm } : categoryColor(c);
+            const cc = c === 'All' ? { fill: colors.sage, onFill: colors.onSage, soft: colors.paperWarm } : categoryColor(c);
             return (
               <Pressable
                 key={c}
@@ -297,7 +300,7 @@ export default function Timeline() {
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   topRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, minHeight: 40, borderRadius: 20, backgroundColor: colors.paperWarm, flexShrink: 1 },
   pillText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink },
@@ -310,12 +313,12 @@ const s = StyleSheet.create({
   stat: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 38, borderRadius: 19 },
   statNum: { fontFamily: fonts.display, fontSize: 17, color: colors.ink },
   statLabel: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
-  askBar: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, minHeight: 50, paddingHorizontal: 18, borderRadius: 25, backgroundColor: '#fff', borderWidth: 2, borderColor: colors.sageSoft },
+  askBar: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, minHeight: 50, paddingHorizontal: 18, borderRadius: 25, backgroundColor: colors.paper, borderWidth: 2, borderColor: colors.sageSoft },
   askSpark: { fontFamily: fonts.display, fontSize: 18, color: colors.sage },
   askText: { flex: 1, fontFamily: fonts.bodySemi, fontSize: 15, color: colors.muted },
   otd: { marginTop: 16, padding: 14, paddingBottom: 10, borderRadius: 22, backgroundColor: colors.sageSoft },
   otdTitle: { fontFamily: fonts.display, fontSize: 19, color: colors.ink, marginBottom: 4 },
-  otdCard: { width: 128, padding: 7, paddingBottom: 10, borderRadius: 14, backgroundColor: '#fff', gap: 3 },
+  otdCard: { width: 128, padding: 7, paddingBottom: 10, borderRadius: 14, backgroundColor: colors.paper, gap: 3 },
   otdPhoto: { width: '100%', aspectRatio: 1, borderRadius: 10 },
   otdLabel: { fontFamily: fonts.bodyBold, fontSize: 11, color: colors.sageDark, marginTop: 4 },
   otdMoment: { fontFamily: fonts.heading, fontSize: 14, lineHeight: 17, color: colors.ink },
@@ -330,7 +333,7 @@ const s = StyleSheet.create({
   tagText: { fontFamily: fonts.display, fontSize: 13 },
   lock: { position: 'absolute', top: 8, left: 8, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: 'rgba(59,53,48,.7)' },
   lockText: { fontFamily: fonts.bodyBold, fontSize: 10, color: '#fff' },
-  next: { borderStyle: 'dashed', borderWidth: 2, borderColor: colors.sage, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+  next: { borderStyle: 'dashed', borderWidth: 2, borderColor: colors.sage, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.paper },
   nextPlus: { fontFamily: fonts.display, fontSize: 30, lineHeight: 34, color: colors.sage },
   nextText: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.sage },
   feature: { marginTop: 18, padding: 18, borderRadius: 20, gap: 6 },
@@ -339,8 +342,8 @@ const s = StyleSheet.create({
   featureStory: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21 },
   h2: { fontFamily: fonts.display, fontSize: 22, color: colors.ink, marginBottom: 2 },
   suggestWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  suggest: { width: '48%', flexGrow: 1, minHeight: 56, padding: 12, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', backgroundColor: '#fff' },
+  suggest: { width: '48%', flexGrow: 1, minHeight: 56, padding: 12, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', backgroundColor: colors.paper },
   suggestTitle: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink },
-  empty: { alignItems: 'center', padding: 24, gap: 8, borderRadius: 22, backgroundColor: '#fff' },
+  empty: { alignItems: 'center', padding: 24, gap: 8, borderRadius: 22, backgroundColor: colors.paper },
   emptyTitle: { fontFamily: fonts.display, fontSize: 22, color: colors.ink },
-});
+}));

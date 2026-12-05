@@ -16,6 +16,8 @@ export type Child = {
   role: Role;
   /** The family's last name, for "The Saenz Nest". Empty until set (needs the step 4 update). */
   family_name?: string;
+  /** Color scheme id for this nest (see themes.ts). Empty means the default. */
+  theme?: string;
 };
 
 /** "The Saenz Nest", or "Mila's nest" when no family name is set. */
@@ -83,10 +85,17 @@ export async function listMyChildren(userId: string): Promise<Child[]> {
   });
   // Read separately so the app still works before the step 4 database update adds the column.
   if (list.length) {
-    const { data: names, error: e2 } = await supabase.from('children').select('id, family_name').in('id', list.map((c) => c.id));
+    const ids = list.map((c) => c.id);
+    const { data: names, error: e2 } = await supabase.from('children').select('id, family_name').in('id', ids);
     if (!e2) {
       const byId = new Map((names ?? []).map((n) => [n.id as string, (n.family_name as string) ?? '']));
-      return list.map((c) => ({ ...c, family_name: byId.get(c.id) ?? '' }));
+      list.forEach((c) => (c.family_name = byId.get(c.id) ?? ''));
+    }
+    // Color scheme needs the step 5 database update; without it every nest uses the default.
+    const { data: themes, error: e3 } = await supabase.from('children').select('id, theme').in('id', ids);
+    if (!e3) {
+      const byId = new Map((themes ?? []).map((n) => [n.id as string, (n.theme as string) ?? '']));
+      list.forEach((c) => (c.theme = byId.get(c.id) ?? ''));
     }
   }
   return list;
@@ -96,6 +105,12 @@ export async function createChild(name: string, birthDate: string): Promise<Chil
   const { data, error } = await supabase.from('children').insert({ name, birthdate: birthDate }).select(CHILD_COLS).single();
   fail(error);
   return { ...(data as Omit<Child, 'role'>), role: 'owner' };
+}
+
+export async function setChildTheme(childId: string, theme: string): Promise<void> {
+  const { error } = await supabase.from('children').update({ theme }).eq('id', childId);
+  if (error && /theme/.test(error.message)) throw new Error('Color schemes need the step 5 database update. Run 005_themes.sql in Supabase.');
+  fail(error);
 }
 
 export async function updateChild(child: Child, name: string, birthDate: string, familyName?: string): Promise<Child> {
