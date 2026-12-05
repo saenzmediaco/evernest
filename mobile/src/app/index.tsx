@@ -6,7 +6,6 @@ import { BottomBar, useBottomBarSpace } from '../components/BottomBar';
 import { syncWidgets } from '../lib/widgetSync';
 import { Glass } from '../components/Glass';
 import { ChevronDown, GearIcon, HeartIcon } from '../components/Icons';
-import { MediaThumb } from '../components/MediaThumb';
 import { PhotoCard } from '../components/PhotoCard';
 import { ErrorText, PrimaryButton } from '../components/ui';
 import { useApp } from '../lib/AppContext';
@@ -70,7 +69,6 @@ export default function Timeline() {
 
   if (!child) return null;
   const birth = child.birthdate;
-  const newest = all[0];
   const age = (() => {
     if (!birth) return null;
     const label = ageLabel(birth, todayISO());
@@ -80,7 +78,7 @@ export default function Timeline() {
     return { big: unit.startsWith('month') ? n.padStart(2, '0') : n, unit };
   })();
   // Big age number scales with the screen so two or three digits never get cut off.
-  const bigSize = Math.min(64, Math.round(width * 0.16));
+  const bigSize = Math.min(124, Math.round(width * 0.3));
 
   function switchNest() {
     const others = nests.filter((n) => n.id !== child!.id);
@@ -119,27 +117,40 @@ export default function Timeline() {
           />
         }
       >
-        <Text accessibilityRole="header" style={s.pageTitle}>Home</Text>
+        {/* Big age, as before (not a widget card) */}
+        <View style={s.hero}>
+          {age ? (
+            <>
+              <Text
+                accessibilityLabel={`${age.big} ${age.unit}`}
+                style={[s.bigNum, { fontSize: bigSize, lineHeight: Math.round(bigSize * 1.22), maxWidth: width * 0.52 }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.5}
+              >
+                {age.big}
+              </Text>
+              <View style={{ flex: 1, paddingBottom: 18 }}>
+                <Text style={s.heroLabel}>{age.unit}</Text>
+                <Text accessibilityRole="header" style={s.heroName} numberOfLines={2}>with {child.name}</Text>
+                {birth ? <Text style={s.small}>born {formatDate(birth)}</Text> : null}
+              </View>
+            </>
+          ) : (
+            <Text accessibilityRole="header" style={[s.heroName, { fontSize: 40, lineHeight: 44 }]}>{child.name}’s moments</Text>
+          )}
+        </View>
 
-        {/* Age card, like the Age counter widget */}
-        <View style={s.ageCard} accessible accessibilityLabel={age ? `${age.big} ${age.unit} with ${child.name}` : `${child.name}'s moments`}>
-          <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-            <Text style={[s.ageBig, { fontSize: bigSize, lineHeight: Math.round(bigSize * 1.1) }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>
-              {age ? age.big : String(all.length)}
-            </Text>
-            <Text style={s.ageUnit}>{age ? age.unit : all.length === 1 ? 'moment' : 'moments'}</Text>
-            <Text style={s.ageName} numberOfLines={1}>with {child.name}</Text>
-            <View style={s.ageStats}>
-              <Text style={s.ageStat}>{all.length} {all.length === 1 ? 'moment' : 'moments'}</Text>
-              <HeartIcon size={12} filled />
-              <Text style={s.ageStat}>{hearts}</Text>
-            </View>
+        <View style={s.stats}>
+          <View style={s.stat}>
+            <Text style={s.statNum}>{all.length}</Text>
+            <Text style={s.statLabel}>{all.length === 1 ? 'moment' : 'moments'}</Text>
           </View>
-          {newest ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Newest: ${newest.title}`} onPress={() => open(newest)}>
-              <MediaThumb m={newest} toneOverride={categoryColor(newest.category).soft} style={s.agePhoto} iconSize={26} />
-            </Pressable>
-          ) : null}
+          <View style={s.stat}>
+            <HeartIcon size={16} filled />
+            <Text style={s.statNum}>{hearts}</Text>
+            <Text style={s.statLabel}>{hearts === 1 ? 'heart' : 'hearts'}</Text>
+          </View>
         </View>
 
         {/* On this day, like the widget */}
@@ -294,14 +305,14 @@ const useStyles = makeStyles((colors) => ({
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, minHeight: 40, borderRadius: 20 },
   pillText: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },
   gear: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  pageTitle: { ...fonts.display, fontSize: 32, letterSpacing: -0.6, color: colors.ink, marginBottom: 10 },
-  ageCard: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, padding: 16, borderRadius: 24, backgroundColor: '#1D1D1B', minHeight: 136 },
-  ageBig: { ...fonts.heading, color: '#FFFFFF', letterSpacing: -1, includeFontPadding: false },
-  ageUnit: { ...fonts.bodyBold, fontSize: 15, color: '#EE6A3C' },
-  ageName: { ...fonts.bodyBold, fontSize: 15, color: '#FFFFFF' },
-  ageStats: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6 },
-  ageStat: { ...fonts.body, fontSize: 12, color: 'rgba(255,255,255,0.7)' },
-  agePhoto: { width: 104, height: 104, borderRadius: 18 },
+  hero: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
+  bigNum: { ...fonts.display, color: colors.sage, letterSpacing: -2, paddingRight: 4, includeFontPadding: false },
+  heroLabel: { ...fonts.bodyBold, fontSize: 16, color: colors.muted },
+  heroName: { ...fonts.display, fontSize: 26, lineHeight: 30, color: colors.ink },
+  stats: { flexDirection: 'row', gap: 8, marginTop: 4, marginBottom: 4 },
+  stat: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 38, borderRadius: 19, backgroundColor: colors.paper },
+  statNum: { ...fonts.display, fontSize: 17, color: colors.ink },
+  statLabel: { ...fonts.bodySemi, fontSize: 14, color: colors.ink },
   kicker: { ...fonts.bodyBold, fontSize: 11.5, letterSpacing: 0.4, color: '#EE6A3C', marginBottom: 8, marginLeft: 2 },
   small: { ...fonts.body, fontSize: 12.5, color: colors.muted, lineHeight: 17 },
   h2: { ...fonts.display, fontSize: 22, letterSpacing: -0.3, color: colors.ink, marginTop: 22 },
