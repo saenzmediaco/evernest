@@ -5,6 +5,7 @@ import { useApp } from '../lib/AppContext';
 import { canEdit } from '../lib/data';
 import { fonts } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
+import { Glass, useGlassAvailable } from './Glass';
 
 type Tab = 'timeline' | 'scrapbook' | 'family';
 
@@ -14,62 +15,80 @@ const TABS: { key: Tab; label: string; href: Href }[] = [
   { key: 'family', label: 'Family', href: '/family' },
 ];
 
-/** Floating rounded tab bar: soft cells, the current one filled in blue, a coral + cell for parents. */
-export function BottomBar({ active }: { active: Tab }) {
+const BAR = 60;
+const ASK = 48;
+const GAP = 10;
+
+/** Space to leave at the bottom of a scrolling screen so its end isn't hidden under the floating bar. */
+export function useBottomBarSpace(withAsk = false) {
+  const insets = useSafeAreaInsets();
+  return Math.max(insets.bottom, 8) + BAR + (withAsk ? ASK + GAP : 0) + 24;
+}
+
+/**
+ * Floating Liquid Glass tab bar (Home · Memories · Family) with a round glass + beside it.
+ * It sits over the screen, so photos scroll underneath. Pass `ask` to float the Ask bar above it.
+ */
+export function BottomBar({ active, ask }: { active: Tab; ask?: string }) {
   const s = useStyles();
   const { colors } = useTheme();
+  const glass = useGlassAvailable();
   const insets = useSafeAreaInsets();
   const { child } = useApp();
   const showAdd = canEdit(child?.role);
-  const pad = Math.max(insets.bottom, 6);
+  const pad = Math.max(insets.bottom, 8);
+  // Glass picks up color from behind; a white wash keeps the solid fallback calm.
+  const activeBg = glass ? 'rgba(255,255,255,0.28)' : colors.paperWarm;
 
   return (
-    <View style={[s.bar, { marginBottom: pad }]}>
-      {TABS.map(({ key, label, href }) => {
-        const on = key === active;
-        return (
-          <Pressable
-            key={key}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            onPress={() => !on && router.replace(href)}
-            style={[s.cell, on && { backgroundColor: colors.sage }]}
-          >
-            <Text style={[s.label, on && { color: colors.onSage, fontFamily: fonts.display }]}>{label}</Text>
-          </Pressable>
-        );
-      })}
-      {showAdd && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Add a milestone"
-          onPress={() => router.push('/add')}
-          style={({ pressed }) => [s.cell, s.add, pressed && { backgroundColor: colors.clay }]}
-        >
-          <Text style={s.plus}>+</Text>
+    <View pointerEvents="box-none" style={[s.wrap, { paddingBottom: pad }]}>
+      {ask ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={ask} onPress={() => router.push('/ask')}>
+          <Glass interactive style={s.ask}>
+            <Text style={s.askSpark}>✦</Text>
+            <Text style={s.askText} numberOfLines={1}>{ask}</Text>
+          </Glass>
         </Pressable>
-      )}
+      ) : null}
+      <View style={s.row}>
+        <Glass style={s.bar}>
+          {TABS.map(({ key, label, href }) => {
+            const on = key === active;
+            return (
+              <Pressable
+                key={key}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on }}
+                onPress={() => !on && router.replace(href)}
+                style={[s.cell, on && { backgroundColor: activeBg }]}
+              >
+                <Text style={[s.label, on && s.labelOn]}>{label}</Text>
+              </Pressable>
+            );
+          })}
+        </Glass>
+        {showAdd && (
+          <Pressable accessibilityRole="button" accessibilityLabel="Add a milestone" onPress={() => router.push('/add')}>
+            <Glass interactive tint={colors.coral} fallback={colors.coral} style={s.add}>
+              <Text style={s.plus}>+</Text>
+            </Glass>
+          </Pressable>
+        )}
+      </View>
     </View>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
-  bar: {
-    flexDirection: 'row',
-    gap: 6,
-    padding: 6,
-    marginHorizontal: 14,
-    marginTop: 6,
-    borderRadius: 32,
-    backgroundColor: colors.paper,
-    shadowColor: '#3B3530',
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
-  },
-  cell: { flex: 1, minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  wrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 14, gap: GAP },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  bar: { flex: 1, flexDirection: 'row', height: BAR, padding: 5, borderRadius: BAR / 2 },
+  cell: { flex: 1, borderRadius: (BAR - 10) / 2, alignItems: 'center', justifyContent: 'center' },
   label: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink },
-  add: { backgroundColor: colors.coral },
-  plus: { fontFamily: fonts.display, fontSize: 32, lineHeight: 38, color: colors.ink },
+  labelOn: { fontFamily: fonts.display, color: colors.coral },
+  add: { width: BAR, height: BAR, borderRadius: BAR / 2, alignItems: 'center', justifyContent: 'center' },
+  plus: { fontFamily: fonts.display, fontSize: 34, lineHeight: 40, color: '#FFFFFF' },
+  ask: { flexDirection: 'row', alignItems: 'center', gap: 10, height: ASK, paddingHorizontal: 18, borderRadius: ASK / 2 },
+  askSpark: { fontFamily: fonts.display, fontSize: 18, color: colors.coral },
+  askText: { flex: 1, fontFamily: fonts.bodySemi, fontSize: 15, color: colors.muted },
 }));

@@ -2,7 +2,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { ActionSheetIOS, ActivityIndicator, Alert, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BottomBar } from '../components/BottomBar';
+import { BottomBar, useBottomBarSpace } from '../components/BottomBar';
+import { Glass } from '../components/Glass';
 import { ChevronDown, GearIcon, HeartIcon } from '../components/Icons';
 import { MediaThumb } from '../components/MediaThumb';
 import { ErrorText, PrimaryButton } from '../components/ui';
@@ -22,6 +23,7 @@ export default function Timeline() {
   const s = useStyles();
   const { colors, categoryColor } = useTheme();
   const insets = useSafeAreaInsets();
+  const barSpace = useBottomBarSpace(true);
   const { width } = useWindowDimensions();
   const { child, children: nests, selectChild, userId } = useApp();
   const editor = canEdit(child?.role);
@@ -87,7 +89,7 @@ export default function Timeline() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
       <ScrollView
-        contentContainerStyle={{ padding: 18, paddingTop: insets.top + 12, paddingBottom: 24 }}
+        contentContainerStyle={{ padding: 18, paddingTop: insets.top + 64, paddingBottom: barSpace }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -100,26 +102,6 @@ export default function Timeline() {
           />
         }
       >
-        {/* Top row: whose nest, and add a child */}
-        <View style={s.topRow}>
-          <Pressable accessibilityRole="button" accessibilityHint="Switch to another child's nest" onPress={switchNest} style={s.pill}>
-            <NestSymbol size={22} color={colors.ink} />
-            <Text style={s.pillText} numberOfLines={1}>{child.name}</Text>
-            <ChevronDown size={12} color={colors.ink} />
-          </Pressable>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Albums" onPress={() => router.push('/albums')} style={s.pill}>
-              <Text style={s.pillText}>Albums</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Search moments" onPress={() => router.push('/search')} style={[s.pill, { backgroundColor: colors.sage }]}>
-              <Text style={[s.pillText, { color: colors.onSage }]}>Search</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')} style={s.gear}>
-              <GearIcon size={18} />
-            </Pressable>
-          </View>
-        </View>
-
         {/* Big age */}
         <View style={s.hero}>
           {months !== null ? (
@@ -156,10 +138,6 @@ export default function Timeline() {
           </View>
         </View>
 
-        <Pressable accessibilityRole="button" accessibilityLabel={`Ask about ${child.name}'s memories`} onPress={() => router.push('/ask')} style={s.askBar}>
-          <Text style={s.askSpark}>✦</Text>
-          <Text style={s.askText} numberOfLines={1}>Ask about {child.name}’s memories…</Text>
-        </Pressable>
 
         {flashbacks.length ? (
           <View style={s.otd}>
@@ -300,16 +278,44 @@ export default function Timeline() {
           </View>
         ) : null}
       </ScrollView>
-      <BottomBar active="timeline" />
+      <BottomBar active="timeline" ask={`Ask about ${child.name}’s memories…`} />
+      {/* Floating glass header: whose nest, albums, search, settings */}
+      <View pointerEvents="box-none" style={[s.topRow, s.topFloat, { top: insets.top + 6 }]}>
+        <Pressable accessibilityRole="button" accessibilityHint="Switch to another child's nest" onPress={switchNest} style={{ flexShrink: 1 }}>
+          <Glass interactive style={s.pill}>
+          <NestSymbol size={22} color={colors.ink} />
+          <Text style={s.pillText} numberOfLines={1}>{child.name}</Text>
+          <ChevronDown size={12} color={colors.ink} />
+          </Glass>
+        </Pressable>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Albums" onPress={() => router.push('/albums')}>
+            <Glass interactive style={s.pill}>
+              <Text style={s.pillText}>Albums</Text>
+            </Glass>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Search moments" onPress={() => router.push('/search')}>
+            <Glass interactive style={s.pill}>
+              <Text style={s.pillText}>Search</Text>
+            </Glass>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')}>
+            <Glass interactive style={s.gear}>
+              <GearIcon size={18} />
+            </Glass>
+          </Pressable>
+        </View>
+      </View>
     </View>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
   topRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, minHeight: 40, borderRadius: 20, backgroundColor: colors.paperWarm, flexShrink: 1 },
+  topFloat: { position: 'absolute', left: 14, right: 14 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, minHeight: 40, borderRadius: 20 },
   pillText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink },
-  gear: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
+  gear: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   hero: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginTop: 6 },
   bigNum: { fontFamily: fonts.display, color: colors.sage, letterSpacing: -2, paddingRight: 4, includeFontPadding: false },
   heroLabel: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.muted },
@@ -319,9 +325,6 @@ const useStyles = makeStyles((colors) => ({
   stat: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 38, borderRadius: 19 },
   statNum: { fontFamily: fonts.display, fontSize: 17, color: colors.ink },
   statLabel: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
-  askBar: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, minHeight: 50, paddingHorizontal: 18, borderRadius: 25, backgroundColor: colors.paper, borderWidth: 2, borderColor: colors.sageSoft },
-  askSpark: { fontFamily: fonts.display, fontSize: 18, color: colors.sage },
-  askText: { flex: 1, fontFamily: fonts.bodySemi, fontSize: 15, color: colors.muted },
   otd: { marginTop: 16, padding: 14, paddingBottom: 10, borderRadius: 22, backgroundColor: colors.sageSoft },
   otdTitle: { fontFamily: fonts.display, fontSize: 19, color: colors.ink, marginBottom: 4 },
   otdCard: { width: 128, padding: 7, paddingBottom: 10, borderRadius: 14, backgroundColor: colors.paper, gap: 3 },

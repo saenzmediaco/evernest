@@ -2,7 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BottomBar } from '../components/BottomBar';
+import { BottomBar, useBottomBarSpace } from '../components/BottomBar';
 import { GearIcon } from '../components/Icons';
 import { Body, ErrorText, Field, PrimaryButton, Title } from '../components/ui';
 import { useApp } from '../lib/AppContext';
@@ -33,6 +33,7 @@ export default function Family() {
   const s = useStyles();
   const { colors, toneFor } = useTheme();
   const insets = useSafeAreaInsets();
+  const barSpace = useBottomBarSpace();
   const { child, userId, myName, reloadChildren } = useApp();
   const editor = canEdit(child?.role);
   const owner = child?.role === 'owner';
@@ -133,7 +134,7 @@ export default function Family() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: 32, gap: 14 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: barSpace, gap: 14 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text style={s.small}>Sharing</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')} style={s.gear}>

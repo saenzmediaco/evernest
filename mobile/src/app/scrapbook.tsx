@@ -2,7 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BottomBar } from '../components/BottomBar';
+import { BottomBar, useBottomBarSpace } from '../components/BottomBar';
 import { MediaThumb } from '../components/MediaThumb';
 import { ErrorText } from '../components/ui';
 import { useApp } from '../lib/AppContext';
@@ -25,6 +25,7 @@ export default function Scrapbook() {
   const s = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const barSpace = useBottomBarSpace();
   const { child, userId } = useApp();
   const [items, setItems] = useState<Milestone[] | null>(null);
   const [error, setError] = useState('');
@@ -52,7 +53,7 @@ export default function Scrapbook() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.paperWarm }}>
-      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: 40 }}>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: barSpace }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={s.small}>Memories</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
