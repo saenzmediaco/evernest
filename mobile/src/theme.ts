@@ -1,30 +1,46 @@
+/** EverNest "Contact Sheet in color": bright cool paper, black ink, one bold color per kind of moment. */
 export const colors = {
-  cream: '#FBF7F1',
+  cream: '#F3F5FF',
   paper: '#FFFFFF',
-  paperWarm: '#F4ECDF',
-  ink: '#2B2622',
-  muted: '#6B625A',
-  tabIdle: '#7A7068',
-  sage: '#4A6B4F',
-  sageDark: '#33503A',
-  sageSoft: '#E8EFE5',
-  sageDisabled: '#A9B5A6',
-  line: '#DDD1C3',
-  lineSoft: '#EDE3D6',
-  dashed: '#C9B9A6',
-  clay: '#8A4B2E',
-  peach: '#F3D9C8',
-  danger: '#A23B2A',
+  paperWarm: '#E9EDFF',
+  ink: '#111111',
+  muted: '#575B6B',
+  tabIdle: '#575B6B',
+  sage: '#2F5BD3',
+  sageDark: '#1F43A8',
+  sageSoft: '#DCE5FA',
+  sageDisabled: '#A9B8E6',
+  line: '#D3D8EA',
+  lineSoft: '#E4E8F5',
+  dashed: '#C8432A',
+  clay: '#A8341F',
+  peach: '#FFE3DA',
+  coral: '#C8432A',
+  danger: '#B42318',
 };
 
-export const tones = ['#F3D9C8', '#DCE6D5', '#F1E3B8', '#D9E2EC', '#EBD5DE', '#E5DCCB'];
+/** One color per kind of moment: fill (with readable text on it), text-on-paper, and a soft tint. */
+export const categoryColors: Record<string, { fill: string; onFill: string; text: string; soft: string }> = {
+  Firsts: { fill: '#C8432A', onFill: '#FFFFFF', text: '#A8341F', soft: '#FFE3DA' },
+  Growth: { fill: '#2F5BD3', onFill: '#FFFFFF', text: '#2F5BD3', soft: '#DCE5FA' },
+  Feeding: { fill: '#F2B729', onFill: '#111111', text: '#7A5600', soft: '#FCEFC7' },
+  Health: { fill: '#0F7A6B', onFill: '#FFFFFF', text: '#0E6B5E', soft: '#D3F0EA' },
+  Other: { fill: '#7C4DCC', onFill: '#FFFFFF', text: '#7C4DCC', soft: '#EAE0F8' },
+};
+
+export function categoryColor(category: string) {
+  return categoryColors[category] ?? categoryColors.Other;
+}
+
+export const tones = ['#FFE3DA', '#DCE5FA', '#FCEFC7', '#D3F0EA', '#EAE0F8', '#FFC9D6'];
 
 export const fonts = {
-  display: 'Fraunces_600SemiBold',
-  body: 'NunitoSans_400Regular',
-  bodySemi: 'NunitoSans_600SemiBold',
-  bodyBold: 'NunitoSans_700Bold',
-  hand: 'Caveat_600SemiBold',
+  display: 'BricolageGrotesque_800ExtraBold',
+  heading: 'BricolageGrotesque_600SemiBold',
+  body: 'BricolageGrotesque_400Regular',
+  bodySemi: 'BricolageGrotesque_600SemiBold',
+  bodyBold: 'BricolageGrotesque_700Bold',
+  hand: 'BricolageGrotesque_600SemiBold',
 };
 
 export function toneFor(id: string): string {

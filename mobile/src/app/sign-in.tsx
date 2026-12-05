@@ -110,11 +110,11 @@ export default function SignIn() {
 
 const s = StyleSheet.create({
   wrap: { flexGrow: 1, paddingHorizontal: 24, alignItems: 'center', backgroundColor: colors.cream },
-  mark: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.peach, alignItems: 'center', justifyContent: 'center' },
-  markText: { fontFamily: fonts.display, fontSize: 28, color: colors.clay },
+  mark: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.sage, alignItems: 'center', justifyContent: 'center' },
+  markText: { fontFamily: fonts.display, fontSize: 32, color: '#fff' },
   brand: { fontFamily: fonts.display, fontSize: 34, color: colors.ink, marginTop: 12, marginBottom: 6 },
-  switcher: { flexDirection: 'row', alignSelf: 'stretch', backgroundColor: colors.lineSoft, borderRadius: 14, padding: 4, marginBottom: 18 },
-  switchItem: { flex: 1, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  switcher: { flexDirection: 'row', alignSelf: 'stretch', backgroundColor: colors.paperWarm, borderRadius: 24, padding: 4, marginBottom: 18 },
+  switchItem: { flex: 1, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   switchOn: { backgroundColor: '#fff' },
   switchText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.muted },
   link: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.sage },

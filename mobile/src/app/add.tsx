@@ -249,8 +249,8 @@ const s = StyleSheet.create({
   media: {
     marginTop: 16,
     height: 190,
-    borderRadius: 18,
-    borderWidth: 1.5,
+    borderRadius: 24,
+    borderWidth: 2,
     borderStyle: 'dashed',
     borderColor: colors.dashed,
     backgroundColor: '#fff',
@@ -261,10 +261,10 @@ const s = StyleSheet.create({
   },
   mediaLabel: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink },
   mediaSub: { fontFamily: fonts.body, fontSize: 12, color: colors.muted },
-  play: { width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(43,38,34,.55)', alignItems: 'center', justifyContent: 'center', paddingLeft: 3 },
+  play: { width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(17,17,17,.55)', alignItems: 'center', justifyContent: 'center', paddingLeft: 3 },
   changePill: { position: 'absolute', bottom: 10, right: 10, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: 'rgba(255,255,255,.92)' },
   changeText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.ink },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  choice: { flex: 1, minHeight: 48, borderRadius: 12, borderWidth: 1.5, borderColor: colors.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  choice: { flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: colors.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   choiceText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
 });

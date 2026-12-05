@@ -117,8 +117,8 @@ export default function Setup() {
 
 const s = StyleSheet.create({
   cancel: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.muted },
-  switcher: { flexDirection: 'row', backgroundColor: colors.lineSoft, borderRadius: 14, padding: 4 },
-  switchItem: { flex: 1, minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  switcher: { flexDirection: 'row', backgroundColor: colors.paperWarm, borderRadius: 24, padding: 4 },
+  switchItem: { flex: 1, minHeight: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   switchOn: { backgroundColor: '#fff' },
   switchText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.muted, textAlign: 'center' },
 });

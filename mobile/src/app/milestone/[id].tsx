@@ -9,7 +9,7 @@ import { ErrorText, SecondaryButton } from '../../components/ui';
 import { useApp } from '../../lib/AppContext';
 import { addNote, canEdit, deleteMilestone, deleteNote, getMilestone, listNotes, setHeart, type Milestone, type Note } from '../../lib/data';
 import { ageLabel, formatDate } from '../../lib/dates';
-import { colors, fonts, toneFor } from '../../theme';
+import { categoryColor, colors, fonts } from '../../theme';
 
 export default function MilestoneDetail() {
   const insets = useSafeAreaInsets();
@@ -124,7 +124,7 @@ export default function MilestoneDetail() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.cream }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
-        <View style={[s.hero, { backgroundColor: toneFor(m.id), height: 340 + insets.top }]}>
+        <View style={[s.hero, { backgroundColor: categoryColor(m.category).soft, height: 340 + insets.top }]}>
           {m.media_type === 'video' && m.media_url ? (
             <VideoBlock uri={m.media_url} />
           ) : m.media_type === 'photo' && m.media_url ? (
@@ -140,7 +140,7 @@ export default function MilestoneDetail() {
         </View>
 
         <View style={{ padding: 20, gap: 6 }}>
-          <Text style={s.kicker}>
+          <Text style={[s.kicker, { color: categoryColor(m.category).text }]}>
             {m.category}
             {child?.birthdate ? ` · ${ageLabel(child.birthdate, m.happened_on)} old` : ''}
           </Text>
@@ -191,7 +191,7 @@ export default function MilestoneDetail() {
               value={draft}
               onChangeText={setDraft}
               placeholder="Leave a note…"
-              placeholderTextColor="#9A8F85"
+              placeholderTextColor="#8A8FA3"
               multiline
               maxLength={1000}
               style={s.composeInput}
@@ -246,7 +246,7 @@ const s = StyleSheet.create({
   section: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 20 },
   heart: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: '#fff', marginTop: 8 },
   heartText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink },
-  note: { padding: 12, borderRadius: 14, backgroundColor: '#fff' },
+  note: { padding: 14, borderRadius: 20, backgroundColor: '#fff' },
   noteText: { fontFamily: fonts.body, fontSize: 14, color: colors.ink, lineHeight: 20 },
   compose: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 12 },
   composeInput: { flex: 1, minHeight: 44, maxHeight: 120, paddingHorizontal: 14, paddingTop: 11, paddingBottom: 11, borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff', fontFamily: fonts.body, fontSize: 15, color: colors.ink },

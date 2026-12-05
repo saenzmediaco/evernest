@@ -1,16 +1,16 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActionSheetIOS, ActivityIndicator, Alert, FlatList, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActionSheetIOS, ActivityIndicator, Alert, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar } from '../components/BottomBar';
-import { MediaThumb } from '../components/MediaThumb';
 import { ChevronDown, HeartIcon } from '../components/Icons';
-import { Chip, ErrorText, PrimaryButton } from '../components/ui';
+import { MediaThumb } from '../components/MediaThumb';
+import { ErrorText, PrimaryButton } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import { canEdit, CATEGORIES, listMilestones, type Milestone } from '../lib/data';
-import { ageLabel, formatDate, todayISO } from '../lib/dates';
+import { ageLabel, formatDate, monthsBetween, todayISO } from '../lib/dates';
 import { comingUp } from '../lib/suggestions';
-import { colors, fonts } from '../theme';
+import { categoryColor, colors, fonts } from '../theme';
 
 export default function Timeline() {
   const insets = useSafeAreaInsets();
@@ -38,14 +38,18 @@ export default function Timeline() {
     }, [load]),
   );
 
-  const visible = useMemo(() => (items ?? []).filter((m) => filter === 'All' || m.category === filter), [items, filter]);
+  const all = useMemo(() => items ?? [], [items]);
+  const visible = useMemo(() => all.filter((m) => filter === 'All' || m.category === filter), [all, filter]);
   const suggestions = useMemo(
-    () => (editor && child?.birthdate ? comingUp(child.birthdate, (items ?? []).map((m) => m.title)) : []),
-    [child, items, editor],
+    () => (editor && child?.birthdate ? comingUp(child.birthdate, all.map((m) => m.title)) : []),
+    [child, all, editor],
   );
+  const hearts = useMemo(() => all.reduce((n, m) => n + (m.heart_count ?? 0), 0), [all]);
 
   if (!child) return null;
   const birth = child.birthdate;
+  const months = birth ? monthsBetween(birth, todayISO()) : null;
+  const newest = all[0];
 
   function switchNest() {
     const others = nests.filter((n) => n.id !== child!.id);
@@ -66,86 +70,12 @@ export default function Timeline() {
     }
   }
 
-  const header = (
-    <View>
-      <View style={s.headRow}>
-        <View style={s.headLeft}>
-          <View style={s.avatar} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-            <Text style={s.avatarText}>{child.name.charAt(0).toUpperCase()}</Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityHint="Switch to another child's nest"
-            onPress={switchNest}
-            style={{ flexShrink: 1 }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Text style={s.small}>{nests.length > 1 ? 'EverNest · switch' : 'EverNest'}</Text>
-              <ChevronDown size={12} />
-            </View>
-            <Text accessibilityRole="header" style={s.h1} numberOfLines={2}>
-              {child.name}’s milestones
-            </Text>
-          </Pressable>
-        </View>
-        {birth ? (
-          <Text style={[s.small, { textAlign: 'right' }]}>
-            {ageLabel(birth, todayISO())} old{'\n'}born {formatDate(birth)}
-          </Text>
-        ) : null}
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filters}>
-        {['All', ...CATEGORIES].map((c) => (
-          <Chip key={c} label={c} selected={filter === c} onPress={() => setFilter(c)} />
-        ))}
-      </ScrollView>
-      <ErrorText>{error}</ErrorText>
-    </View>
-  );
-
-  const footer = suggestions.length ? (
-    <View style={{ marginTop: 12 }}>
-      <Text accessibilityRole="header" style={s.h2}>Coming up</Text>
-      <Text style={[s.small, { marginBottom: 12 }]}>Firsts many babies reach around this age. Tap one when it happens.</Text>
-      <View style={s.grid}>
-        {suggestions.map((u) => (
-          <Pressable
-            key={u.title}
-            accessibilityRole="button"
-            accessibilityLabel={`Log ${u.title}, ${u.hint}`}
-            onPress={() => router.push({ pathname: '/add', params: { title: u.title, category: u.category } })}
-            style={({ pressed }) => [s.suggest, pressed && { backgroundColor: colors.sageSoft }]}
-          >
-            <Text style={s.suggestTitle}>{u.title}</Text>
-            <Text style={s.small}>{u.hint}</Text>
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  ) : undefined;
-
-  const empty =
-    items === null ? (
-      error ? undefined : <ActivityIndicator color={colors.sage} style={{ marginTop: 40 }} />
-    ) : (
-      <View style={s.empty}>
-        <Text style={s.emptyTitle}>{filter === 'All' ? 'No milestones yet' : `Nothing in ${filter} yet`}</Text>
-        <Text style={[s.small, { textAlign: 'center', fontSize: 14 }]}>
-          {editor ? 'Tap the + button to add a photo or video and the story behind it.' : 'New milestones will show up here when they’re added.'}
-        </Text>
-        {filter === 'All' && editor && <PrimaryButton label="Add the first one" onPress={() => router.push('/add')} style={{ marginTop: 8, alignSelf: 'stretch' }} />}
-      </View>
-    );
+  const open = (m: Milestone) => router.push({ pathname: '/milestone/[id]', params: { id: m.id } });
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
-      <FlatList
-        data={visible}
-        keyExtractor={(m) => m.id}
-        contentContainerStyle={{ padding: 20, paddingTop: insets.top + 16, paddingBottom: 32, gap: 16 }}
-        ListHeaderComponent={header}
-        ListFooterComponent={footer}
-        ListEmptyComponent={empty}
+      <ScrollView
+        contentContainerStyle={{ padding: 18, paddingTop: insets.top + 12, paddingBottom: 24 }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -157,59 +87,201 @@ export default function Timeline() {
             }}
           />
         }
-        renderItem={({ item: m }) => (
+      >
+        {/* Top row: whose nest, and add a child */}
+        <View style={s.topRow}>
+          <Pressable accessibilityRole="button" accessibilityHint="Switch to another child's nest" onPress={switchNest} style={s.pill}>
+            <Text style={s.pillText} numberOfLines={1}>{child.name}</Text>
+            <ChevronDown size={12} color={colors.ink} />
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/setup')} style={[s.pill, { backgroundColor: colors.ink }]}>
+            <Text style={[s.pillText, { color: '#fff' }]}>+ Child</Text>
+          </Pressable>
+        </View>
+
+        {/* Big age */}
+        <View style={s.hero}>
+          {months !== null ? (
+            <>
+              <Text accessibilityLabel={`${months} months`} style={s.bigNum}>{String(months).padStart(2, '0')}</Text>
+              <View style={{ flex: 1, paddingBottom: 18 }}>
+                <Text style={s.heroLabel}>{months === 1 ? 'month' : 'months'}</Text>
+                <Text accessibilityRole="header" style={s.heroName} numberOfLines={2}>of {child.name}</Text>
+                {birth ? <Text style={s.small}>born {formatDate(birth)}</Text> : null}
+              </View>
+            </>
+          ) : (
+            <Text accessibilityRole="header" style={[s.heroName, { fontSize: 40, lineHeight: 44 }]}>{child.name}’s sheet</Text>
+          )}
+        </View>
+
+        <View style={s.stats}>
+          <View style={[s.stat, { backgroundColor: '#FCEFC7' }]}>
+            <Text style={s.statNum}>{all.length}</Text>
+            <Text style={s.statLabel}>{all.length === 1 ? 'moment' : 'moments'}</Text>
+          </View>
+          <View style={[s.stat, { backgroundColor: '#FFD9E6' }]}>
+            <HeartIcon size={16} filled />
+            <Text style={s.statNum}>{hearts}</Text>
+            <Text style={s.statLabel}>{hearts === 1 ? 'heart' : 'hearts'}</Text>
+          </View>
+        </View>
+
+        {/* Color strip + filters */}
+        <View style={s.strip} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          {CATEGORIES.map((c) => (
+            <View key={c} style={{ flex: 1, backgroundColor: categoryColor(c).fill }} />
+          ))}
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filters}>
+          {['All', ...CATEGORIES].map((c) => {
+            const on = filter === c;
+            const cc = c === 'All' ? { fill: colors.ink, onFill: '#fff', soft: '#fff' } : categoryColor(c);
+            return (
+              <Pressable
+                key={c}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                onPress={() => setFilter(c)}
+                style={[s.filter, { backgroundColor: on ? cc.fill : cc.soft, borderColor: on ? cc.fill : 'transparent' }]}
+              >
+                <Text style={[s.filterText, { color: on ? cc.onFill : colors.ink }]}>{c}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        <ErrorText>{error}</ErrorText>
+
+        {/* Grid */}
+        {items === null ? (
+          error ? null : <ActivityIndicator color={colors.sage} style={{ marginTop: 40 }} />
+        ) : visible.length === 0 ? (
+          <View style={s.empty}>
+            <Text style={s.emptyTitle}>{filter === 'All' ? 'No moments yet' : `Nothing in ${filter} yet`}</Text>
+            <Text style={[s.small, { textAlign: 'center', fontSize: 14 }]}>
+              {editor ? 'Tap the + button to add a photo or video and the story behind it.' : 'New moments will show up here when they’re added.'}
+            </Text>
+            {filter === 'All' && editor && <PrimaryButton label="Add the first one" onPress={() => router.push('/add')} style={{ marginTop: 8, alignSelf: 'stretch' }} />}
+          </View>
+        ) : (
+          <View style={s.grid}>
+            {visible.map((m, i) => {
+              const cc = categoryColor(m.category);
+              const big = i === 0;
+              return (
+                <Pressable
+                  key={m.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${m.title}, ${m.category}, ${formatDate(m.happened_on)}`}
+                  onPress={() => open(m)}
+                  style={({ pressed }) => [big ? s.tileBig : s.tile, { borderColor: cc.fill }, pressed && { opacity: 0.85 }]}
+                >
+                  <MediaThumb m={m} toneOverride={cc.soft} style={StyleSheet.absoluteFill} iconSize={big ? 34 : 22} />
+                  <View style={[s.tag, { backgroundColor: cc.fill }]}>
+                    <Text style={[s.tagText, { color: cc.onFill }]} numberOfLines={1}>
+                      {String(visible.length - i).padStart(2, '0')}{big ? ` · ${m.title}` : ''}
+                    </Text>
+                  </View>
+                  {m.audience === 'parents' && (
+                    <View style={s.lock}>
+                      <Text style={s.lockText}>Parents</Text>
+                    </View>
+                  )}
+                </Pressable>
+              );
+            })}
+            {editor && (
+              <Pressable accessibilityRole="button" accessibilityLabel="Add the next first" onPress={() => router.push('/add')} style={[s.tile, s.next]}>
+                <Text style={s.nextPlus}>+</Text>
+                <Text style={s.nextText}>next first?</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
+
+        {/* Newest moment, featured */}
+        {newest && filter === 'All' ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${m.title}, ${formatDate(m.happened_on)}`}
-            onPress={() => router.push({ pathname: '/milestone/[id]', params: { id: m.id } })}
-            style={({ pressed }) => [s.card, pressed && { opacity: 0.85 }]}
+            accessibilityLabel={`Newest: ${newest.title}`}
+            onPress={() => open(newest)}
+            style={[s.feature, { backgroundColor: categoryColor(newest.category).fill }]}
           >
-            <MediaThumb m={m} style={s.thumb} />
-            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-              <Text style={s.kicker}>
-                {m.category}
-                {birth ? ` · ${ageLabel(birth, m.happened_on)}` : ''}
+            <Text style={[s.featureKicker, { color: categoryColor(newest.category).onFill }]}>
+              NEWEST · {newest.category.toUpperCase()}
+              {birth ? ` · ${ageLabel(birth, newest.happened_on).toUpperCase()}` : ''}
+            </Text>
+            <Text style={[s.featureTitle, { color: categoryColor(newest.category).onFill }]}>{newest.title}</Text>
+            {newest.story ? (
+              <Text style={[s.featureStory, { color: categoryColor(newest.category).onFill }]} numberOfLines={3}>
+                {newest.story}
               </Text>
-              <Text style={s.cardTitle} numberOfLines={2}>{m.title}</Text>
-              {m.story ? <Text style={s.story} numberOfLines={2}>{m.story}</Text> : null}
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                <Text style={s.small}>{formatDate(m.happened_on)}</Text>
-                {m.heart_count ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-                    <HeartIcon size={12} filled={m.hearted_by_me} />
-                    <Text style={s.small}>{m.heart_count}</Text>
-                  </View>
-                ) : null}
-                {m.note_count ? <Text style={s.small}>· {m.note_count} {m.note_count === 1 ? 'note' : 'notes'}</Text> : null}
-                {m.audience === 'parents' ? <Text style={s.private}>Just parents</Text> : null}
-              </View>
-            </View>
+            ) : null}
           </Pressable>
-        )}
-      />
+        ) : null}
+
+        {suggestions.length ? (
+          <View style={{ marginTop: 22 }}>
+            <Text accessibilityRole="header" style={s.h2}>Coming up</Text>
+            <Text style={[s.small, { marginBottom: 10 }]}>Firsts many babies reach around this age. Tap one when it happens.</Text>
+            <View style={s.suggestWrap}>
+              {suggestions.map((u) => (
+                <Pressable
+                  key={u.title}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Log ${u.title}, ${u.hint}`}
+                  onPress={() => router.push({ pathname: '/add', params: { title: u.title, category: u.category } })}
+                  style={({ pressed }) => [s.suggest, { borderColor: categoryColor(u.category).fill }, pressed && { backgroundColor: categoryColor(u.category).soft }]}
+                >
+                  <Text style={s.suggestTitle}>{u.title}</Text>
+                  <Text style={s.small}>{u.hint}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ) : null}
+      </ScrollView>
       <BottomBar active="timeline" />
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  headLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 1 },
-  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.peach, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: fonts.display, fontSize: 20, color: colors.clay },
+  topRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, minHeight: 40, borderRadius: 20, backgroundColor: '#fff', flexShrink: 1 },
+  pillText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink },
+  hero: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginTop: 6 },
+  bigNum: { fontFamily: fonts.display, fontSize: 124, lineHeight: 132, color: colors.sage, letterSpacing: -6 },
+  heroLabel: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.muted },
+  heroName: { fontFamily: fonts.display, fontSize: 26, lineHeight: 30, color: colors.ink },
   small: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, lineHeight: 18 },
-  h1: { fontFamily: fonts.display, fontSize: 24, color: colors.ink, lineHeight: 28 },
-  h2: { fontFamily: fonts.display, fontSize: 19, color: colors.ink, marginBottom: 4 },
-  filters: { gap: 8, paddingVertical: 20 },
-  card: { flexDirection: 'row', gap: 14, padding: 12, borderRadius: 18, backgroundColor: '#fff', shadowColor: '#3C2814', shadowOpacity: 0.08, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
-  thumb: { width: 84, height: 84, borderRadius: 12 },
-  kicker: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.sage, textTransform: 'uppercase', letterSpacing: 0.5 },
-  cardTitle: { fontFamily: fonts.display, fontSize: 18, color: colors.ink },
-  story: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, lineHeight: 18 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  suggest: { width: '48%', flexGrow: 1, minHeight: 56, padding: 12, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.dashed },
-  suggestTitle: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink },
-  private: { fontFamily: fonts.bodyBold, fontSize: 11, color: colors.clay, backgroundColor: colors.peach, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, overflow: 'hidden' },
-  empty: { alignItems: 'center', padding: 24, gap: 8, borderRadius: 18, backgroundColor: '#fff' },
-  emptyTitle: { fontFamily: fonts.display, fontSize: 20, color: colors.ink },
+  stats: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  stat: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 38, borderRadius: 19 },
+  statNum: { fontFamily: fonts.display, fontSize: 17, color: colors.ink },
+  statLabel: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
+  strip: { flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', marginTop: 20 },
+  filters: { gap: 8, paddingVertical: 14 },
+  filter: { paddingHorizontal: 16, minHeight: 38, borderRadius: 19, borderWidth: 1.5, justifyContent: 'center' },
+  filterText: { fontFamily: fonts.bodyBold, fontSize: 14 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-start' },
+  tileBig: { width: '100%', aspectRatio: 1.45, borderRadius: 22, borderWidth: 4, overflow: 'hidden' },
+  tile: { width: '32.2%', aspectRatio: 1, borderRadius: 18, borderWidth: 4, overflow: 'hidden' },
+  tag: { position: 'absolute', left: 8, bottom: 8, maxWidth: '85%', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10 },
+  tagText: { fontFamily: fonts.display, fontSize: 13 },
+  lock: { position: 'absolute', top: 8, left: 8, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: 'rgba(17,17,17,.7)' },
+  lockText: { fontFamily: fonts.bodyBold, fontSize: 10, color: '#fff' },
+  next: { borderStyle: 'dashed', borderWidth: 2, borderColor: colors.coral, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+  nextPlus: { fontFamily: fonts.display, fontSize: 30, lineHeight: 32, color: colors.coral },
+  nextText: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.coral },
+  feature: { marginTop: 18, padding: 18, borderRadius: 20, gap: 6 },
+  featureKicker: { fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 1, opacity: 0.85 },
+  featureTitle: { fontFamily: fonts.display, fontSize: 26, lineHeight: 30 },
+  featureStory: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21 },
+  h2: { fontFamily: fonts.display, fontSize: 22, color: colors.ink, marginBottom: 2 },
+  suggestWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  suggest: { width: '48%', flexGrow: 1, minHeight: 56, padding: 12, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', backgroundColor: '#fff' },
+  suggestTitle: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink },
+  empty: { alignItems: 'center', padding: 24, gap: 8, borderRadius: 22, backgroundColor: '#fff' },
+  emptyTitle: { fontFamily: fonts.display, fontSize: 22, color: colors.ink },
 });
