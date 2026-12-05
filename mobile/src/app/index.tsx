@@ -127,7 +127,7 @@ export default function Timeline() {
               </Text>
               <View style={{ flex: 1, paddingBottom: 18 }}>
                 <Text style={s.heroLabel}>{months === 1 ? 'month' : 'months'}</Text>
-                <Text accessibilityRole="header" style={s.heroName} numberOfLines={2}>of {child.name}</Text>
+                <Text accessibilityRole="header" style={s.heroName} numberOfLines={2}>with {child.name}</Text>
                 {birth ? <Text style={s.small}>born {formatDate(birth)}</Text> : null}
               </View>
             </>
