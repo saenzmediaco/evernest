@@ -39,3 +39,10 @@ export function ageLabel(birth: string, at: string): string {
   const rest = months % 12;
   return rest ? `${years} years ${rest} mo` : `${years} years`;
 }
+
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** 'YYYY-MM' (or 'YYYY-MM-DD') to "October 2026". */
+export function monthName(ym: string): string {
+  return `${MONTH_NAMES[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
+}

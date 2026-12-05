@@ -12,6 +12,14 @@ It uses the same Supabase project as the EverNest website in this repository, so
 
 **Step 2 update (more photos per moment, people, places, albums, search):** in the Supabase SQL Editor, run [`supabase/002_photos_people_albums_search.sql`](supabase/002_photos_people_albums_search.sql) the same way. It only adds new things, and the app keeps working before you run it (the new parts just stay hidden).
 
+**Step 3 update (AI memory assistant and monthly recaps):**
+1. In the Supabase SQL Editor, run [`supabase/003_ai.sql`](supabase/003_ai.sql). It only adds new tables.
+2. In Supabase, open Edge Functions > Secrets and add `ANTHROPIC_API_KEY` with your key from console.anthropic.com. Never paste the key anywhere else. Optional: `AI_DAILY_LIMIT` (questions per person per day, default 100).
+3. Deploy the two functions from the `mobile` folder: `npx supabase login`, then `npx supabase link`, then `npx supabase functions deploy ask` and `npx supabase functions deploy recap`.
+4. Run `npm install` (adds expo-print and expo-sharing for PDF recaps), then restart Expo.
+
+The AI only reads memories the signed-in person is allowed to see, answers only from them, and links every answer back to the moments it used. Recaps use only moments visible to family. Photos are never sent to the AI and nothing is used for training.
+
 **Updating from version 1:** run [`supabase/schema.sql`](supabase/schema.sql) again in the Supabase SQL Editor (same as step 1.3 below). It only adds what's new.
 
 ---

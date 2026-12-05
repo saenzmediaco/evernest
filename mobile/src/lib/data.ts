@@ -551,3 +551,80 @@ export async function searchMemories(childId: string, f: SearchFilters, userId?:
   fail(error);
   return withMediaLinks(withCounts((data ?? []) as RawMilestone[], userId));
 }
+
+export async function getMilestonesByIds(ids: string[], userId?: string): Promise<Milestone[]> {
+  if (!ids.length) return [];
+  const { data, error } = await supabase.from('milestones').select(MILESTONE_SELECT).in('id', ids);
+  fail(error);
+  const rows = await withMediaLinks(withCounts((data ?? []) as RawMilestone[], userId));
+  const order = new Map(ids.map((id, i) => [id, i]));
+  return rows.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+}
+
+// ---------- AI (runs in Supabase Edge Functions; the AI key never sits in the app) ----------
+
+/** Calls one of EverNest's server functions and turns its error replies into plain messages. */
+async function callFunction<T>(name: string, body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke(name, { body });
+  if (error) {
+    const ctx = (error as { context?: Response }).context;
+    let message = '';
+    try {
+      message = ctx ? ((await ctx.json()) as { error?: string }).error ?? '' : '';
+    } catch {
+      // Not JSON: fall through to the general message.
+    }
+    if (!message && /not found|404/i.test(error.message)) message = 'The AI assistant isn’t installed on the server yet.';
+    throw new Error(message || 'Couldn’t reach the assistant. Check your connection and try again.');
+  }
+  return data as T;
+}
+
+export type AskTurn = { role: 'user' | 'assistant'; content: string };
+export type AskAnswer = { answer: string; moment_ids: string[]; found: boolean };
+
+export async function askMemories(childId: string, question: string, history: AskTurn[], today: string): Promise<AskAnswer> {
+  return callFunction<AskAnswer>('ask', { childId, question, history, today });
+}
+
+// ---------- Monthly recaps ----------
+
+export type Recap = {
+  id: string;
+  child_id: string;
+  month: string; // 'YYYY-MM-01'
+  title: string;
+  story: string;
+  highlights: { moment_id: string; text: string }[];
+  moment_ids: string[];
+  shared_with_family: boolean;
+  updated_at: string;
+};
+
+export async function listRecaps(childId: string): Promise<Recap[]> {
+  const { data, error } = await supabase.from('monthly_recaps').select('*').eq('child_id', childId).order('month', { ascending: false });
+  fail(error);
+  return (data ?? []) as Recap[];
+}
+
+export async function getRecap(childId: string, month: string): Promise<Recap | null> {
+  const { data, error } = await supabase.from('monthly_recaps').select('*').eq('child_id', childId).eq('month', `${month}-01`).maybeSingle();
+  fail(error);
+  return (data as Recap) ?? null;
+}
+
+/** Writes (or rewrites) the recap for 'YYYY-MM' with AI, saved as the month's recap. */
+export async function makeRecap(childId: string, month: string): Promise<Recap> {
+  const res = await callFunction<{ recap: Recap }>('recap', { childId, month });
+  return res.recap;
+}
+
+export async function saveRecap(id: string, changes: Partial<Pick<Recap, 'title' | 'story' | 'shared_with_family'>>): Promise<void> {
+  const { error } = await supabase.from('monthly_recaps').update(changes).eq('id', id);
+  fail(error);
+}
+
+export async function deleteRecap(id: string): Promise<void> {
+  const { error } = await supabase.from('monthly_recaps').delete().eq('id', id);
+  fail(error);
+}

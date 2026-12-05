@@ -42,7 +42,8 @@
         {
           "backgroundColor": "#FFFCF8"
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "scheme": "evernest"
   }

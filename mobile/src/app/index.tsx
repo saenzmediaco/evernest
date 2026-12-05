@@ -135,6 +135,11 @@ export default function Timeline() {
           </View>
         </View>
 
+        <Pressable accessibilityRole="button" accessibilityLabel={`Ask about ${child.name}'s memories`} onPress={() => router.push('/ask')} style={s.askBar}>
+          <Text style={s.askSpark}>✦</Text>
+          <Text style={s.askText} numberOfLines={1}>Ask about {child.name}’s memories…</Text>
+        </Pressable>
+
         {/* Color strip + filters */}
         <View style={s.strip} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
           {CATEGORIES.map((c) => (
@@ -268,6 +273,9 @@ const s = StyleSheet.create({
   stat: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 38, borderRadius: 19 },
   statNum: { fontFamily: fonts.display, fontSize: 17, color: colors.ink },
   statLabel: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
+  askBar: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, minHeight: 50, paddingHorizontal: 18, borderRadius: 25, backgroundColor: '#fff', borderWidth: 2, borderColor: colors.sageSoft },
+  askSpark: { fontFamily: fonts.display, fontSize: 18, color: colors.sage },
+  askText: { flex: 1, fontFamily: fonts.bodySemi, fontSize: 15, color: colors.muted },
   strip: { flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', marginTop: 20 },
   filters: { gap: 8, paddingVertical: 14 },
   filter: { paddingHorizontal: 16, minHeight: 38, borderRadius: 19, borderWidth: 1.5, justifyContent: 'center' },

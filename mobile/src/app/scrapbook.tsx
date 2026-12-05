@@ -50,7 +50,12 @@ export default function Scrapbook() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.paperWarm }}>
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: 40 }}>
-        <Text style={s.small}>Scrapbook</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={s.small}>Scrapbook</Text>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/recaps')} style={s.recapPill}>
+            <Text style={s.recapText}>Monthly recaps</Text>
+          </Pressable>
+        </View>
         <ErrorText>{error}</ErrorText>
         {items === null && !error ? <ActivityIndicator color={colors.sage} style={{ marginTop: 40 }} /> : null}
         {items?.length === 0 ? (
@@ -90,6 +95,8 @@ export default function Scrapbook() {
 }
 
 const s = StyleSheet.create({
+  recapPill: { minHeight: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: colors.sage, justifyContent: 'center' },
+  recapText: { fontFamily: fonts.bodyBold, fontSize: 14, color: '#fff' },
   small: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
   h1: { fontFamily: fonts.display, fontSize: 26, color: colors.ink, lineHeight: 32 },
   hand: { fontFamily: fonts.hand, fontSize: 20, color: colors.sage, marginBottom: 18 },
