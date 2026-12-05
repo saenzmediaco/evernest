@@ -51,7 +51,7 @@ export default function Scrapbook() {
     <View style={{ flex: 1, backgroundColor: colors.paperWarm }}>
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: 40 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={s.small}>Scrapbook</Text>
+          <Text style={s.small}>Memories</Text>
           <Pressable accessibilityRole="button" onPress={() => router.push('/recaps')} style={s.recapPill}>
             <Text style={s.recapText}>Monthly recaps</Text>
           </Pressable>
@@ -60,7 +60,7 @@ export default function Scrapbook() {
         {items === null && !error ? <ActivityIndicator color={colors.sage} style={{ marginTop: 40 }} /> : null}
         {items?.length === 0 ? (
           <View style={{ marginTop: 12, gap: 8 }}>
-            <Text accessibilityRole="header" style={s.h1}>{child.name}’s scrapbook</Text>
+            <Text accessibilityRole="header" style={s.h1}>{child.name}’s memories</Text>
             <Text style={s.hand}>The first page is waiting for its first memory.</Text>
           </View>
         ) : null}

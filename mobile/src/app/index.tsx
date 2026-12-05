@@ -9,6 +9,7 @@ import { ErrorText, PrimaryButton } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import { canEdit, CATEGORIES, listMilestones, type Milestone } from '../lib/data';
 import { ageLabel, formatDate, monthsBetween, todayISO } from '../lib/dates';
+import { onThisDay } from '../lib/onthisday';
 import { comingUp } from '../lib/suggestions';
 import { categoryColor, colors, fonts } from '../theme';
 
@@ -47,6 +48,7 @@ export default function Timeline() {
     () => (editor && child?.birthdate ? comingUp(child.birthdate, all.map((m) => m.title)) : []),
     [child, all, editor],
   );
+  const flashbacks = useMemo(() => onThisDay(all, todayISO()), [all]);
   const hearts = useMemo(() => all.reduce((n, m) => n + (m.heart_count ?? 0), 0), [all]);
 
   if (!child) return null;
@@ -119,7 +121,7 @@ export default function Timeline() {
               </View>
             </>
           ) : (
-            <Text accessibilityRole="header" style={[s.heroName, { fontSize: 40, lineHeight: 44 }]}>{child.name}’s sheet</Text>
+            <Text accessibilityRole="header" style={[s.heroName, { fontSize: 40, lineHeight: 44 }]}>{child.name}’s moments</Text>
           )}
         </View>
 
@@ -139,6 +141,30 @@ export default function Timeline() {
           <Text style={s.askSpark}>✦</Text>
           <Text style={s.askText} numberOfLines={1}>Ask about {child.name}’s memories…</Text>
         </Pressable>
+
+        {flashbacks.length ? (
+          <View style={s.otd}>
+            <Text accessibilityRole="header" style={s.otdTitle}>On this day</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 6, paddingHorizontal: 2 }}>
+              {flashbacks.map((f, i) => {
+                const cc = categoryColor(f.m.category);
+                return (
+                  <Pressable
+                    key={f.m.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${f.label}: ${f.m.title}`}
+                    onPress={() => open(f.m)}
+                    style={({ pressed }) => [s.otdCard, { transform: [{ rotate: TILTS[(i + 1) % TILTS.length] }] }, pressed && { opacity: 0.85 }]}
+                  >
+                    <MediaThumb m={f.m} toneOverride={cc.soft} style={s.otdPhoto} iconSize={24} />
+                    <Text style={s.otdLabel} numberOfLines={1}>{f.label}</Text>
+                    <Text style={s.otdMoment} numberOfLines={2}>{f.m.title}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        ) : null}
 
         {/* Color strip + filters */}
         <View style={s.strip} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
@@ -276,6 +302,12 @@ const s = StyleSheet.create({
   askBar: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, minHeight: 50, paddingHorizontal: 18, borderRadius: 25, backgroundColor: '#fff', borderWidth: 2, borderColor: colors.sageSoft },
   askSpark: { fontFamily: fonts.display, fontSize: 18, color: colors.sage },
   askText: { flex: 1, fontFamily: fonts.bodySemi, fontSize: 15, color: colors.muted },
+  otd: { marginTop: 16, padding: 14, paddingBottom: 10, borderRadius: 22, backgroundColor: colors.sageSoft },
+  otdTitle: { fontFamily: fonts.display, fontSize: 19, color: colors.ink, marginBottom: 4 },
+  otdCard: { width: 128, padding: 7, paddingBottom: 10, borderRadius: 14, backgroundColor: '#fff', gap: 3 },
+  otdPhoto: { width: '100%', aspectRatio: 1, borderRadius: 10 },
+  otdLabel: { fontFamily: fonts.bodyBold, fontSize: 11, color: colors.sageDark, marginTop: 4 },
+  otdMoment: { fontFamily: fonts.heading, fontSize: 14, lineHeight: 17, color: colors.ink },
   strip: { flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', marginTop: 20 },
   filters: { gap: 8, paddingVertical: 14 },
   filter: { paddingHorizontal: 16, minHeight: 38, borderRadius: 19, borderWidth: 1.5, justifyContent: 'center' },

@@ -8,8 +8,8 @@ import { colors, fonts } from '../theme';
 type Tab = 'timeline' | 'scrapbook' | 'family';
 
 const TABS: { key: Tab; label: string; href: Href }[] = [
-  { key: 'timeline', label: 'Sheet', href: '/' },
-  { key: 'scrapbook', label: 'Book', href: '/scrapbook' },
+  { key: 'timeline', label: 'Home', href: '/' },
+  { key: 'scrapbook', label: 'Memories', href: '/scrapbook' },
   { key: 'family', label: 'Family', href: '/family' },
 ];
 
