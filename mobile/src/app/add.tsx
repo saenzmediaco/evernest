@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { VoiceRecorder } from '../components/Voice';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CameraIcon, PlayIcon } from '../components/Icons';
@@ -12,6 +13,8 @@ import {
   addPerson,
   CATEGORIES,
   createMilestone,
+  type LocalVoice,
+  type VoiceChange,
   draftStory,
   type Audience,
   type ExtraMedia,
@@ -61,6 +64,8 @@ export default function AddMilestone() {
   const [audience, setAudience] = useState<Audience>('family');
   const [media, setMedia] = useState<(LocalMedia & { duration?: number | null }) | null>(null);
   const [removeExisting, setRemoveExisting] = useState(false);
+  const [voice, setVoice] = useState<LocalVoice | null>(null);
+  const [removeVoice, setRemoveVoice] = useState(false);
   const [place, setPlace] = useState('');
   const [extras, setExtras] = useState<LocalMedia[]>([]);
   const [savedExtras, setSavedExtras] = useState<ExtraMedia[]>([]);
@@ -248,7 +253,10 @@ export default function AddMilestone() {
     const input = { title: title.trim(), category, happenedOn: date, story: story.trim(), audience, place: place.trim() };
     try {
       setProgress(media ? `Uploading your ${media.type}…` : 'Saving…');
-      const saved = existing ? await updateMilestone(existing, input, media, removeExisting) : await createMilestone(child.id, input, media);
+      const voiceChange: VoiceChange = voice ? { kind: 'new', voice } : removeVoice ? { kind: 'remove' } : { kind: 'keep' };
+      const saved = existing
+        ? await updateMilestone(existing, input, media, removeExisting, voiceChange)
+        : await createMilestone(child.id, input, media, voice);
       if (stepTwoReady) {
         try {
           for (const id of dropExtras) {
@@ -342,6 +350,16 @@ export default function AddMilestone() {
             </Pressable>
           </ScrollView>
         )}
+
+        <View style={{ marginTop: 12 }}>
+          <VoiceRecorder
+            value={voice}
+            onChange={setVoice}
+            existingUrl={removeVoice ? null : existing?.voice_url}
+            existingSeconds={existing?.voice_seconds}
+            onRemoveExisting={() => setRemoveVoice(true)}
+          />
+        </View>
 
         <Label style={{ marginTop: 20, marginBottom: 8 }}>What happened?</Label>
         <View style={s.wrap}>

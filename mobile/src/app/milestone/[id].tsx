@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
+import { VoicePlayer } from '../../components/Voice';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -168,7 +169,7 @@ export default function MilestoneDetail() {
 
   function confirmDelete() {
     if (!m) return;
-    Alert.alert('Delete this milestone?', 'The photo or video and the story will be removed for good.', [
+    Alert.alert('Delete this milestone?', 'The photo or video, voice note and story will be removed for good.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -285,6 +286,12 @@ export default function MilestoneDetail() {
               {m.place ? `at ${m.place}` : ''}
             </Text>
           )}
+
+          {m.voice_url ? (
+            <View style={{ marginTop: 14 }}>
+              <VoicePlayer url={m.voice_url} seconds={m.voice_seconds} />
+            </View>
+          ) : null}
 
           <Text style={s.section}>The story</Text>
           <Text style={s.story}>{m.story || 'No story yet. Tap Edit to add one.'}</Text>

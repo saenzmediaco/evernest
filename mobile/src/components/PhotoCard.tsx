@@ -51,9 +51,18 @@ export function PhotoCard({
         <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.58)']} locations={[0, 0.4, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
       )}
       {kicker ? <Text style={[s.kicker, light && { color: '#EE6A3C' }]}>{kicker}</Text> : null}
-      {badge ? (
-        <View style={s.badge}>
-          <Text style={s.badgeText}>{badge}</Text>
+      {badge || m.voice_path ? (
+        <View style={s.badges}>
+          {m.voice_path ? (
+            <View style={s.badge} accessibilityLabel="Has a voice note">
+              <Text style={s.badgeText}>🎙</Text>
+            </View>
+          ) : null}
+          {badge ? (
+            <View style={s.badge}>
+              <Text style={s.badgeText}>{badge}</Text>
+            </View>
+          ) : null}
         </View>
       ) : null}
       <View style={s.caption}>
@@ -73,7 +82,8 @@ export function PhotoCard({
 const useStyles = makeStyles(() => ({
   card: { borderRadius: 22, overflow: 'hidden', backgroundColor: '#1D1D1B' },
   kicker: { position: 'absolute', top: 12, left: 14, ...fonts.bodyBold, fontSize: 11, letterSpacing: 0.4, color: '#FFFFFF' },
-  badge: { position: 'absolute', top: 10, right: 10, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.45)' },
+  badges: { position: 'absolute', top: 10, right: 10, flexDirection: 'row', gap: 5 },
+  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.45)' },
   badgeText: { ...fonts.bodyBold, fontSize: 10, color: '#FFFFFF' },
   caption: { position: 'absolute', left: 12, right: 12, bottom: 11, gap: 4, alignItems: 'flex-start' },
   pill: { paddingHorizontal: 7, paddingVertical: 2.5, borderRadius: 99, maxWidth: '100%' },

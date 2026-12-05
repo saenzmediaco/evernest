@@ -49,7 +49,17 @@ export type Milestone = {
   note_count?: number;
   /** Short-lived private link to the photo or video, filled in after loading. */
   media_url?: string | null;
+  /** Voice note (step 6 database update); empty before it is run. */
+  voice_path?: string | null;
+  voice_seconds?: number | null;
+  voice_url?: string | null;
 };
+
+/** A voice note recorded on the phone, not uploaded yet. */
+export type LocalVoice = { uri: string; seconds: number };
+
+/** What to do with a moment's voice note when saving: keep it, replace it, or remove it. */
+export type VoiceChange = { kind: 'keep' } | { kind: 'new'; voice: LocalVoice } | { kind: 'remove' };
 
 /** A photo or video picked on the phone, not uploaded yet. */
 export type LocalMedia = {
@@ -215,12 +225,16 @@ function withCounts(rows: RawMilestone[], userId: string | undefined): Milestone
 const MILESTONE_SELECT = '*, milestone_hearts(user_id), milestone_notes(id)';
 
 async function withMediaLinks(rows: Milestone[]): Promise<Milestone[]> {
-  const paths = rows.map((r) => r.media_path).filter((p): p is string => !!p);
+  const paths = rows.flatMap((r) => [r.media_path, r.voice_path]).filter((p): p is string => !!p);
   if (paths.length === 0) return rows;
   const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(paths, LINK_SECONDS);
   fail(error);
   const byPath = new Map((data ?? []).map((d) => [d.path, d.signedUrl]));
-  return rows.map((r) => ({ ...r, media_url: r.media_path ? byPath.get(r.media_path) ?? null : null }));
+  return rows.map((r) => ({
+    ...r,
+    media_url: r.media_path ? byPath.get(r.media_path) ?? null : null,
+    voice_url: r.voice_path ? byPath.get(r.voice_path) ?? null : null,
+  }));
 }
 
 export async function listMilestones(childId: string, userId?: string): Promise<Milestone[]> {
@@ -311,7 +325,21 @@ async function uploadMedia(childId: string, media: LocalMedia): Promise<string> 
   return path;
 }
 
-async function removeMedia(path: string | null): Promise<void> {
+async function uploadVoice(childId: string, voice: LocalVoice): Promise<string> {
+  const path = `${childId}/${randomName()}.m4a`;
+  const body = await (await fetch(voice.uri)).arrayBuffer();
+  const { error } = await supabase.storage.from(BUCKET).upload(path, body, { contentType: 'audio/mp4', upsert: false });
+  if (error) throw new Error(error.message);
+  return path;
+}
+
+function voiceMissing(message: string) {
+  return /voice_(path|seconds)/.test(message);
+}
+
+const VOICE_SETUP = 'Voice notes need one more database step: run supabase/006_voice.sql in Supabase (SQL Editor > New query > Run).';
+
+async function removeMedia(path: string | null | undefined): Promise<void> {
   if (!path) return;
   // A leftover file is harmless, so a failure here is not shown to the user.
   await supabase.storage.from(BUCKET).remove([path]);
@@ -326,8 +354,20 @@ export type MilestoneInput = {
   place: string;
 };
 
-export async function createMilestone(childId: string, input: MilestoneInput, media: LocalMedia | null): Promise<Milestone> {
+export async function createMilestone(
+  childId: string,
+  input: MilestoneInput,
+  media: LocalMedia | null,
+  voice: LocalVoice | null = null,
+): Promise<Milestone> {
   const mediaPath = media ? await uploadMedia(childId, media) : null;
+  let voicePath: string | null = null;
+  try {
+    voicePath = voice ? await uploadVoice(childId, voice) : null;
+  } catch (e) {
+    await removeMedia(mediaPath);
+    throw e;
+  }
   const { data, error } = await supabase
     .from('milestones')
     .insert({
@@ -341,12 +381,15 @@ export async function createMilestone(childId: string, input: MilestoneInput, me
       ...(input.place ? { place: input.place } : {}),
       media_path: mediaPath,
       media_type: media?.type ?? null,
+      // Only sent when used, so saving still works before the step 6 database update.
+      ...(voicePath ? { voice_path: voicePath, voice_seconds: Math.round(voice!.seconds) } : {}),
     })
     .select('*')
     .single();
   if (error) {
     await removeMedia(mediaPath);
-    throw new Error(error.message);
+    await removeMedia(voicePath);
+    throw new Error(voiceMissing(error.message) ? VOICE_SETUP : error.message);
   }
   return data as Milestone;
 }
@@ -360,7 +403,17 @@ export async function updateMilestone(
   input: MilestoneInput,
   media: LocalMedia | null,
   removeExisting: boolean,
+  voiceChange: VoiceChange = { kind: 'keep' },
 ): Promise<Milestone> {
+  let voicePath = existing.voice_path ?? null;
+  let voiceSeconds = existing.voice_seconds ?? null;
+  if (voiceChange.kind === 'new') {
+    voicePath = await uploadVoice(existing.child_id, voiceChange.voice);
+    voiceSeconds = Math.round(voiceChange.voice.seconds);
+  } else if (voiceChange.kind === 'remove') {
+    voicePath = null;
+    voiceSeconds = null;
+  }
   let mediaPath = existing.media_path;
   let mediaType = existing.media_type;
   if (media) {
@@ -381,15 +434,18 @@ export async function updateMilestone(
       ...(input.place || existing.place ? { place: input.place } : {}),
       media_path: mediaPath,
       media_type: mediaType,
+      ...(voiceChange.kind !== 'keep' ? { voice_path: voicePath, voice_seconds: voiceSeconds } : {}),
     })
     .eq('id', existing.id)
     .select('*')
     .single();
   if (error) {
     if (media) await removeMedia(mediaPath);
-    throw new Error(error.message);
+    if (voiceChange.kind === 'new') await removeMedia(voicePath);
+    throw new Error(voiceMissing(error.message) ? VOICE_SETUP : error.message);
   }
   if (mediaPath !== existing.media_path) await removeMedia(existing.media_path);
+  if (voicePath !== (existing.voice_path ?? null)) await removeMedia(existing.voice_path);
   return data as Milestone;
 }
 
@@ -398,6 +454,7 @@ export async function deleteMilestone(m: Milestone): Promise<void> {
   const { error } = await supabase.from('milestones').delete().eq('id', m.id);
   fail(error);
   await removeMedia(m.media_path);
+  await removeMedia(m.voice_path);
   for (const x of extras) await removeMedia(x.media_path);
 }
 

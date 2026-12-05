@@ -111,6 +111,12 @@
             }
           ]
         }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "EverNest uses the microphone so you can record voice notes for your moments."
+        }
       ]
     ],
     "scheme": "evernest"

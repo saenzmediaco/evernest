@@ -110,3 +110,7 @@ Four widgets live in `src/widgets/EverNestWidgets.tsx` (built with `expo-widgets
 - They need a real build (`eas build --profile preview` or TestFlight). The widget extension and its App Group (`group.com.saenzmedia.evernest`) are added automatically; EAS sets up the Apple side the first time you build with your Apple Developer account.
 - Widget layouts run in Apple's widget extension: inside a `'widget'` function only use `@expo/ui/swift-ui` views and props, nothing defined elsewhere in the file.
 - To add one: touch and hold the iPhone home screen, tap **Edit → Add Widget**, and search for EverNest.
+
+### Voice notes
+
+Each moment can have a voice note (recorded in the app with `expo-audio`, saved as `.m4a` in the private `media` bucket). Run `supabase/006_voice.sql` once in Supabase (SQL Editor > New query > Run) to add the `voice_path` and `voice_seconds` columns and let family members who can see a moment play its voice note. Until then, saving without a voice note works as before.
