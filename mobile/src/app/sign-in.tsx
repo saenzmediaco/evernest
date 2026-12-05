@@ -5,6 +5,7 @@ import { Body, ErrorText, Field, PrimaryButton } from '../components/ui';
 import { supabase } from '../lib/supabase';
 import { fonts } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
+import { Logo } from '../components/Logo';
 
 type Mode = 'signIn' | 'signUp';
 
@@ -61,10 +62,7 @@ export default function SignIn() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[s.wrap, { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24 }]}
       >
-        <View style={s.mark} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Text style={s.markText}>E</Text>
-        </View>
-        <Text accessibilityRole="header" style={s.brand}>EverNest</Text>
+        <Logo layout="stacked" size={76} color={colors.sage} style={{ marginBottom: 18 }} />
         <Body muted style={{ textAlign: 'center', marginBottom: 12 }}>
           Every first, in one place. Photos, videos and the story behind them.
         </Body>
@@ -113,9 +111,6 @@ export default function SignIn() {
 
 const useStyles = makeStyles((colors) => ({
   wrap: { flexGrow: 1, paddingHorizontal: 24, alignItems: 'center', backgroundColor: colors.cream },
-  mark: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.sage, alignItems: 'center', justifyContent: 'center' },
-  markText: { fontFamily: fonts.display, fontSize: 32, color: colors.onSage },
-  brand: { fontFamily: fonts.display, fontSize: 34, color: colors.ink, marginTop: 12, marginBottom: 6 },
   switcher: { flexDirection: 'row', alignSelf: 'stretch', backgroundColor: colors.paperWarm, borderRadius: 24, padding: 4, marginBottom: 18 },
   switchItem: { flex: 1, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   switchOn: { backgroundColor: colors.paper },

@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, useColorScheme } from 'react-native';
-import { CATEGORY_COLORS, schemeById, TONES, VIVID_CATEGORY_COLORS, VIVID_TONES, type CategoryColor, type Mode, type Palette, type Scheme } from '../themes';
+import { categoryColorsFor, schemeById, tonesFor, type CategoryColor, type Mode, type Palette, type Scheme } from '../themes';
 
 /** Light, dark, or follow the phone. Saved on this phone only. */
 export type Appearance = 'system' | 'light' | 'dark';
@@ -45,9 +45,8 @@ export function ThemeProvider({ schemeId, children }: { schemeId: string | null 
   const value = useMemo<Theme>(() => {
     const mode: Mode = appearance === 'system' ? (system === 'dark' ? 'dark' : 'light') : appearance;
     const scheme = schemeById(schemeId);
-    const vivid = scheme.categories === 'vivid';
-    const cats = (vivid ? VIVID_CATEGORY_COLORS : CATEGORY_COLORS)[mode];
-    const tones = (vivid ? VIVID_TONES : TONES)[mode];
+    const cats = categoryColorsFor(scheme, mode);
+    const tones = tonesFor(scheme, mode);
     return {
       colors: scheme[mode],
       mode,

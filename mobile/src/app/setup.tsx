@@ -8,6 +8,7 @@ import { createChild, joinWithCode, setMyName } from '../lib/data';
 import { todayISO } from '../lib/dates';
 import { fonts } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
+import { NestSymbol } from '../components/Logo';
 
 type Mode = 'start' | 'join';
 
@@ -58,6 +59,7 @@ export default function Setup() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ flexGrow: 1, padding: 24, paddingTop: firstTime ? insets.top + 40 : 24, paddingBottom: insets.bottom + 24, gap: 16 }}
       >
+        {firstTime && <NestSymbol size={56} color={colors.sage} />}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Title style={{ flex: 1 }}>{firstTime ? 'Welcome to EverNest' : 'Add a nest'}</Title>
           {!firstTime && (

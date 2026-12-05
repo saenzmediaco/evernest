@@ -1,3 +1,18 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* EverNest brand colors (see /branding/README.md) */
+:root {
+  --evernest-ivory: #F5F1E9;
+  --evernest-sage: #899486;
+  --evernest-forest: #39473D;
+  --evernest-taupe: #B7A997;
+  --evernest-charcoal: #343632;
+  --evernest-white: #FFFFFF;
+}
+
+body {
+  background: var(--evernest-ivory);
+  color: var(--evernest-charcoal);
+}

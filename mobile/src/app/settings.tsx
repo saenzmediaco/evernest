@@ -9,7 +9,8 @@ import { canEdit, setChildTheme, setMyName, updateChild } from '../lib/data';
 import { todayISO } from '../lib/dates';
 import { makeStyles, useTheme, type Appearance } from '../lib/ThemeContext';
 import { fonts } from '../theme';
-import { CATEGORY_COLORS, SCHEMES, VIVID_CATEGORY_COLORS } from '../themes';
+import { categoryColorsFor, SCHEMES } from '../themes';
+import { Logo } from '../components/Logo';
 
 /** Settings: this child's colors and details, this phone's light or dark, and your account. */
 export default function Settings() {
@@ -64,6 +65,8 @@ export default function Settings() {
               ])
             }
           />
+
+          <Logo color={colors.muted} size={30} style={{ alignSelf: 'center', marginTop: 18, opacity: 0.8 }} />
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
@@ -102,7 +105,7 @@ function Colors() {
         {SCHEMES.map((sc) => {
           const on = sc.id === scheme.id;
           const p = sc[mode];
-          const cats = (sc.categories === 'vivid' ? VIVID_CATEGORY_COLORS : CATEGORY_COLORS)[mode];
+          const cats = categoryColorsFor(sc, mode);
           return (
             <Pressable
               key={sc.id}

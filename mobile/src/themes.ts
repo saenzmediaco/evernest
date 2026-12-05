@@ -27,15 +27,34 @@ export type Palette = {
 
 export type CategoryColor = { fill: string; onFill: string; text: string; soft: string };
 
-export type SchemeId = 'morning' | 'apricot' | 'lavender' | 'sky' | 'sunshine' | 'blossom';
+export type SchemeId = 'evernest' | 'morning' | 'apricot' | 'lavender' | 'sky' | 'sunshine' | 'blossom';
 export type Mode = 'light' | 'dark';
 
-export type Scheme = { id: SchemeId; name: string; blurb: string; categories?: 'soft' | 'vivid'; light: Palette; dark: Palette };
+export type Scheme = { id: SchemeId; name: string; blurb: string; categories?: 'soft' | 'vivid' | 'natural'; light: Palette; dark: Palette };
 
 const INK = '#3B3530';
 const INK2 = '#2E2A33';
 
 export const SCHEMES: Scheme[] = [
+  {
+    // The EverNest brand colors: warm ivory, forest, sage and taupe. The default for every nest.
+    id: 'evernest',
+    name: 'EverNest',
+    blurb: 'Ivory, forest and sage',
+    categories: 'natural',
+    light: {
+      cream: '#F5F1E9', paper: '#FFFFFF', paperWarm: '#ECE6DA', ink: '#343632', muted: '#62655E', tabIdle: '#62655E',
+      sage: '#39473D', sageDark: '#2B362E', sageSoft: '#DDE2D9', sageDisabled: '#A9B1A6', onSage: '#F5F1E9',
+      line: '#E3DDD1', lineSoft: '#ECE6DA', dashed: '#899486', clay: '#B7A997', peach: '#EFE3D6',
+      coral: '#899486', onCoral: '#1F2620', letter: '#FBF7EE', danger: '#A63A2B',
+    },
+    dark: {
+      cream: '#1E221F', paper: '#272C28', paperWarm: '#303631', ink: '#F5F1E9', muted: '#B5B8AE', tabIdle: '#B5B8AE',
+      sage: '#C9D2C3', sageDark: '#E1E7DC', sageSoft: '#34403A', sageDisabled: '#4C574F', onSage: '#1E2620',
+      line: '#3A403B', lineSoft: '#303631', dashed: '#899486', clay: '#B7A997', peach: '#3E352C',
+      coral: '#899486', onCoral: '#141814', letter: '#2C2A24', danger: '#F08A7A',
+    },
+  },
   {
     id: 'morning',
     name: 'Morning light',
@@ -146,7 +165,7 @@ export const SCHEMES: Scheme[] = [
   },
 ];
 
-export const DEFAULT_SCHEME: SchemeId = 'morning';
+export const DEFAULT_SCHEME: SchemeId = 'evernest';
 
 /** Kinds of moment, the same in every scheme. Dark mode keeps the fills and darkens the tints. */
 export const CATEGORY_COLORS: Record<Mode, Record<string, CategoryColor>> = {
@@ -193,6 +212,39 @@ export const TONES: Record<Mode, string[]> = {
   light: ['#FBEBC0', '#DCE8DE', '#FBE2D7', '#E1EAF3', '#EDE6F5', '#FFF3D6'],
   dark: ['#3D3420', '#2C3A2F', '#43312A', '#2B3541', '#373045', '#3A3424'],
 };
+
+/** Calm, natural kind-of-moment colors for the EverNest brand scheme. Same hues as the other sets. */
+export const NATURAL_CATEGORY_COLORS: Record<Mode, Record<string, CategoryColor>> = {
+  light: {
+    Firsts: { fill: '#E3C98F', onFill: '#343632', text: '#7A5F22', soft: '#F3EAD6' },
+    Growth: { fill: '#AEB8A9', onFill: '#343632', text: '#4C5B4A', soft: '#E2E7DE' },
+    Feeding: { fill: '#D9B9A3', onFill: '#343632', text: '#8A5A3E', soft: '#F1E4DA' },
+    Health: { fill: '#AFBFC6', onFill: '#343632', text: '#44606C', soft: '#E1E8EA' },
+    Other: { fill: '#C4B5BD', onFill: '#343632', text: '#6E5764', soft: '#ECE4E8' },
+  },
+  dark: {
+    Firsts: { fill: '#E3C98F', onFill: '#343632', text: '#E3C98F', soft: '#3A342A' },
+    Growth: { fill: '#AEB8A9', onFill: '#343632', text: '#BFC9BA', soft: '#2E362F' },
+    Feeding: { fill: '#D9B9A3', onFill: '#343632', text: '#DDBFAB', soft: '#3A2F29' },
+    Health: { fill: '#AFBFC6', onFill: '#343632', text: '#B9C9D0', soft: '#2A3337' },
+    Other: { fill: '#C4B5BD', onFill: '#343632', text: '#CEC0C8', soft: '#352E33' },
+  },
+};
+
+export const NATURAL_TONES: Record<Mode, string[]> = {
+  light: ['#F3EAD6', '#E2E7DE', '#F1E4DA', '#E1E8EA', '#ECE4E8', '#EFE9DF'],
+  dark: ['#3A342A', '#2E362F', '#3A2F29', '#2A3337', '#352E33', '#33302A'],
+};
+
+export function categoryColorsFor(scheme: Scheme, mode: Mode): Record<string, CategoryColor> {
+  if (scheme.categories === 'natural') return NATURAL_CATEGORY_COLORS[mode];
+  return (scheme.categories === 'vivid' ? VIVID_CATEGORY_COLORS : CATEGORY_COLORS)[mode];
+}
+
+export function tonesFor(scheme: Scheme, mode: Mode): string[] {
+  if (scheme.categories === 'natural') return NATURAL_TONES[mode];
+  return (scheme.categories === 'vivid' ? VIVID_TONES : TONES)[mode];
+}
 
 export function schemeById(id: string | null | undefined): Scheme {
   return SCHEMES.find((s) => s.id === id) ?? SCHEMES[0];
