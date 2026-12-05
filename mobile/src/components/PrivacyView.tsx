@@ -1,14 +1,21 @@
-import { router } from 'expo-router';
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BackIcon } from '../components/Icons';
-import { Body, Title } from '../components/ui';
+import { BackIcon } from './Icons';
+import { Body, Title } from './ui';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { PRIVACY_SECTIONS, PRIVACY_UPDATED, SUPPORT_EMAIL } from '../lib/privacy';
 import { fonts } from '../theme';
 
-/** The privacy policy, readable inside the app (works signed in or out). */
-export default function Privacy() {
+/** The privacy policy as a full-screen sheet over whatever screen opened it (signed in or out). */
+export function PrivacySheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  return (
+    <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
+      <PrivacyView onClose={onClose} />
+    </Modal>
+  );
+}
+
+function PrivacyView({ onClose }: { onClose: () => void }) {
   const s = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -16,7 +23,7 @@ export default function Privacy() {
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32, gap: 14 }}>
         <View style={s.top}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={s.back}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={s.back}>
             <BackIcon />
           </Pressable>
           <Title>Privacy</Title>

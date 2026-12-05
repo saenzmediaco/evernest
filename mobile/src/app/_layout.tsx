@@ -136,7 +136,6 @@ function Routes({ fontsLoaded }: { fontsLoaded: boolean }) {
         <Stack.Screen name="setup" options={{ presentation: child ? 'modal' : undefined }} />
         <Stack.Screen name="reset-password" />
       </Stack.Protected>
-      <Stack.Screen name="privacy" />
     </Stack>
   );
 }

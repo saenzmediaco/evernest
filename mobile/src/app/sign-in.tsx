@@ -7,7 +7,7 @@ import { fonts } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { Logo } from '../components/Logo';
 import { resetRedirectUrl } from '../lib/authLinks';
-import { router } from 'expo-router';
+import { PrivacySheet } from '../components/PrivacyView';
 
 type Mode = 'signIn' | 'signUp';
 
@@ -21,6 +21,7 @@ export default function SignIn() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [showPrivacy, setShowPrivacy] = useState(false);
 
   const valid = /\S+@\S+\.\S+/.test(email.trim()) && password.length >= 8;
 
@@ -106,9 +107,10 @@ export default function SignIn() {
             </Pressable>
           )}
         </View>
-        <Pressable accessibilityRole="link" onPress={() => router.push('/privacy')} style={{ alignSelf: 'center', padding: 12, marginTop: 'auto' }}>
+        <Pressable accessibilityRole="link" onPress={() => setShowPrivacy(true)} style={{ alignSelf: 'center', padding: 12, marginTop: 'auto' }}>
           <Text style={[s.link, { color: colors.muted }]}>Privacy policy</Text>
         </Pressable>
+        <PrivacySheet visible={showPrivacy} onClose={() => setShowPrivacy(false)} />
       </ScrollView>
     </KeyboardAvoidingView>
   );

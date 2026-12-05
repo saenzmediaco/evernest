@@ -11,6 +11,7 @@ import { makeStyles, useTheme, type Appearance } from '../lib/ThemeContext';
 import { fonts } from '../theme';
 import { categoryColorsFor, SCHEMES } from '../themes';
 import { Logo } from '../components/Logo';
+import { PrivacySheet } from '../components/PrivacyView';
 
 /** Settings: this child's colors and details, this phone's light or dark, and your account. */
 export default function Settings() {
@@ -18,11 +19,13 @@ export default function Settings() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { child, userId, session, myName, setMyNameLocal, signOut } = useApp();
+  const [showPrivacy, setShowPrivacy] = useState(false);
   if (!child) return null;
   const editor = canEdit(child.role);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
+      <PrivacySheet visible={showPrivacy} onClose={() => setShowPrivacy(false)} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32, gap: 14 }}>
           <View style={s.top}>
@@ -68,7 +71,7 @@ export default function Settings() {
 
           <DeleteAccount onDeleted={signOut} />
 
-          <Pressable accessibilityRole="link" onPress={() => router.push('/privacy')} style={{ alignSelf: 'center', padding: 8 }}>
+          <Pressable accessibilityRole="link" onPress={() => setShowPrivacy(true)} style={{ alignSelf: 'center', padding: 8 }}>
             <Text style={s.footLink}>Privacy policy</Text>
           </Pressable>
 
