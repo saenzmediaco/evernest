@@ -13,7 +13,7 @@ An egg settled into a nest bowl. A thin gap follows the curve of the nest, so th
 
 ### Geometry
 
-Both shapes live in a 100 × 100 box (source: `source/generate.py`, `source/geometry.json`). The nest spans 17 to 83 across; the egg sits above it with a gap of about 4.5 units.
+Both shapes live in a 100 × 100 box (source: `source/generate.py`, `source/geometry.json`). The nest, wide and shallow, spans 8 to 92 across; the egg sits above it with a gap of about 4.5 units.
 
 ### Do
 
