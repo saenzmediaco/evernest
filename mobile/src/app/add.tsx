@@ -131,6 +131,8 @@ export default function AddMilestone() {
       .finally(() => setLoadingExisting(false));
   }, [editingId]);
 
+  const hasExistingMedia = !!existing?.media_path && !removeExisting;
+
   function applyAsset(result: ImagePicker.ImagePickerResult) {
     if (result.canceled || !result.assets?.length) return;
     const a = result.assets[0];
@@ -139,13 +141,19 @@ export default function AddMilestone() {
       return;
     }
     setError('');
-    setMedia({
+    const picked = {
       uri: a.uri,
-      type: a.type === 'video' || a.type === 'pairedVideo' ? 'video' : 'photo',
+      type: (a.type === 'video' || a.type === 'pairedVideo' ? 'video' : 'photo') as LocalMedia['type'],
       mimeType: a.mimeType,
       fileName: a.fileName,
       duration: a.duration,
-    });
+    };
+    // The first photo is the cover; later ones are added after it.
+    if ((media || hasExistingMedia) && stepTwoReady) {
+      setExtras((list) => [...list, picked]);
+      return;
+    }
+    setMedia(picked);
     setRemoveExisting(false);
   }
 
@@ -162,25 +170,17 @@ export default function AddMilestone() {
     applyAsset(await ImagePicker.launchImageLibraryAsync(PICKER_OPTIONS));
   }
 
-  const hasExistingMedia = !!existing?.media_path && !removeExisting;
-
   function chooseMedia() {
-    const buttons: Parameters<typeof Alert.alert>[2] = [
+    Alert.alert('Add photos or videos', undefined, [
       { text: 'Take a photo or video', onPress: fromCamera },
-      { text: 'Choose from my phone', onPress: fromLibrary },
-    ];
-    if (media || hasExistingMedia) {
-      buttons.push({
-        text: 'Remove',
-        style: 'destructive',
-        onPress: () => {
-          setMedia(null);
-          if (existing?.media_path) setRemoveExisting(true);
-        },
-      });
-    }
-    buttons.push({ text: 'Cancel', style: 'cancel' });
-    Alert.alert('Add a photo or video', undefined, buttons);
+      { text: 'Choose from my phone', onPress: stepTwoReady ? addMorePhotos : fromLibrary },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  }
+
+  function removeCover() {
+    setMedia(null);
+    if (existing?.media_path) setRemoveExisting(true);
   }
 
   async function addMorePhotos() {
@@ -308,34 +308,26 @@ export default function AddMilestone() {
           </Pressable>
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={hasAny ? 'Change or remove the photo or video' : 'Add a photo or video'}
-          onPress={chooseMedia}
-          disabled={busy}
-          style={[s.media, hasAny && { borderStyle: 'solid', borderColor: colors.sage, backgroundColor: toneFor(existing?.id ?? 'new') }]}
-        >
-          {previewUri ? (
-            <Image source={{ uri: previewUri }} style={StyleSheet.absoluteFill} contentFit="cover" />
-          ) : showsVideo ? (
-            <View style={s.play}>
-              <PlayIcon size={26} />
-            </View>
-          ) : (
-            <>
-              <CameraIcon />
-              <Text style={s.mediaLabel}>Add a photo or video</Text>
-              <Text style={s.mediaSub}>From your phone or take one now</Text>
-            </>
-          )}
-          {hasAny && (
+        {/* Chosen photos and videos: the first is the cover */}
+        {hasAny ? (
+          <View style={[s.media, { backgroundColor: toneFor(existing?.id ?? 'new') }]}>
+            {previewUri ? (
+              <Image source={{ uri: previewUri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+            ) : showsVideo ? (
+              <View style={s.play}>
+                <PlayIcon size={26} />
+              </View>
+            ) : null}
             <View style={s.changePill}>
-              <Text style={s.changeText}>{showsVideo ? `Video${media?.duration ? ` · ${Math.round(media.duration / 1000)}s` : ''} · Change` : 'Change'}</Text>
+              <Text style={s.changeText}>{showsVideo ? `Cover video${media?.duration ? ` · ${Math.round(media.duration / 1000)}s` : ''}` : 'Cover photo'}</Text>
             </View>
-          )}
-        </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Remove the cover photo or video" onPress={removeCover} disabled={busy} hitSlop={8} style={s.coverX}>
+              <Text style={s.thumbXText}>×</Text>
+            </Pressable>
+          </View>
+        ) : null}
 
-        {stepTwoReady && (
+        {stepTwoReady && (savedExtras.some((x) => !dropExtras.includes(x.id)) || extras.length > 0) ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.extras}>
             {savedExtras
               .filter((x) => !dropExtras.includes(x.id))
@@ -345,11 +337,25 @@ export default function AddMilestone() {
             {extras.map((x, i) => (
               <Thumb key={x.uri + i} uri={x.type === 'photo' ? x.uri : null} video={x.type === 'video'} onRemove={() => setExtras((l) => l.filter((_, j) => j !== i))} disabled={busy} />
             ))}
-            <Pressable accessibilityRole="button" accessibilityLabel="Add more photos or videos" onPress={addMorePhotos} disabled={busy} style={s.addMore}>
-              <Text style={s.addMoreText}>+ More photos</Text>
-            </Pressable>
           </ScrollView>
-        )}
+        ) : null}
+
+        {/* One button for photos and videos, matching the voice note button */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={hasAny ? 'Add more photos or videos' : 'Add photos or videos'}
+          onPress={chooseMedia}
+          disabled={busy}
+          style={({ pressed }) => [s.addRow, { marginTop: hasAny ? 12 : 16 }, pressed && { opacity: 0.8 }]}
+        >
+          <View style={s.addCircle}>
+            <CameraIcon size={22} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={s.addTitle}>{hasAny ? 'Add more photos or videos' : 'Add photos or videos'}</Text>
+            <Text style={s.addHint}>Take one now or choose from your phone</Text>
+          </View>
+        </Pressable>
 
         <View style={{ marginTop: 12 }}>
           <VoiceRecorder
@@ -516,8 +522,11 @@ const useStyles = makeStyles((colors) => ({
   thumb: { width: 72, height: 72, borderRadius: 18, overflow: 'hidden', backgroundColor: colors.sageSoft, alignItems: 'center', justifyContent: 'center' },
   thumbX: { position: 'absolute', top: 4, right: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(59,53,48,.7)', alignItems: 'center', justifyContent: 'center' },
   thumbXText: { color: '#fff', fontSize: 16, lineHeight: 18, ...fonts.bodyBold },
-  addMore: { height: 72, paddingHorizontal: 16, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.sage, alignItems: 'center', justifyContent: 'center' },
-  addMoreText: { ...fonts.bodyBold, fontSize: 14, color: colors.sage },
+  addRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line },
+  addCircle: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.peach, alignItems: 'center', justifyContent: 'center' },
+  addTitle: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },
+  addHint: { ...fonts.body, fontSize: 12.5, color: colors.muted, marginTop: 1 },
+  coverX: { position: 'absolute', top: 10, right: 10, width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(59,53,48,.7)', alignItems: 'center', justifyContent: 'center' },
   personInput: { flex: 1, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, ...fonts.body, fontSize: 15, color: colors.ink },
   personAdd: { minHeight: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: colors.sage, alignItems: 'center', justifyContent: 'center' },
   personAddText: { ...fonts.bodyBold, fontSize: 15, color: colors.onSage },
@@ -529,16 +538,12 @@ const useStyles = makeStyles((colors) => ({
     marginTop: 16,
     height: 190,
     borderRadius: 24,
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    borderColor: colors.dashed,
     backgroundColor: colors.paper,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     overflow: 'hidden',
   },
-  mediaLabel: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },
   mediaSub: { ...fonts.body, fontSize: 12, color: colors.muted },
   play: { width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(59,53,48,.55)', alignItems: 'center', justifyContent: 'center', paddingLeft: 3 },
   changePill: { position: 'absolute', bottom: 10, right: 10, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: 'rgba(255,255,255,.92)' },
