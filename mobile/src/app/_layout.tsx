@@ -1,6 +1,5 @@
-import { Caveat_600SemiBold } from '@expo-google-fonts/caveat';
-import { Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
-import { NunitoSans_400Regular, NunitoSans_600SemiBold, NunitoSans_700Bold } from '@expo-google-fonts/nunito-sans';
+import { Fredoka_500Medium, Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka';
+import { Quicksand_500Medium, Quicksand_600SemiBold, Quicksand_700Bold } from '@expo-google-fonts/quicksand';
 import { useFonts } from 'expo-font';
 import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -15,7 +14,14 @@ import { colors, fonts } from '../theme';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
-  const [loaded, fontError] = useFonts({ Caveat_600SemiBold, Fraunces_600SemiBold, NunitoSans_400Regular, NunitoSans_600SemiBold, NunitoSans_700Bold });
+  const [loaded, fontError] = useFonts({
+    Fredoka_500Medium,
+    Fredoka_600SemiBold,
+    Fredoka_700Bold,
+    Quicksand_500Medium,
+    Quicksand_600SemiBold,
+    Quicksand_700Bold,
+  });
   // If the fonts can't load, carry on with the phone's own fonts rather than a blank screen.
   const fontsLoaded = loaded || !!fontError;
   return (
@@ -65,6 +71,14 @@ function Routes({ fontsLoaded }: { fontsLoaded: boolean }) {
         <Stack.Screen name="family" options={{ animation: 'none' }} />
         <Stack.Screen name="add" options={{ presentation: 'modal' }} />
         <Stack.Screen name="milestone/[id]" />
+        <Stack.Screen name="search" />
+        <Stack.Screen name="ask" />
+        <Stack.Screen name="recaps" />
+        <Stack.Screen name="recap/[month]" />
+        <Stack.Screen name="letters" />
+        <Stack.Screen name="letter/[id]" />
+        <Stack.Screen name="albums" />
+        <Stack.Screen name="album/[id]" />
       </Stack.Protected>
       {/* Start a nest or join one with a code: the first screen with no nest yet, and reachable later from Family. */}
       <Stack.Protected guard={signedIn}>

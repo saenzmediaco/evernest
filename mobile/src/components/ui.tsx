@@ -76,9 +76,9 @@ export function Chip({ label, selected, onPress }: { label: string; selected: bo
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[s.chip, selected ? { backgroundColor: colors.sage, borderColor: colors.sage } : null]}
+      style={[s.chip, selected ? { backgroundColor: colors.ink, borderColor: colors.ink } : null]}
     >
-      <Text style={[s.chipText, selected ? { color: '#fff' } : null]}>{label}</Text>
+      <Text style={[s.chipText, selected ? { color: colors.cream } : null]}>{label}</Text>
     </Pressable>
   );
 }
@@ -89,7 +89,7 @@ export function Field({ label, multiline, style, ...rest }: TextInputProps & { l
       <Label>{label}</Label>
       <TextInput
         accessibilityLabel={label}
-        placeholderTextColor="#9A8F85"
+        placeholderTextColor="#8A8FA3"
         multiline={multiline}
         style={[s.input, multiline && s.inputMulti, style]}
         {...rest}
@@ -99,7 +99,7 @@ export function Field({ label, multiline, style, ...rest }: TextInputProps & { l
 }
 
 /** A date row: opens the phone's own date picker. Value is 'YYYY-MM-DD'. */
-export function DateField({ label, value, onChange, maximumDate }: { label: string; value: string; onChange: (v: string) => void; maximumDate?: Date }) {
+export function DateField({ label, value, onChange, maximumDate, minimumDate }: { label: string; value: string; onChange: (v: string) => void; maximumDate?: Date; minimumDate?: Date }) {
   const [open, setOpen] = useState(false);
   return (
     <View style={{ gap: 6 }}>
@@ -111,6 +111,7 @@ export function DateField({ label, value, onChange, maximumDate }: { label: stri
             mode="date"
             display="compact"
             maximumDate={maximumDate}
+            minimumDate={minimumDate}
             accentColor={colors.sage}
             onValueChange={(_e, d) => onChange(toISODate(d))}
           />
@@ -125,6 +126,7 @@ export function DateField({ label, value, onChange, maximumDate }: { label: stri
               value={fromISODate(value)}
               mode="date"
               maximumDate={maximumDate}
+              minimumDate={minimumDate}
               onValueChange={(_e, d) => {
                 setOpen(false);
                 onChange(toISODate(d));
@@ -152,16 +154,16 @@ export function Centered({ children }: { children: ReactNode }) {
 }
 
 const s = StyleSheet.create({
-  title: { fontFamily: fonts.display, fontSize: 26, color: colors.ink, lineHeight: 32 },
+  title: { fontFamily: fonts.display, fontSize: 30, color: colors.ink, lineHeight: 32, letterSpacing: -0.8 },
   label: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.muted },
   body: { fontFamily: fonts.body, fontSize: 15, color: colors.ink, lineHeight: 21 },
-  primary: { height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
+  primary: { height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   primaryText: { fontFamily: fonts.bodyBold, fontSize: 16, color: '#fff' },
-  secondary: { height: 48, borderRadius: 24, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
+  secondary: { height: 50, borderRadius: 25, borderWidth: 2, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   secondaryText: { fontFamily: fonts.bodyBold, fontSize: 15 },
-  chip: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff', justifyContent: 'center' },
-  chipText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
-  input: { minHeight: 46, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff', fontFamily: fonts.body, fontSize: 15, color: colors.ink },
+  chip: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1.5, borderColor: colors.ink, backgroundColor: 'transparent', justifyContent: 'center' },
+  chipText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink },
+  input: { minHeight: 48, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1.5, borderColor: colors.line, backgroundColor: '#fff', fontFamily: fonts.body, fontSize: 15, color: colors.ink },
   inputMulti: { minHeight: 110, paddingTop: 12, paddingBottom: 12, textAlignVertical: 'top', lineHeight: 21 },
   error: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.danger, lineHeight: 20 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12, backgroundColor: colors.cream },

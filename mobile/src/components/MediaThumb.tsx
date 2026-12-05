@@ -5,8 +5,18 @@ import { fonts, toneFor } from '../theme';
 import { PhotoIcon, PlayIcon } from './Icons';
 
 /** Square-ish preview of a milestone's photo, or a soft tile for videos and text-only entries. */
-export function MediaThumb({ m, style, iconSize = 30 }: { m: Milestone; style?: StyleProp<ViewStyle>; iconSize?: number }) {
-  const tone = toneFor(m.id);
+export function MediaThumb({
+  m,
+  style,
+  iconSize = 30,
+  toneOverride,
+}: {
+  m: Milestone;
+  style?: StyleProp<ViewStyle>;
+  iconSize?: number;
+  toneOverride?: string;
+}) {
+  const tone = toneOverride ?? toneFor(m.id);
   const isPhoto = m.media_type === 'photo' && !!m.media_url;
   return (
     <View style={[s.box, { backgroundColor: tone }, style]}>
@@ -36,8 +46,8 @@ export function MediaThumb({ m, style, iconSize = 30 }: { m: Milestone; style?: 
 
 const s = StyleSheet.create({
   box: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  play: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(43,38,34,.55)', alignItems: 'center', justifyContent: 'center', paddingLeft: 3 },
-  badge: { position: 'absolute', bottom: 6, left: 6, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: 'rgba(43,38,34,.75)' },
+  play: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(59,53,48,.55)', alignItems: 'center', justifyContent: 'center', paddingLeft: 3 },
+  badge: { position: 'absolute', top: 6, right: 6, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: 'rgba(59,53,48,.75)' },
   badgeText: { color: '#fff', fontFamily: fonts.bodyBold, fontSize: 11 },
 });
 

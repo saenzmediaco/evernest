@@ -50,12 +50,22 @@ export default function Scrapbook() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.paperWarm }}>
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: 40 }}>
-        <Text style={s.small}>Scrapbook</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={s.small}>Memories</Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/letters')} style={[s.recapPill, { backgroundColor: colors.paperWarm }]}>
+              <Text style={[s.recapText, { color: colors.ink }]}>💌 Letters</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/recaps')} style={s.recapPill}>
+              <Text style={s.recapText}>Monthly recaps</Text>
+            </Pressable>
+          </View>
+        </View>
         <ErrorText>{error}</ErrorText>
         {items === null && !error ? <ActivityIndicator color={colors.sage} style={{ marginTop: 40 }} /> : null}
         {items?.length === 0 ? (
           <View style={{ marginTop: 12, gap: 8 }}>
-            <Text accessibilityRole="header" style={s.h1}>{child.name}’s scrapbook</Text>
+            <Text accessibilityRole="header" style={s.h1}>{child.name}’s memories</Text>
             <Text style={s.hand}>The first page is waiting for its first memory.</Text>
           </View>
         ) : null}
@@ -90,16 +100,19 @@ export default function Scrapbook() {
 }
 
 const s = StyleSheet.create({
+  recapPill: { minHeight: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: colors.sage, justifyContent: 'center' },
+  recapText: { fontFamily: fonts.bodyBold, fontSize: 14, color: '#fff' },
   small: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
   h1: { fontFamily: fonts.display, fontSize: 26, color: colors.ink, lineHeight: 32 },
-  hand: { fontFamily: fonts.hand, fontSize: 23, color: colors.clay, marginBottom: 18 },
+  hand: { fontFamily: fonts.hand, fontSize: 20, color: colors.sage, marginBottom: 18 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 26 },
   polaroid: {
     width: '47%',
     padding: 8,
     paddingBottom: 10,
-    backgroundColor: '#FFFDF9',
-    shadowColor: '#3C2814',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    shadowColor: '#3B3530',
     shadowOpacity: 0.14,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
@@ -112,7 +125,8 @@ const s = StyleSheet.create({
     marginLeft: -26,
     width: 52,
     height: 18,
-    backgroundColor: 'rgba(232,168,138,.55)',
+    borderRadius: 6,
+    backgroundColor: 'rgba(243,210,122,.75)',
     transform: [{ rotate: '-4deg' }],
     zIndex: 2,
   },

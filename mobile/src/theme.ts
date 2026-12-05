@@ -1,30 +1,46 @@
+/** EverNest "Morning light, playful": warm white, sage and honey, Fredoka headings, Quicksand text. */
 export const colors = {
-  cream: '#FBF7F1',
+  cream: '#FFFCF8',
   paper: '#FFFFFF',
-  paperWarm: '#F4ECDF',
-  ink: '#2B2622',
-  muted: '#6B625A',
-  tabIdle: '#7A7068',
-  sage: '#4A6B4F',
-  sageDark: '#33503A',
-  sageSoft: '#E8EFE5',
-  sageDisabled: '#A9B5A6',
-  line: '#DDD1C3',
-  lineSoft: '#EDE3D6',
-  dashed: '#C9B9A6',
-  clay: '#8A4B2E',
-  peach: '#F3D9C8',
-  danger: '#A23B2A',
+  paperWarm: '#F5EFE9',
+  ink: '#3B3530',
+  muted: '#756B63',
+  tabIdle: '#756B63',
+  sage: '#5F8268',
+  sageDark: '#4C6B54',
+  sageSoft: '#DCE8DE',
+  sageDisabled: '#B5C8BA',
+  line: '#E6DED6',
+  lineSoft: '#F5EFE9',
+  dashed: '#5F8268',
+  clay: '#E5BE5C',
+  peach: '#FBE2D7',
+  coral: '#F3D27A',
+  danger: '#B42318',
 };
 
-export const tones = ['#F3D9C8', '#DCE6D5', '#F1E3B8', '#D9E2EC', '#EBD5DE', '#E5DCCB'];
+/** One soft color per kind of moment: fill (with readable text on it), text-on-paper, and a soft tint. */
+export const categoryColors: Record<string, { fill: string; onFill: string; text: string; soft: string }> = {
+  Firsts: { fill: '#F3D27A', onFill: '#3B3530', text: '#8A6410', soft: '#FBEBC0' },
+  Growth: { fill: '#A9C3AE', onFill: '#3B3530', text: '#4C7055', soft: '#DCE8DE' },
+  Feeding: { fill: '#F2BFA8', onFill: '#3B3530', text: '#A2553A', soft: '#FBE2D7' },
+  Health: { fill: '#B9CCE0', onFill: '#3B3530', text: '#3F6688', soft: '#E1EAF3' },
+  Other: { fill: '#D3C4E3', onFill: '#3B3530', text: '#6D5596', soft: '#EDE6F5' },
+};
+
+export function categoryColor(category: string) {
+  return categoryColors[category] ?? categoryColors.Other;
+}
+
+export const tones = ['#FBEBC0', '#DCE8DE', '#FBE2D7', '#E1EAF3', '#EDE6F5', '#FFF3D6'];
 
 export const fonts = {
-  display: 'Fraunces_600SemiBold',
-  body: 'NunitoSans_400Regular',
-  bodySemi: 'NunitoSans_600SemiBold',
-  bodyBold: 'NunitoSans_700Bold',
-  hand: 'Caveat_600SemiBold',
+  display: 'Fredoka_700Bold',
+  heading: 'Fredoka_600SemiBold',
+  body: 'Quicksand_500Medium',
+  bodySemi: 'Quicksand_600SemiBold',
+  bodyBold: 'Quicksand_700Bold',
+  hand: 'Fredoka_500Medium',
 };
 
 export function toneFor(id: string): string {
