@@ -52,9 +52,14 @@ export default function Scrapbook() {
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: 40 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={s.small}>Memories</Text>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/recaps')} style={s.recapPill}>
-            <Text style={s.recapText}>Monthly recaps</Text>
-          </Pressable>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/letters')} style={[s.recapPill, { backgroundColor: colors.paperWarm }]}>
+              <Text style={[s.recapText, { color: colors.ink }]}>💌 Letters</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/recaps')} style={s.recapPill}>
+              <Text style={s.recapText}>Monthly recaps</Text>
+            </Pressable>
+          </View>
         </View>
         <ErrorText>{error}</ErrorText>
         {items === null && !error ? <ActivityIndicator color={colors.sage} style={{ marginTop: 40 }} /> : null}

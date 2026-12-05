@@ -12,10 +12,14 @@ import {
   addPerson,
   CATEGORIES,
   createMilestone,
+  draftStory,
   type Audience,
   type ExtraMedia,
   getMilestone,
   listExtraMedia,
+  listMembers,
+  listViewers,
+  type Member,
   listPeople,
   type LocalMedia,
   type Milestone,
@@ -23,7 +27,9 @@ import {
   type Person,
   removeExtraMedia,
   setPeopleInMoment,
+  setViewers,
   updateMilestone,
+  viewersReady,
 } from '../lib/data';
 import { todayISO } from '../lib/dates';
 import { categoryForTitle, PRESETS } from '../lib/suggestions';
@@ -60,6 +66,11 @@ export default function AddMilestone() {
   const [picked, setPicked] = useState<string[]>([]);
   const [newPerson, setNewPerson] = useState('');
   const [stepTwoReady, setStepTwoReady] = useState(true);
+  const [family, setFamily] = useState<Member[]>([]);
+  const [chosenReady, setChosenReady] = useState(false);
+  const [viewers, setViewerIds] = useState<string[]>([]);
+  const [drafting, setDrafting] = useState(false);
+  const [beforeDraft, setBeforeDraft] = useState<string | null>(null);
   const [progress, setProgress] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -81,6 +92,19 @@ export default function AddMilestone() {
       })
       .catch(() => setStepTwoReady(false));
   }, [editingId]);
+
+  // Family members who can be picked for "Chosen people" (needs the step 4 database update).
+  useEffect(() => {
+    if (!child) return;
+    viewersReady().then((ok) => {
+      setChosenReady(ok);
+      if (!ok) return;
+      listMembers(child.id)
+        .then((list) => setFamily(list.filter((x) => x.role === 'family')))
+        .catch(() => setFamily([]));
+      if (editingId) listViewers(editingId).then(setViewerIds).catch(() => {});
+    });
+  }, [child, editingId]);
 
   useEffect(() => {
     if (!editingId) return;
@@ -194,8 +218,28 @@ export default function AddMilestone() {
     setCategory(categoryForTitle(label) ?? 'Firsts');
   }
 
+  async function helpWrite() {
+    if (!child || drafting) return;
+    setDrafting(true);
+    setError('');
+    try {
+      const names = people.filter((p) => picked.includes(p.id)).map((p) => p.name);
+      const draft = await draftStory(child.id, { title: title.trim(), category, happenedOn: date, place: place.trim(), people: names, notes: story.trim() });
+      setBeforeDraft(story);
+      setStory(draft);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Couldn’t write a draft. Please try again.');
+    } finally {
+      setDrafting(false);
+    }
+  }
+
   async function save() {
     if (!child) return;
+    if (audience === 'some' && viewers.length === 0) {
+      setError('Pick at least one person to share with, or choose Just parents.');
+      return;
+    }
     setBusy(true);
     setError('');
     const input = { title: title.trim(), category, happenedOn: date, story: story.trim(), audience, place: place.trim() };
@@ -213,6 +257,7 @@ export default function AddMilestone() {
             await addExtraMedia(saved, extras, savedExtras.length);
           }
           await setPeopleInMoment(saved.id, picked);
+          if (chosenReady && (audience === 'some' || viewers.length)) await setViewers(saved.id, audience === 'some' ? viewers : []);
         } catch (e) {
           // The moment itself is saved; don't let a retry make a second copy.
           Alert.alert('Saved, with one problem', `${e instanceof Error ? e.message : 'Some photos or people did not save.'} You can add them again with Edit.`);
@@ -349,6 +394,33 @@ export default function AddMilestone() {
             multiline
             placeholder="Where were you? Who was there? What do you want to remember?"
           />
+          <View style={s.helpRow}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityHint="Turns your notes into a short story. It only uses what you wrote."
+              onPress={helpWrite}
+              disabled={drafting || busy || story.trim().length < 3}
+              style={[s.helpBtn, (drafting || story.trim().length < 3) && { opacity: 0.5 }]}
+            >
+              {drafting ? <ActivityIndicator size="small" color={colors.sage} /> : <Text style={s.helpSpark}>✦</Text>}
+              <Text style={s.helpText}>{drafting ? 'Writing…' : 'Help me write it'}</Text>
+            </Pressable>
+            {beforeDraft !== null && !drafting ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setStory(beforeDraft);
+                  setBeforeDraft(null);
+                }}
+                style={s.undoBtn}
+              >
+                <Text style={s.undoText}>Undo</Text>
+              </Pressable>
+            ) : null}
+          </View>
+          <Text style={s.mediaSub}>
+            {story.trim().length < 3 ? 'Jot a few words first (e.g. “park, Dad, laughed at ducks”), then tap Help me write it.' : 'It only uses your words and the details above, and you can edit the result.'}
+          </Text>
           <View style={{ gap: 8 }}>
             <Label>Who can see it</Label>
             <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -356,6 +428,7 @@ export default function AddMilestone() {
                 [
                   ['family', 'Whole family'],
                   ['parents', 'Just parents'],
+                  ...(chosenReady ? [['some', 'Chosen people']] : []),
                 ] as [Audience, string][]
               ).map(([k, label]) => (
                 <Pressable
@@ -369,6 +442,25 @@ export default function AddMilestone() {
                 </Pressable>
               ))}
             </View>
+            {audience === 'some' && (
+              <View style={{ gap: 8 }}>
+                <Text style={s.mediaSub}>Parents always see it. Pick who else can:</Text>
+                {family.length ? (
+                  <View style={s.wrap}>
+                    {family.map((f) => (
+                      <Chip
+                        key={f.user_id}
+                        label={f.name}
+                        selected={viewers.includes(f.user_id)}
+                        onPress={() => setViewerIds((l) => (l.includes(f.user_id) ? l.filter((x) => x !== f.user_id) : [...l, f.user_id]))}
+                      />
+                    ))}
+                  </View>
+                ) : (
+                  <Text style={s.mediaSub}>No family members have joined yet. Invite them from the Family tab first.</Text>
+                )}
+              </View>
+            )}
           </View>
         </View>
 
@@ -431,5 +523,11 @@ const s = StyleSheet.create({
   changeText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.ink },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   choice: { flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: colors.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  helpRow: { flexDirection: 'row', gap: 8, marginTop: -4 },
+  helpBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 42, paddingHorizontal: 16, borderRadius: 21, backgroundColor: colors.sageSoft },
+  helpSpark: { fontFamily: fonts.display, fontSize: 16, color: colors.sage },
+  helpText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.sageDark },
+  undoBtn: { minHeight: 42, paddingHorizontal: 14, borderRadius: 21, borderWidth: 1.5, borderColor: colors.line, justifyContent: 'center' },
+  undoText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.muted },
   choiceText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
 });

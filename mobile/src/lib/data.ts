@@ -4,7 +4,7 @@ export const CATEGORIES = ['Firsts', 'Growth', 'Feeding', 'Health', 'Other'] as 
 export type Category = (typeof CATEGORIES)[number];
 
 export type Role = 'owner' | 'coparent' | 'family';
-export type Audience = 'family' | 'parents';
+export type Audience = 'family' | 'parents' | 'some';
 
 export type Child = {
   id: string;
@@ -627,4 +627,136 @@ export async function saveRecap(id: string, changes: Partial<Pick<Recap, 'title'
 export async function deleteRecap(id: string): Promise<void> {
   const { error } = await supabase.from('monthly_recaps').delete().eq('id', id);
   fail(error);
+}
+
+// ---------- Share a moment with chosen people ----------
+
+/** False until the step 4 database update has been run. */
+export async function viewersReady(): Promise<boolean> {
+  const { error } = await supabase.from('milestone_viewers').select('user_id').limit(1);
+  return !error;
+}
+
+export async function listViewers(milestoneId: string): Promise<string[]> {
+  const { data, error } = await supabase.from('milestone_viewers').select('user_id').eq('milestone_id', milestoneId);
+  fail(error);
+  return (data ?? []).map((r) => r.user_id as string);
+}
+
+export async function setViewers(milestoneId: string, userIds: string[]): Promise<void> {
+  const current = await listViewers(milestoneId);
+  const drop = current.filter((id) => !userIds.includes(id));
+  const add = userIds.filter((id) => !current.includes(id));
+  if (drop.length) fail((await supabase.from('milestone_viewers').delete().eq('milestone_id', milestoneId).in('user_id', drop)).error);
+  if (add.length) fail((await supabase.from('milestone_viewers').insert(add.map((user_id) => ({ milestone_id: milestoneId, user_id })))).error);
+}
+
+// ---------- Milestone stories (AI help with the words) ----------
+
+export type StoryDraftInput = { title: string; category: string; happenedOn: string; place: string; people: string[]; notes: string };
+
+/** Turns the parent's own notes into a short story. Adds no facts that aren't in the notes. */
+export async function draftStory(childId: string, input: StoryDraftInput): Promise<string> {
+  const r = await callFunction<{ story: string }>('story', { childId, ...input });
+  return r.story;
+}
+
+// ---------- Letters to the future ----------
+
+const LETTERS = 'letters';
+
+export type Letter = {
+  id: string;
+  child_id: string;
+  author_id: string;
+  title: string;
+  body: string;
+  open_on: string;
+  audience: 'parents' | 'family';
+  photo_paths: string[];
+  created_at: string;
+  author_name?: string;
+  photo_urls?: string[];
+};
+
+export type SealedLetter = { id: string; author_id: string; open_on: string; created_at: string; author_name?: string };
+
+export type LetterInput = { title: string; body: string; openOn: string; audience: 'parents' | 'family' };
+
+/** Letters this person can read: their own (sealed or not) and opened ones shared with them. */
+export async function listLetters(childId: string): Promise<Letter[]> {
+  const { data, error } = await supabase.from('future_letters').select('*').eq('child_id', childId).order('open_on', { ascending: true });
+  fail(error);
+  const rows = (data ?? []) as Letter[];
+  const names = await namesFor([...new Set(rows.map((r) => r.author_id))]);
+  return rows.map((r) => ({ ...r, author_name: names.get(r.author_id) ?? 'Family' }));
+}
+
+/** Who has a sealed letter waiting and when it opens, never what it says. */
+export async function listSealedLetters(childId: string): Promise<SealedLetter[]> {
+  const { data, error } = await supabase.rpc('sealed_letters', { cid: childId });
+  fail(error);
+  const rows = (data ?? []) as SealedLetter[];
+  const names = await namesFor([...new Set(rows.map((r) => r.author_id))]);
+  return rows.map((r) => ({ ...r, author_name: names.get(r.author_id) ?? 'Family' }));
+}
+
+export async function getLetter(id: string): Promise<Letter | null> {
+  const { data, error } = await supabase.from('future_letters').select('*').eq('id', id).maybeSingle();
+  fail(error);
+  if (!data) return null;
+  const l = data as Letter;
+  const names = await namesFor([l.author_id]);
+  let photo_urls: string[] = [];
+  if (l.photo_paths.length) {
+    const { data: links, error: e2 } = await supabase.storage.from(LETTERS).createSignedUrls(l.photo_paths, LINK_SECONDS);
+    fail(e2);
+    photo_urls = (links ?? []).map((x) => x.signedUrl).filter((u): u is string => !!u);
+  }
+  return { ...l, author_name: names.get(l.author_id) ?? 'Family', photo_urls };
+}
+
+async function uploadLetterPhoto(l: Pick<Letter, 'id' | 'child_id'>, media: LocalMedia): Promise<string> {
+  const ext = extensionFor(media);
+  const path = `${l.child_id}/${l.id}/${randomName()}.${ext}`;
+  const body = await (await fetch(media.uri)).arrayBuffer();
+  const { error } = await supabase.storage.from(LETTERS).upload(path, body, { contentType: contentTypeFor(media, ext), upsert: false });
+  if (error) throw new Error(/too large|maximum|413/i.test(error.message) ? 'That photo is too big (the limit is 20 MB).' : error.message);
+  return path;
+}
+
+export async function saveLetter(
+  childId: string,
+  existing: Letter | null,
+  input: LetterInput,
+  newPhotos: LocalMedia[],
+  dropPaths: string[],
+): Promise<Letter> {
+  const fields = { title: input.title, body: input.body, open_on: input.openOn, audience: input.audience };
+  const { data, error } = existing
+    ? await supabase.from('future_letters').update(fields).eq('id', existing.id).select('*').single()
+    : await supabase.from('future_letters').insert({ child_id: childId, ...fields }).select('*').single();
+  fail(error);
+  const saved = data as Letter;
+  const keep = saved.photo_paths.filter((p) => !dropPaths.includes(p));
+  const added: string[] = [];
+  for (const p of newPhotos) added.push(await uploadLetterPhoto(saved, p));
+  if (dropPaths.length || added.length) {
+    const { data: d2, error: e2 } = await supabase
+      .from('future_letters')
+      .update({ photo_paths: [...keep, ...added] })
+      .eq('id', saved.id)
+      .select('*')
+      .single();
+    fail(e2);
+    if (dropPaths.length) await supabase.storage.from(LETTERS).remove(dropPaths);
+    return d2 as Letter;
+  }
+  return saved;
+}
+
+export async function deleteLetter(l: Letter): Promise<void> {
+  const { error } = await supabase.from('future_letters').delete().eq('id', l.id);
+  fail(error);
+  if (l.photo_paths.length) await supabase.storage.from(LETTERS).remove(l.photo_paths);
 }

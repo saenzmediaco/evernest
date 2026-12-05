@@ -99,7 +99,7 @@ export function Field({ label, multiline, style, ...rest }: TextInputProps & { l
 }
 
 /** A date row: opens the phone's own date picker. Value is 'YYYY-MM-DD'. */
-export function DateField({ label, value, onChange, maximumDate }: { label: string; value: string; onChange: (v: string) => void; maximumDate?: Date }) {
+export function DateField({ label, value, onChange, maximumDate, minimumDate }: { label: string; value: string; onChange: (v: string) => void; maximumDate?: Date; minimumDate?: Date }) {
   const [open, setOpen] = useState(false);
   return (
     <View style={{ gap: 6 }}>
@@ -111,6 +111,7 @@ export function DateField({ label, value, onChange, maximumDate }: { label: stri
             mode="date"
             display="compact"
             maximumDate={maximumDate}
+            minimumDate={minimumDate}
             accentColor={colors.sage}
             onValueChange={(_e, d) => onChange(toISODate(d))}
           />
@@ -125,6 +126,7 @@ export function DateField({ label, value, onChange, maximumDate }: { label: stri
               value={fromISODate(value)}
               mode="date"
               maximumDate={maximumDate}
+              minimumDate={minimumDate}
               onValueChange={(_e, d) => {
                 setOpen(false);
                 onChange(toISODate(d));

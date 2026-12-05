@@ -25,7 +25,7 @@ export function MomentRow({ m, birth, right }: { m: Milestone; birth?: string | 
         <Text style={s.meta} numberOfLines={1}>
           {formatDate(m.happened_on)}
           {m.place ? ` · ${m.place}` : ''}
-          {m.audience === 'parents' ? ' · just parents' : ''}
+          {m.audience === 'parents' ? ' · just parents' : m.audience === 'some' ? ' · chosen people' : ''}
         </Text>
       </View>
       {right}

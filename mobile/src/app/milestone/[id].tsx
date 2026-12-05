@@ -260,7 +260,7 @@ export default function MilestoneDetail() {
           <Text accessibilityRole="header" style={s.title}>{m.title}</Text>
           <Text style={s.meta}>
             {formatDate(m.happened_on)} · added by {by}
-            {m.audience === 'parents' ? ' · just parents can see this' : ''}
+            {m.audience === 'parents' ? ' · just parents can see this' : m.audience === 'some' ? ' · parents and chosen family can see this' : ''}
           </Text>
           <Pressable
             accessibilityRole="button"

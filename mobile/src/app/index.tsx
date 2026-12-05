@@ -222,9 +222,9 @@ export default function Timeline() {
                       {String(visible.length - i).padStart(2, '0')}{big ? ` · ${m.title}` : ''}
                     </Text>
                   </View>
-                  {m.audience === 'parents' && (
+                  {m.audience !== 'family' && (
                     <View style={s.lock}>
-                      <Text style={s.lockText}>Parents</Text>
+                      <Text style={s.lockText}>{m.audience === 'some' ? 'Chosen' : 'Parents'}</Text>
                     </View>
                   )}
                 </Pressable>
