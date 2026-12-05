@@ -27,17 +27,25 @@ export function monthsBetween(birth: string, at: string): number {
   return (t.getFullYear() - b.getFullYear()) * 12 + t.getMonth() - b.getMonth() - (t.getDate() < b.getDate() ? 1 : 0);
 }
 
-/** "3 weeks", "8 months", "1 year 2 months". */
-export function ageLabel(birth: string, at: string): string {
+/** Age split for big displays: "3" weeks, "08" months, then "1" year, 6 months from the first birthday on. */
+export function ageParts(birth: string, at: string): { big: string; unit: string } | null {
   const days = Math.round((fromISODate(at).getTime() - fromISODate(birth).getTime()) / 86400000);
-  if (days < 0) return 'before birth';
-  if (days < 14) return days === 1 ? '1 day' : `${days} days`;
-  if (days < 60) return `${Math.round(days / 7)} weeks`;
+  if (days < 0) return null;
+  if (days < 14) return { big: String(days), unit: days === 1 ? 'day' : 'days' };
   const months = monthsBetween(birth, at);
-  if (months < 24) return `${months} months`;
+  if (months < 2) return { big: String(Math.floor(days / 7)), unit: Math.floor(days / 7) === 1 ? 'week' : 'weeks' };
+  if (months < 12) return { big: String(months).padStart(2, '0'), unit: 'months' };
   const years = Math.floor(months / 12);
   const rest = months % 12;
-  return rest ? `${years} years ${rest} mo` : `${years} years`;
+  const y = years === 1 ? 'year' : 'years';
+  return { big: String(years), unit: rest ? `${y}, ${rest} ${rest === 1 ? 'month' : 'months'}` : y };
+}
+
+/** "3 weeks", "8 months", "1 year, 6 months". */
+export function ageLabel(birth: string, at: string): string {
+  const p = ageParts(birth, at);
+  if (!p) return 'before birth';
+  return `${Number(p.big)} ${p.unit}`;
 }
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];

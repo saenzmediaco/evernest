@@ -10,7 +10,7 @@ import { PhotoCard } from '../components/PhotoCard';
 import { ErrorText, PrimaryButton } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import { canEdit, CATEGORIES, nestTitle, listMilestones, type Milestone } from '../lib/data';
-import { ageLabel, formatDate, todayISO } from '../lib/dates';
+import { ageParts, formatDate, todayISO } from '../lib/dates';
 import { onThisDay } from '../lib/onthisday';
 import { comingUp } from '../lib/suggestions';
 import { fonts } from '../theme';
@@ -69,14 +69,7 @@ export default function Timeline() {
 
   if (!child) return null;
   const birth = child.birthdate;
-  const age = (() => {
-    if (!birth) return null;
-    const label = ageLabel(birth, todayISO());
-    if (label === 'before birth') return null;
-    const [n, ...rest] = label.split(' ');
-    const unit = rest.join(' ');
-    return { big: unit.startsWith('month') ? n.padStart(2, '0') : n, unit };
-  })();
+  const age = birth ? ageParts(birth, todayISO()) : null;
   // Big age number scales with the screen so two or three digits never get cut off.
   const bigSize = Math.min(124, Math.round(width * 0.3));
 

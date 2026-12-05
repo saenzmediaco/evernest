@@ -5,7 +5,7 @@
 import { requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';
 import type { Milestone } from './data';
-import { fromISODate, monthsBetween, todayISO } from './dates';
+import { ageParts, todayISO } from './dates';
 import type { Flashback } from './onthisday';
 import type { NestWidgetProps } from '../widgets/EverNestWidgets';
 
@@ -41,18 +41,9 @@ function update(props: NestWidgetProps) {
   }
 }
 
-/** Big number + unit for the age widget: "3" weeks, "08" months, "2" years. */
+/** Big number + unit for the age widget: "3" weeks, "08" months, "1" year, 6 months. */
 function age(birth: string | null | undefined): { big: string; unit: string } {
-  if (!birth) return { big: '', unit: '' };
-  const today = todayISO();
-  const days = Math.round((fromISODate(today).getTime() - fromISODate(birth).getTime()) / 86400000);
-  if (days < 0) return { big: '', unit: '' };
-  if (days < 14) return { big: String(days), unit: days === 1 ? 'day' : 'days' };
-  const months = monthsBetween(birth, today);
-  if (months < 2) return { big: String(Math.floor(days / 7)), unit: 'weeks' };
-  if (months < 24) return { big: String(months).padStart(2, '0'), unit: 'months' };
-  const years = Math.floor(months / 12);
-  return { big: String(years), unit: years === 1 ? 'year' : 'years' };
+  return (birth && ageParts(birth, todayISO())) || { big: '', unit: '' };
 }
 
 /** Saves a small copy of a photo where the widgets can read it. Returns its file URL, or ''. */
