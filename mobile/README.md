@@ -92,7 +92,7 @@ npx eslint src        # lint
 
 You need an Apple Developer account ($99 a year, from developer.apple.com/programs). Then, once:
 
-1. **Let reset emails open the app.** In Supabase, go to Authentication → URL Configuration → Redirect URLs and add `evernest://**` and `exp://**`.
+1. **Let reset emails open the app.** In Supabase, go to Authentication → URL Configuration → Redirect URLs and add `evernest://**`, `exp://**` and `exps://**`.
 2. **Turn on in-app account deletion.** From this `mobile` folder: `npx supabase functions deploy delete-account --use-api --yes`.
 3. **Connect the project to Expo's build service.** `npx eas-cli@latest login`, then `npx eas-cli@latest init`.
 4. **Give the cloud build your Supabase address and public key** (the `.env` file isn't uploaded):
