@@ -13,6 +13,7 @@ import { canEdit, CATEGORIES, nestTitle, listMilestones, type Milestone } from '
 import { ageParts, formatDate, todayISO } from '../lib/dates';
 import { onThisDay } from '../lib/onthisday';
 import { comingUp } from '../lib/suggestions';
+import { todaysActivities } from '../lib/activities';
 import { fonts } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { NestSymbol } from '../components/Logo';
@@ -219,6 +220,31 @@ export default function Timeline() {
           </View>
         ) : null}
 
+        {/* Play ideas for this age (CDC tips), a few each day */}
+        {birth && todaysActivities(birth).length ? (
+          <View style={{ marginTop: 18 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="See all things to try" onPress={() => router.push('/activities')} style={s.kickerRow}>
+              <Text accessibilityRole="header" style={[s.kicker, { marginBottom: 0, flexShrink: 1 }]} numberOfLines={1}>✦  THINGS TO TRY WITH {child.name.toUpperCase()}</Text>
+              <Text style={s.seeAll}>See all ›</Text>
+            </Pressable>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {todaysActivities(birth).map((a) => (
+                <Pressable
+                  key={a.title}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${a.title}. ${a.how}`}
+                  onPress={() => router.push('/activities')}
+                  style={({ pressed }) => [s.activity, pressed && { opacity: 0.8 }]}
+                >
+                  <Text style={s.activityEmoji}>{a.emoji}</Text>
+                  <Text style={s.suggestTitle} numberOfLines={1}>{a.title}</Text>
+                  <Text style={s.small} numberOfLines={3}>{a.how}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        ) : null}
+
         {/* More from this day, after Coming up */}
         {flashbacks.length > 1 ? (
           <View style={{ marginTop: 14 }}>
@@ -364,6 +390,10 @@ const useStyles = makeStyles((colors) => ({
   nextCircle: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#EE6A3C', alignItems: 'center', justifyContent: 'center' },
   nextPlus: { ...fonts.body, fontSize: 32, lineHeight: 36, color: '#FFFFFF' },
   nextText: { ...fonts.bodyBold, fontSize: 14, color: colors.ink },
+  kickerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, minHeight: 28 },
+  seeAll: { ...fonts.bodyBold, fontSize: 13, color: '#EE6A3C' },
+  activity: { width: 190, padding: 14, borderRadius: 18, backgroundColor: colors.paper, gap: 3 },
+  activityEmoji: { fontSize: 26, lineHeight: 32, marginBottom: 2 },
   suggestWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   suggest: { width: '48%', flexGrow: 1, minHeight: 64, padding: 12, borderRadius: 18, backgroundColor: colors.paper, gap: 2 },
   suggestTitle: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },
