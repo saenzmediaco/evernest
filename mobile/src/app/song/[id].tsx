@@ -110,10 +110,10 @@ export default function SongEditor() {
   }
 
   function remove() {
-    Alert.alert('Remove this song?', 'It can’t be brought back.', [
+    Alert.alert('Delete this song?', 'It can’t be brought back.', [
       { text: 'Cancel', style: 'cancel' },
       {
-        text: 'Remove',
+        text: 'Delete',
         style: 'destructive',
         onPress: async () => {
           try {
@@ -225,7 +225,7 @@ export default function SongEditor() {
             />
             <ErrorText>{error}</ErrorText>
             <PrimaryButton label={isNew ? 'Save song' : 'Save changes'} onPress={save} busy={busy} disabled={!song.title.trim()} />
-            {!isNew ? <SecondaryButton label="Remove song" color={colors.danger} onPress={remove} /> : null}
+            {!isNew ? <SecondaryButton label="Delete song" color={colors.danger} onPress={remove} /> : null}
             <Text style={s.fine}>Song details and samples come from Apple Music. Nothing is shared outside your nest.</Text>
           </>
         )}

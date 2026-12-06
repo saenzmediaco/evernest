@@ -1,12 +1,12 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon, MusicIcon } from '../components/Icons';
 import { SongCard } from '../components/SongCard';
 import { ErrorText, PrimaryButton } from '../components/ui';
 import { useApp } from '../lib/AppContext';
-import { canEdit, listSongs, type Song } from '../lib/data';
+import { canEdit, deleteSong, listSongs, type Song } from '../lib/data';
 import { formatDate } from '../lib/dates';
 import { songAge } from '../lib/songs';
 import { fonts } from '../theme';
@@ -36,6 +36,24 @@ export default function Songs() {
   );
 
   if (!child) return null;
+  function remove(song: Song) {
+    Alert.alert('Delete this song?', 'It can’t be brought back.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteSong(song.id);
+            setSongs((list) => (list ?? []).filter((x) => x.id !== song.id));
+          } catch (e) {
+            setError(e instanceof Error ? e.message : 'Could not delete the song.');
+          }
+        },
+      },
+    ]);
+  }
+
   const open = (id: string) => router.push({ pathname: '/song/[id]', params: { id } });
 
   return (
@@ -76,6 +94,7 @@ export default function Songs() {
             kicker={(i === 0 ? 'NOW · ' : '') + songAge(song.heard_on, child.birthdate, child.name, formatDate(song.heard_on)).toUpperCase()}
             note={song.note}
             onEdit={editor ? () => open(song.id) : undefined}
+            onDelete={editor ? () => remove(song) : undefined}
             style={i === 0 ? s.current : undefined}
           />
         ))}

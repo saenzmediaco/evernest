@@ -4,7 +4,8 @@ import { useEffect } from 'react';
 import { Linking, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { fonts } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
-import { MusicIcon, PauseIcon, PenIcon, PlayIcon } from './Icons';
+import { MusicIcon, PauseIcon, PlayIcon } from './Icons';
+import { SecondaryButton } from './ui';
 
 /** The warm orange used for small labels and links across the app (readable in every color scheme). */
 const ORANGE = '#EE6A3C';
@@ -70,6 +71,7 @@ export function SongCard({
   linkUrl,
   showLinks,
   onEdit,
+  onDelete,
   kicker,
   note,
   onPress,
@@ -84,6 +86,8 @@ export function SongCard({
   showLinks?: boolean;
   /** Parents only: shows an Edit button. */
   onEdit?: () => void;
+  /** Parents only: shows a Delete button. */
+  onDelete?: () => void;
   kicker?: string;
   note?: string;
   onPress?: () => void;
@@ -111,7 +115,7 @@ export function SongCard({
         {previewUrl ? <SamplePlayButton url={previewUrl} title={title} /> : null}
       </View>
       {note ? <Text style={s.note}>{note}</Text> : null}
-      {showLinks || onEdit ? (
+      {showLinks ? (
         <View style={s.links}>
           {showLinks ? (
           <>
@@ -133,17 +137,13 @@ export function SongCard({
           </Pressable>
           </>
           ) : null}
-          {onEdit ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Edit ${title}`}
-              onPress={onEdit}
-              style={({ pressed }) => [s.linkPill, s.editPill, pressed && { opacity: 0.7 }]}
-            >
-              <PenIcon size={14} color={colors.ink} />
-              <Text style={s.link}>Edit</Text>
-            </Pressable>
-          ) : null}
+        </View>
+      ) : null}
+      {onEdit || onDelete ? (
+        // Same buttons as on a moment: outlined Edit, and Delete in red.
+        <View style={s.actions}>
+          {onEdit ? <SecondaryButton label="Edit" onPress={onEdit} style={{ flex: 1, height: 44 }} /> : null}
+          {onDelete ? <SecondaryButton label="Delete" onPress={onDelete} color={colors.danger} style={{ flex: 1, height: 44 }} /> : null}
         </View>
       ) : null}
     </Pressable>
@@ -158,7 +158,7 @@ const useStyles = makeStyles((colors) => ({
   artist: { ...fonts.body, fontSize: 14, color: colors.muted },
   note: { ...fonts.body, fontSize: 14.5, color: colors.ink, lineHeight: 21 },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  editPill: { flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 'auto' },
+  actions: { flexDirection: 'row', gap: 10, marginTop: 2 },
   linkPill: { minHeight: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: colors.paperWarm, justifyContent: 'center' },
   link: { ...fonts.bodyBold, fontSize: 13, color: colors.ink },
   play: { backgroundColor: colors.coral, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
