@@ -72,6 +72,7 @@ export default function Songs() {
             artworkUrl={song.artwork_url}
             previewUrl={song.preview_url}
             linkUrl={song.link_url}
+            showLinks
             kicker={(i === 0 ? 'NOW · ' : '') + songAge(song.heard_on, child.birthdate, child.name, formatDate(song.heard_on)).toUpperCase()}
             note={song.note}
             onPress={editor ? () => open(song.id) : undefined}

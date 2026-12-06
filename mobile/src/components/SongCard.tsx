@@ -68,6 +68,7 @@ export function SongCard({
   artworkUrl,
   previewUrl,
   linkUrl,
+  showLinks,
   kicker,
   note,
   onPress,
@@ -78,12 +79,16 @@ export function SongCard({
   artworkUrl: string | null;
   previewUrl: string | null;
   linkUrl?: string | null;
+  /** Show the Apple Music and Spotify buttons. */
+  showLinks?: boolean;
   kicker?: string;
   note?: string;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
 }) {
   const s = useStyles();
+  // Listen links: Apple Music goes to the exact song when we have it; Spotify opens a search for it.
+  const query = [title, artist].filter(Boolean).join(' ');
   return (
     <Pressable
       accessibilityRole={onPress ? 'button' : undefined}
@@ -102,10 +107,25 @@ export function SongCard({
         {previewUrl ? <SamplePlayButton url={previewUrl} title={title} /> : null}
       </View>
       {note ? <Text style={s.note}>{note}</Text> : null}
-      {linkUrl ? (
-        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(linkUrl)} hitSlop={8} style={{ alignSelf: 'flex-start' }}>
-          <Text style={s.link}>Listen in Apple Music ›</Text>
-        </Pressable>
+      {showLinks ? (
+        <View style={s.links}>
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={`Open ${title} in Apple Music`}
+            onPress={() => Linking.openURL(linkUrl || `https://music.apple.com/us/search?term=${encodeURIComponent(query)}`)}
+            style={({ pressed }) => [s.linkPill, pressed && { opacity: 0.7 }]}
+          >
+            <Text style={s.link}>Apple Music</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={`Find ${title} on Spotify`}
+            onPress={() => Linking.openURL(`https://open.spotify.com/search/${encodeURIComponent(query)}`)}
+            style={({ pressed }) => [s.linkPill, pressed && { opacity: 0.7 }]}
+          >
+            <Text style={s.link}>Spotify</Text>
+          </Pressable>
+        </View>
       ) : null}
     </Pressable>
   );
@@ -118,7 +138,9 @@ const useStyles = makeStyles((colors) => ({
   title: { ...fonts.heading, fontSize: 17, color: colors.ink, lineHeight: 21 },
   artist: { ...fonts.body, fontSize: 14, color: colors.muted },
   note: { ...fonts.body, fontSize: 14.5, color: colors.ink, lineHeight: 21 },
-  link: { ...fonts.bodyBold, fontSize: 13, color: ORANGE },
+  links: { flexDirection: 'row', gap: 8 },
+  linkPill: { minHeight: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: colors.paperWarm, justifyContent: 'center' },
+  link: { ...fonts.bodyBold, fontSize: 13, color: colors.ink },
   play: { backgroundColor: colors.coral, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   ring: { position: 'absolute', left: 0, bottom: 0, height: 3, backgroundColor: 'rgba(255,255,255,0.8)' },
 }));
