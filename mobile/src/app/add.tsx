@@ -6,7 +6,8 @@ import { VoiceRecorder } from '../components/Voice';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CameraIcon, PenIcon, PlayIcon } from '../components/Icons';
-import { Chip, DateField, ErrorText, Field, Label, PrimaryButton } from '../components/ui';
+import { Chip, DateField, ErrorText, Field, Label, PrimaryButton, SecondaryButton } from '../components/ui';
+import { deleteMomentDraft, getMomentDraft, newDraftId, saveMomentDraft } from '../lib/drafts';
 import { useApp } from '../lib/AppContext';
 import {
   addExtraMedia,
@@ -52,7 +53,7 @@ export default function AddMilestone() {
   const { colors, toneFor } = useTheme();
   const insets = useSafeAreaInsets();
   const { child } = useApp();
-  const params = useLocalSearchParams<{ id?: string; title?: string; category?: string }>();
+  const params = useLocalSearchParams<{ id?: string; title?: string; category?: string; draft?: string }>();
   const editingId = typeof params.id === 'string' ? params.id : undefined;
 
   const [existing, setExisting] = useState<Milestone | null>(null);
@@ -82,6 +83,28 @@ export default function AddMilestone() {
   const [progress, setProgress] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [draftId] = useState(() => (typeof params.draft === 'string' && params.draft ? params.draft : newDraftId()));
+  const [fromDraft, setFromDraft] = useState(false);
+
+  // Reopen a saved draft of a new moment.
+  useEffect(() => {
+    if (editingId || typeof params.draft !== 'string' || !params.draft) return;
+    getMomentDraft(params.draft).then((d) => {
+      if (!d) return;
+      setTitle(d.title);
+      setCategory(d.category);
+      setDate(d.date);
+      setStory(d.story);
+      setAudience(d.audience as Audience);
+      setPlace(d.place);
+      setMedia(d.media);
+      setExtras(d.extras);
+      setVoice(d.voice);
+      setPicked(d.people);
+      setViewerIds(d.viewers);
+      setFromDraft(true);
+    });
+  }, [editingId, params.draft]);
 
   // People in this nest, for tagging. If the step 2 database update hasn't run yet, the extras stay hidden.
   useEffect(() => {
@@ -274,12 +297,50 @@ export default function AddMilestone() {
           Alert.alert('Saved, with one problem', `${e instanceof Error ? e.message : 'Some photos or people did not save.'} You can add them again with Edit.`);
         }
       }
+      if (!existing) await deleteMomentDraft(draftId).catch(() => {});
       router.back();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save. Please try again.');
       setBusy(false);
       setProgress('');
     }
+  }
+
+  async function saveDraft() {
+    if (!child) return;
+    try {
+      await saveMomentDraft({ id: draftId, childId: child.id, title: title.trim(), category, date, story, audience, place: place.trim(), media, extras, voice, people: picked, viewers });
+      router.back();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Couldn’t save the draft.');
+    }
+  }
+
+  function cancel() {
+    const started = !!(title.trim() || story.trim() || media || extras.length || voice || place.trim());
+    if (existing || !started) {
+      router.back();
+      return;
+    }
+    Alert.alert('Save as a draft?', 'You can finish this moment later. Drafts stay on this phone until you save them.', [
+      { text: 'Save draft', onPress: saveDraft },
+      { text: fromDraft ? 'Don’t save changes' : 'Discard', style: 'destructive', onPress: () => router.back() },
+      { text: 'Keep editing', style: 'cancel' },
+    ]);
+  }
+
+  function discardDraft() {
+    Alert.alert('Delete this draft?', 'It can’t be brought back.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          await deleteMomentDraft(draftId).catch(() => {});
+          router.back();
+        },
+      },
+    ]);
   }
 
   if (!child) return null;
@@ -302,8 +363,8 @@ export default function AddMilestone() {
         contentContainerStyle={{ padding: 20, paddingTop: Platform.OS === 'ios' ? 20 : insets.top + 16, paddingBottom: insets.bottom + 28 }}
       >
         <View style={s.head}>
-          <Text accessibilityRole="header" style={s.h1}>{existing ? 'Edit milestone' : 'New milestone'}</Text>
-          <Pressable accessibilityRole="button" onPress={() => router.back()} style={s.cancel} disabled={busy}>
+          <Text accessibilityRole="header" style={s.h1}>{existing ? 'Edit milestone' : fromDraft ? 'Draft moment' : 'New milestone'}</Text>
+          <Pressable accessibilityRole="button" onPress={cancel} style={s.cancel} disabled={busy}>
             <Text style={s.cancelText}>Cancel</Text>
           </Pressable>
         </View>
@@ -499,6 +560,10 @@ export default function AddMilestone() {
           busy={busy}
           style={{ marginTop: 22 }}
         />
+        {!existing && !busy ? (
+          <SecondaryButton label="Save as draft" onPress={() => (title.trim() || story.trim() || media || voice ? saveDraft() : setError('Add something first.'))} style={{ marginTop: 8 }} />
+        ) : null}
+        {!existing && fromDraft && !busy ? <SecondaryButton label="Delete draft" color={colors.muted} onPress={discardDraft} /> : null}
         {busy && progress ? <Text style={[s.mediaSub, { textAlign: 'center', marginTop: 10 }]}>{progress} Keep the app open.</Text> : null}
       </ScrollView>
     </KeyboardAvoidingView>

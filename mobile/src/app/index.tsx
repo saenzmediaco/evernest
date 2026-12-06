@@ -7,6 +7,8 @@ import { syncWidgets } from '../lib/widgetSync';
 import { Glass } from '../components/Glass';
 import { ChevronDown, GearIcon, HeartIcon, SearchIcon } from '../components/Icons';
 import { PhotoCard } from '../components/PhotoCard';
+import { listMomentDrafts, type MomentDraft } from '../lib/drafts';
+import { Image } from 'expo-image';
 import { ErrorText, PrimaryButton } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import { canEdit, CATEGORIES, nestTitle, listMilestones, type Milestone } from '../lib/data';
@@ -45,10 +47,12 @@ export default function Timeline() {
   }, [child, userId]);
 
   // Reload whenever this screen comes back into view (after adding, editing or deleting).
+  const [drafts, setDrafts] = useState<MomentDraft[]>([]);
   useFocusEffect(
     useCallback(() => {
       load();
-    }, [load]),
+      if (child) listMomentDrafts(child.id).then(setDrafts);
+    }, [load, child]),
   );
 
   const all = useMemo(() => items ?? [], [items]);
@@ -268,6 +272,27 @@ export default function Timeline() {
 
         {/* Moments */}
         <Text accessibilityRole="header" style={s.h2}>Moments</Text>
+        {editor && drafts.length ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginBottom: 12 }}>
+            {drafts.map((d) => (
+              <Pressable
+                key={d.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Draft: ${d.title || 'untitled moment'}. Tap to finish it.`}
+                onPress={() => router.push({ pathname: '/add', params: { draft: d.id } })}
+                style={({ pressed }) => [s.draft, pressed && { opacity: 0.8 }]}
+              >
+                <View style={s.draftThumb}>
+                  {d.media?.type === 'photo' ? <Image source={{ uri: d.media.uri }} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : null}
+                </View>
+                <View style={{ flexShrink: 1 }}>
+                  <Text style={s.suggestTitle} numberOfLines={1}>{d.title || 'Untitled moment'}</Text>
+                  <Text style={s.small}>Draft · tap to finish</Text>
+                </View>
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : null}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filters}>
           {['All', ...CATEGORIES].map((c) => {
             const on = filter === c;
@@ -393,6 +418,8 @@ const useStyles = makeStyles((colors) => ({
   nextCircle: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#EE6A3C', alignItems: 'center', justifyContent: 'center' },
   nextPlus: { ...fonts.body, fontSize: 32, lineHeight: 36, color: '#FFFFFF' },
   nextText: { ...fonts.bodyBold, fontSize: 14, color: colors.ink },
+  draft: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, paddingRight: 16, maxWidth: 260, borderRadius: 18, backgroundColor: colors.paper, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.line },
+  draftThumb: { width: 44, height: 44, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.paperWarm },
   kickerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, minHeight: 28 },
   seeAll: { ...fonts.bodyBold, fontSize: 13, color: '#EE6A3C' },
   activity: { width: 190, padding: 12, borderRadius: 18, backgroundColor: colors.paper, gap: 3 },
