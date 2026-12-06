@@ -58,7 +58,8 @@ export function PhotoCard({
         if (onPress) onPress();
         else if (href) router.push(href);
       }}
-      style={[s.card, lift(mode), style]}
+      // Flattened: the zoom Link wraps this in a Slot, which refuses a list of styles.
+      style={StyleSheet.flatten([s.card, lift(mode), style])}
     >
       <MediaThumb m={m} toneOverride={cc.soft} style={StyleSheet.absoluteFill} iconSize={26} />
       {light ? null : (
