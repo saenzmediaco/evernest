@@ -2,7 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BackIcon } from '../components/Icons';
+import { BackIcon, EnvelopeIcon, LockIcon } from '../components/Icons';
 import { ErrorText, PrimaryButton } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import { listLetters, listSealedLetters, type Letter, type SealedLetter } from '../lib/data';
@@ -59,7 +59,7 @@ export default function Letters() {
 
         {letters !== null && !error && opened.length + mine.length + others.length === 0 ? (
           <View style={s.empty}>
-            <Text style={s.emptyEmoji}>💌</Text>
+            <EnvelopeIcon size={34} color={colors.muted} />
             <Text style={s.emptyTitle}>No letters yet</Text>
             <Text style={[s.hint, { textAlign: 'center' }]}>A few lines for {child.name} to read on their 1st or 18th birthday is a lovely place to start.</Text>
           </View>
@@ -68,7 +68,7 @@ export default function Letters() {
         {opened.length ? <Text style={s.h2}>Ready to read</Text> : null}
         {opened.map((l) => (
           <Pressable key={l.id} accessibilityRole="button" onPress={() => open(l.id)} style={({ pressed }) => [s.card, s.cardOpen, pressed && { opacity: 0.85 }]}>
-            <Text style={s.icon}>💌</Text>
+            <View style={s.iconWrap}><EnvelopeIcon size={20} color="#EE6A3C" /></View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={s.title} numberOfLines={1}>{l.title || 'A letter'}</Text>
               <Text style={s.hint}>From {l.author_id === userId ? 'you' : l.author_name} · opened {formatDate(l.open_on)}</Text>
@@ -79,7 +79,7 @@ export default function Letters() {
         {mine.length ? <Text style={s.h2}>Your sealed letters</Text> : null}
         {mine.map((l) => (
           <Pressable key={l.id} accessibilityRole="button" onPress={() => open(l.id)} style={({ pressed }) => [s.card, pressed && { opacity: 0.85 }]}>
-            <Text style={s.icon}>🔒</Text>
+            <View style={s.iconWrap}><LockIcon size={19} color={colors.muted} /></View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={s.title} numberOfLines={1}>{l.title || 'A letter'}</Text>
               <Text style={s.hint}>Opens {formatDate(l.open_on)} · {l.audience === 'family' ? 'for the whole family' : 'for parents'}</Text>
@@ -90,7 +90,7 @@ export default function Letters() {
         {others.length ? <Text style={s.h2}>Waiting to open</Text> : null}
         {others.map((l) => (
           <View key={l.id} style={s.card}>
-            <Text style={s.icon}>🔒</Text>
+            <View style={s.iconWrap}><LockIcon size={19} color={colors.muted} /></View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={s.title}>A letter from {l.author_name}</Text>
               <Text style={s.hint}>Sealed until {formatDate(l.open_on)}</Text>
@@ -110,7 +110,7 @@ const useStyles = makeStyles((colors) => ({
   hint: { ...fonts.body, fontSize: 13, color: colors.muted, lineHeight: 19 },
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 22, backgroundColor: colors.paper, borderWidth: 2, borderColor: colors.line },
   cardOpen: { borderColor: colors.coral, backgroundColor: colors.letter },
-  icon: { fontSize: 24 },
+  iconWrap: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
   title: { ...fonts.heading, fontSize: 17, color: colors.ink },
   empty: { alignItems: 'center', gap: 6, padding: 24, borderRadius: 22, backgroundColor: colors.paper, marginTop: 6 },
   emptyEmoji: { fontSize: 34 },

@@ -120,3 +120,56 @@ export function SearchIcon({ size = 20, color: c }: P) {
     </Svg>
   );
 }
+
+export function PauseIcon({ size = 20, color = '#FFFFFF' }: P) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill={color}>
+      <Rect x={6} y={5} width={4} height={14} rx={1} />
+      <Rect x={14} y={5} width={4} height={14} rx={1} />
+    </Svg>
+  );
+}
+
+export function MicIcon({ size = 20, color: c }: P) {
+  const { colors } = useTheme();
+  const color = c ?? colors.ink;
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <Rect x={9} y={3} width={6} height={11} rx={3} />
+      <Path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
+    </Svg>
+  );
+}
+
+export function LockIcon({ size = 20, color: c }: P) {
+  const { colors } = useTheme();
+  const color = c ?? colors.ink;
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+      <Rect x={5} y={10.5} width={14} height={10} rx={2.5} />
+      <Path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3" />
+    </Svg>
+  );
+}
+
+export function EnvelopeIcon({ size = 20, color: c }: P) {
+  const { colors } = useTheme();
+  const color = c ?? colors.ink;
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+      <Rect x={3} y={5.5} width={18} height={13} rx={2.5} />
+      <Path d="m4 7 8 6 8-6" />
+    </Svg>
+  );
+}
+
+export function PenIcon({ size = 18, color: c }: P) {
+  const { colors } = useTheme();
+  const color = c ?? colors.ink;
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z" />
+      <Path d="m13.5 6.5 4 4" />
+    </Svg>
+  );
+}

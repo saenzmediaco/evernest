@@ -4,6 +4,7 @@ import type { Milestone } from '../lib/data';
 import { fonts } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { MediaThumb } from './MediaThumb';
+import { MicIcon } from './Icons';
 
 /**
  * A moment as a full photo with its name over a soft dark fade and a small pill label,
@@ -55,7 +56,7 @@ export function PhotoCard({
         <View style={s.badges}>
           {m.voice_path ? (
             <View style={s.badge} accessibilityLabel="Has a voice note">
-              <Text style={s.badgeText}>🎙</Text>
+              <MicIcon size={12} color="#FFFFFF" />
             </View>
           ) : null}
           {badge ? (

@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BackIcon } from '../components/Icons';
+import { BackIcon, SearchIcon } from '../components/Icons';
 import { MomentRow } from '../components/MomentRow';
 import { ErrorText } from '../components/ui';
 import { useApp } from '../lib/AppContext';
@@ -113,7 +113,7 @@ export default function Search() {
       {q.trim() ? (
         <Pressable accessibilityRole="button" accessibilityLabel={`Ask: ${q.trim()}`} onPress={() => askIt(q)} style={({ pressed }) => [s.askRow, pressed && { opacity: 0.8 }]}>
           <View style={s.askCircle}>
-            <Text style={s.askSpark}>✦</Text>
+            <SearchIcon size={16} color="#FFFFFF" />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={s.askTitle} numberOfLines={2}>Ask “{q.trim()}”</Text>
@@ -124,7 +124,7 @@ export default function Search() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }} keyboardShouldPersistTaps="handled">
           {[`When did ${child.name} first crawl?`, 'What happened last summer?', `Write a short story about ${child.name}’s first year`].map((ex) => (
             <Pressable key={ex} accessibilityRole="button" onPress={() => askIt(ex)} style={s.example}>
-              <Text style={s.exampleText}>✦ {ex}</Text>
+              <Text style={s.exampleText}>{ex}</Text>
             </Pressable>
           ))}
         </ScrollView>

@@ -12,6 +12,7 @@ import { Alert, Linking, Pressable, Text, View } from 'react-native';
 import type { LocalVoice } from '../lib/data';
 import { fonts } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
+import { MicIcon, PauseIcon, PlayIcon } from './Icons';
 
 const MAX_SECONDS = 5 * 60;
 const ORANGE = '#EE6A3C';
@@ -49,10 +50,10 @@ export function VoicePlayer({ url, seconds, onRemove }: { url: string; seconds?:
   return (
     <View style={s.player}>
       <Pressable accessibilityRole="button" accessibilityLabel={status.playing ? 'Pause voice note' : 'Play voice note'} onPress={toggle} style={s.playBtn}>
-        <Text style={s.playIcon}>{status.playing ? '❚❚' : '▶'}</Text>
+        {status.playing ? <PauseIcon size={18} /> : <View style={{ marginLeft: 2 }}><PlayIcon size={20} /></View>}
       </Pressable>
       <View style={{ flex: 1, gap: 6 }}>
-        <Text style={s.playerLabel}>🎙  Voice note</Text>
+        <Text style={s.playerLabel}>Voice note</Text>
         <View style={s.track}>
           <View style={[s.fill, { width: `${progress * 100}%` }]} />
         </View>
@@ -146,7 +147,7 @@ export function VoiceRecorder({
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="Record a voice note" disabled={busy} onPress={start} style={({ pressed }) => [s.recBox, pressed && { opacity: 0.8 }]}>
       <View style={s.micCircle}>
-        <Text style={s.mic}>🎙</Text>
+        <MicIcon size={20} color="#C4532B" />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={s.recTitle}>Record a voice note</Text>

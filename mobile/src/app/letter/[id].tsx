@@ -121,7 +121,7 @@ export default function LetterScreen() {
       }
       if (isNew) {
         Alert.alert(
-          'Sealed 💌',
+          'Sealed',
           `It opens on ${formatDate(saved.open_on)}.${remind ? ' This phone will remind you that morning.' : ' Turn on notifications for EverNest if you want a reminder.'}`,
         );
       }

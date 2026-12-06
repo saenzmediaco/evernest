@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { VoiceRecorder } from '../components/Voice';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CameraIcon, PlayIcon } from '../components/Icons';
+import { CameraIcon, PenIcon, PlayIcon } from '../components/Icons';
 import { Chip, DateField, ErrorText, Field, Label, PrimaryButton } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import {
@@ -429,7 +429,7 @@ export default function AddMilestone() {
               disabled={drafting || busy || story.trim().length < 3}
               style={[s.helpBtn, (drafting || story.trim().length < 3) && { opacity: 0.5 }]}
             >
-              {drafting ? <ActivityIndicator size="small" color={colors.sage} /> : <Text style={s.helpSpark}>✦</Text>}
+              {drafting ? <ActivityIndicator size="small" color={colors.sage} /> : <PenIcon size={16} color={colors.sageDark} />}
               <Text style={s.helpText}>{drafting ? 'Writing…' : 'Help me write it'}</Text>
             </Pressable>
             {beforeDraft !== null && !drafting ? (

@@ -189,7 +189,7 @@ export default function Timeline() {
           <View style={{ marginTop: 12, gap: 10 }}>
             <PhotoCard
               m={flashbacks[0].m}
-              kicker="↺  ON THIS DAY"
+              kicker="ON THIS DAY"
               label={flashbacks[0].label}
               titleSize={20}
               style={{ height: 180 }}
@@ -202,7 +202,7 @@ export default function Timeline() {
         {/* Coming up, like the widget */}
         {suggestions.length ? (
           <View style={{ marginTop: 18 }}>
-            <Text accessibilityRole="header" style={s.kicker}>✦  COMING UP FOR {child.name.toUpperCase()}</Text>
+            <Text accessibilityRole="header" style={s.kicker}>COMING UP FOR {child.name.toUpperCase()}</Text>
             <View style={s.suggestWrap}>
               {suggestions.map((u) => (
                 <Pressable
@@ -224,7 +224,7 @@ export default function Timeline() {
         {birth && todaysActivities(birth).length ? (
           <View style={{ marginTop: 18 }}>
             <Pressable accessibilityRole="button" accessibilityLabel="See all things to try" onPress={() => router.push('/activities')} style={s.kickerRow}>
-              <Text accessibilityRole="header" style={[s.kicker, { marginBottom: 0, flexShrink: 1 }]} numberOfLines={1}>✦  THINGS TO TRY WITH {child.name.toUpperCase()}</Text>
+              <Text accessibilityRole="header" style={[s.kicker, { marginBottom: 0, flexShrink: 1 }]} numberOfLines={1}>THINGS TO TRY WITH {child.name.toUpperCase()}</Text>
               <Text style={s.seeAll}>See all ›</Text>
             </Pressable>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -236,7 +236,6 @@ export default function Timeline() {
                   onPress={() => router.push('/activities')}
                   style={({ pressed }) => [s.activity, pressed && { opacity: 0.8 }]}
                 >
-                  <Text style={s.activityEmoji}>{a.emoji}</Text>
                   <Text style={s.suggestTitle} numberOfLines={1}>{a.title}</Text>
                   <Text style={s.small} numberOfLines={3}>{a.how}</Text>
                 </Pressable>
@@ -393,7 +392,6 @@ const useStyles = makeStyles((colors) => ({
   kickerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, minHeight: 28 },
   seeAll: { ...fonts.bodyBold, fontSize: 13, color: '#EE6A3C' },
   activity: { width: 190, padding: 14, borderRadius: 18, backgroundColor: colors.paper, gap: 3 },
-  activityEmoji: { fontSize: 26, lineHeight: 32, marginBottom: 2 },
   suggestWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   suggest: { width: '48%', flexGrow: 1, minHeight: 64, padding: 12, borderRadius: 18, backgroundColor: colors.paper, gap: 2 },
   suggestTitle: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },

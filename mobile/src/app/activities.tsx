@@ -45,7 +45,6 @@ export default function Activities() {
                 </Text>
                 {b.ideas.map((a) => (
                   <View key={a.title} style={[s.card, i ? { opacity: 0.75 } : null]}>
-                    <Text style={s.emoji}>{a.emoji}</Text>
                     <View style={{ flex: 1, gap: 3 }}>
                       <Text style={s.title}>{a.title}</Text>
                       <Text style={s.how}>{a.how}</Text>
@@ -80,8 +79,7 @@ const useStyles = makeStyles((colors) => ({
   h1: { ...fonts.display, fontSize: 28, color: colors.ink },
   hint: { ...fonts.body, fontSize: 14, color: colors.muted, lineHeight: 20 },
   kicker: { ...fonts.bodyBold, fontSize: 11.5, letterSpacing: 0.4, color: ORANGE, marginLeft: 2 },
-  card: { flexDirection: 'row', gap: 14, padding: 14, borderRadius: 20, backgroundColor: colors.paper },
-  emoji: { fontSize: 30, lineHeight: 36 },
+  card: { flexDirection: 'row', gap: 14, padding: 16, borderRadius: 20, backgroundColor: colors.paper },
   title: { ...fonts.bodyBold, fontSize: 16, color: colors.ink },
   how: { ...fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted },
   save: { ...fonts.bodyBold, fontSize: 13.5, color: ORANGE, marginTop: 4 },
