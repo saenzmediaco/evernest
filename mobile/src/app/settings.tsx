@@ -84,6 +84,7 @@ export default function Settings() {
 
 /** Deletes the account for good, after two confirmations. Apple requires this inside the app. */
 function DeleteAccount({ onDeleted }: { onDeleted: () => Promise<void> }) {
+  const s = useStyles();
   const { colors } = useTheme();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -121,7 +122,9 @@ function DeleteAccount({ onDeleted }: { onDeleted: () => Promise<void> }) {
 
   return (
     <View style={{ gap: 6 }}>
-      <SecondaryButton label={busy ? 'Deleting…' : 'Delete account'} color={colors.danger} onPress={busy ? () => {} : confirm} />
+      <Pressable accessibilityRole="button" onPress={busy ? undefined : confirm} style={{ alignSelf: 'center', padding: 8 }}>
+        <Text style={[s.footLink, { textDecorationLine: 'underline' }]}>{busy ? 'Deleting…' : 'Delete account'}</Text>
+      </Pressable>
       {msg ? <Body style={{ color: colors.danger, textAlign: 'center' }}>{msg}</Body> : null}
     </View>
   );
