@@ -201,27 +201,6 @@ export default function Timeline() {
           </View>
         ) : null}
 
-        {/* Coming up, like the widget */}
-        {suggestions.length ? (
-          <View style={{ marginTop: 18 }}>
-            <Text accessibilityRole="header" style={s.kicker}>COMING UP FOR {child.name.toUpperCase()}</Text>
-            <View style={s.suggestWrap}>
-              {suggestions.map((u) => (
-                <Pressable
-                  key={u.title}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Log ${u.title}, ${u.hint}`}
-                  onPress={() => router.push({ pathname: '/add', params: { title: u.title, category: u.category } })}
-                  style={({ pressed }) => [s.suggest, pressed && { opacity: 0.8 }]}
-                >
-                  <Text style={s.suggestTitle}>{u.title}</Text>
-                  <Text style={s.small}>{u.hint}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-        ) : null}
-
         {/* Play ideas for this age (CDC tips), a few each day */}
         {birth && todaysActivities(birth).length ? (
           <View style={{ marginTop: 18 }}>
@@ -247,7 +226,7 @@ export default function Timeline() {
           </View>
         ) : null}
 
-        {/* More from this day, after Coming up */}
+        {/* More from this day, after Things to try */}
         {flashbacks.length > 1 ? (
           <View style={{ marginTop: 14 }}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
@@ -263,6 +242,27 @@ export default function Timeline() {
                 />
               ))}
             </ScrollView>
+          </View>
+        ) : null}
+
+        {/* Coming up, lower down, above Moments */}
+        {suggestions.length ? (
+          <View style={{ marginTop: 18 }}>
+            <Text accessibilityRole="header" style={s.kicker}>COMING UP FOR {child.name.toUpperCase()}</Text>
+            <View style={s.suggestWrap}>
+              {suggestions.map((u) => (
+                <Pressable
+                  key={u.title}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Log ${u.title}, ${u.hint}`}
+                  onPress={() => router.push({ pathname: '/add', params: { title: u.title, category: u.category } })}
+                  style={({ pressed }) => [s.suggest, pressed && { opacity: 0.8 }]}
+                >
+                  <Text style={s.suggestTitle}>{u.title}</Text>
+                  <Text style={s.small}>{u.hint}</Text>
+                </Pressable>
+              ))}
+            </View>
           </View>
         ) : null}
 
