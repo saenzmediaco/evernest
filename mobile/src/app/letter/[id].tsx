@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../../components/Icons';
 import { Chip, DateField, ErrorText, Field, Label, PrimaryButton, SecondaryButton } from '../../components/ui';
@@ -68,10 +68,12 @@ export default function LetterScreen() {
   const [dropPaths, setDropPaths] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [editing, setEditing] = useState(isNew);
+  const [viewAt, setViewAt] = useState<number | null>(null);
 
-  useEffect(() => {
+  function load() {
     if (isNew || !id) return;
-    getLetter(id)
+    return getLetter(id)
       .then((l) => {
         if (!l) {
           setError('This letter isn’t here anymore, or it’s still sealed.');
@@ -85,7 +87,9 @@ export default function LetterScreen() {
       })
       .catch((e) => setError(e instanceof Error ? e.message : 'Couldn’t open this letter.'))
       .finally(() => setLoading(false));
-  }, [id, isNew]);
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => void load(), [id, isNew]);
 
   if (!child) return null;
   const mine = isNew || letter?.author_id === userId;
@@ -125,7 +129,16 @@ export default function LetterScreen() {
           `It opens on ${formatDate(saved.open_on)}.${remind ? ' This phone will remind you that morning.' : ' Turn on notifications for EverNest if you want a reminder.'}`,
         );
       }
-      router.back();
+      if (isNew) {
+        router.back();
+        return;
+      }
+      // Back to the finished letter, with the saved changes.
+      setNewPhotos([]);
+      setDropPaths([]);
+      await load();
+      setEditing(false);
+      setBusy(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Couldn’t save the letter. Please try again.');
       setBusy(false);
@@ -158,10 +171,36 @@ export default function LetterScreen() {
         <BackIcon />
       </Pressable>
       <Text accessibilityRole="header" style={s.h1} numberOfLines={1}>
-        {isNew ? 'New letter' : mine ? (sealed ? 'Your sealed letter' : 'Your letter') : 'A letter'}
+        {isNew ? 'New letter' : editing ? 'Edit letter' : mine ? (sealed ? 'Your sealed letter' : 'Your letter') : 'A letter'}
       </Text>
+      {!isNew && mine && letter ? (
+        editing ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setTitle(letter.title);
+              setBody(letter.body);
+              setOpenOn(letter.open_on);
+              setAudience(letter.audience);
+              setNewPhotos([]);
+              setDropPaths([]);
+              setError('');
+              setEditing(false);
+            }}
+            style={s.pill}
+          >
+            <Text style={s.pillText}>Cancel</Text>
+          </Pressable>
+        ) : (
+          <Pressable accessibilityRole="button" accessibilityLabel="Edit letter" onPress={() => setEditing(true)} style={[s.pill, s.pillDark]}>
+            <Text style={[s.pillText, { color: '#FFFFFF' }]}>Edit</Text>
+          </Pressable>
+        )
+      ) : null}
     </View>
   );
+
+  const photos = letter?.photo_urls ?? [];
 
   if (loading) {
     return (
@@ -171,8 +210,8 @@ export default function LetterScreen() {
     );
   }
 
-  // Someone else's opened letter: read only.
-  if (!mine || (!isNew && !letter)) {
+  // The finished letter: read only. Parents who wrote it can tap Edit.
+  if (!mine || (!isNew && !letter) || !editing) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.cream }}>
         <ScrollView contentContainerStyle={{ padding: 18, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 28, gap: 14 }}>
@@ -180,16 +219,28 @@ export default function LetterScreen() {
           <ErrorText>{error}</ErrorText>
           {letter ? (
             <View style={s.paper}>
-              <Text style={s.kicker}>To {child.name} · from {letter.author_name} · opened {formatDate(letter.open_on)}</Text>
+              <Text style={s.kicker}>
+                To {child.name} · from {mine ? 'you' : letter.author_name} · {letter.open_on > todayISO() ? `sealed until ${formatDate(letter.open_on)}` : `opened ${formatDate(letter.open_on)}`}
+              </Text>
               {letter.title ? <Text style={s.paperTitle}>{letter.title}</Text> : null}
               <Text style={s.paperBody}>{letter.body}</Text>
-              {(letter.photo_urls ?? []).map((u, i) => (
-                <Image key={u} source={{ uri: u }} style={[s.photo, { transform: [{ rotate: i % 2 ? '1.5deg' : '-1.5deg' }] }]} contentFit="cover" />
+              {photos.map((u, i) => (
+                <Pressable key={u} accessibilityRole="imagebutton" accessibilityLabel={`Photo ${i + 1} of ${photos.length}. Tap to see it full size.`} onPress={() => setViewAt(i)}>
+                  <Image source={{ uri: u }} style={[s.photo, { transform: [{ rotate: i % 2 ? '1.5deg' : '-1.5deg' }] }]} contentFit="cover" />
+                </Pressable>
               ))}
               <Text style={s.small}>Written {formatDate(letter.created_at.slice(0, 10))}</Text>
             </View>
           ) : null}
+          {mine && letter ? (
+            <Text style={[s.small, { textAlign: 'center' }]}>
+              {letter.open_on > todayISO()
+                ? `Only you can read this until ${formatDate(letter.open_on)}. Then ${letter.audience === 'family' ? 'everyone in the nest' : 'the parents'} can read it too.`
+                : `${letter.audience === 'family' ? 'Everyone in the nest' : 'The parents'} can read this letter.`}
+            </Text>
+          ) : null}
         </ScrollView>
+        <PhotoViewer urls={photos} index={viewAt} onClose={() => setViewAt(null)} />
       </View>
     );
   }
@@ -273,7 +324,47 @@ export default function LetterScreen() {
   );
 }
 
+/** Full-screen photos, swipe left and right, tap Done to close. */
+function PhotoViewer({ urls, index, onClose }: { urls: string[]; index: number | null; onClose: () => void }) {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const [swiped, setSwiped] = useState<number | null>(null);
+  const at = swiped ?? index ?? 0;
+  const close = () => {
+    setSwiped(null);
+    onClose();
+  };
+  return (
+    <Modal visible={index !== null} animationType="fade" onRequestClose={close} supportedOrientations={['portrait', 'landscape']}>
+      <View style={{ flex: 1, backgroundColor: '#000' }}>
+        <ScrollView
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          contentOffset={{ x: (index ?? 0) * width, y: 0 }}
+          onMomentumScrollEnd={(e) => setSwiped(Math.round(e.nativeEvent.contentOffset.x / width))}
+        >
+          {urls.map((u) => (
+            <ScrollView key={u} style={{ width, height }} maximumZoomScale={4} minimumZoomScale={1} centerContent showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+              <Image source={{ uri: u }} style={{ width, height }} contentFit="contain" />
+            </ScrollView>
+          ))}
+        </ScrollView>
+        <View style={{ position: 'absolute', top: insets.top + 8, left: 16, right: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={{ color: '#FFFFFF', ...fonts.bodySemi, fontSize: 15 }}>{urls.length > 1 ? `${at + 1} of ${urls.length}` : ''}</Text>
+          <Pressable accessibilityRole="button" onPress={close} hitSlop={10} style={{ paddingHorizontal: 16, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: '#FFFFFF', ...fonts.bodyBold, fontSize: 15 }}>Done</Text>
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 const useStyles = makeStyles((colors) => ({
+  pill: { paddingHorizontal: 16, height: 38, borderRadius: 19, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
+  pillDark: { backgroundColor: colors.ink },
+  pillText: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
   h1: { flex: 1, ...fonts.display, fontSize: 26, color: colors.ink },
