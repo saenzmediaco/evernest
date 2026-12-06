@@ -259,6 +259,7 @@ export default function Timeline() {
                 previewUrl={songs[0].preview_url}
                 kicker={songAge(songs[0].heard_on, child.birthdate, child.name, formatDate(songs[0].heard_on)).toUpperCase()}
                 onPress={() => router.push('/songs')}
+                onEdit={editor ? () => router.push({ pathname: '/song/[id]', params: { id: songs[0].id } }) : undefined}
               />
             ) : (
               <Pressable

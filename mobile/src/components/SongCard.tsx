@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { Linking, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { fonts } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
-import { MusicIcon, PauseIcon, PlayIcon } from './Icons';
+import { MusicIcon, PauseIcon, PenIcon, PlayIcon } from './Icons';
 
 /** The warm orange used for small labels and links across the app (readable in every color scheme). */
 const ORANGE = '#EE6A3C';
@@ -69,6 +69,7 @@ export function SongCard({
   previewUrl,
   linkUrl,
   showLinks,
+  onEdit,
   kicker,
   note,
   onPress,
@@ -81,12 +82,15 @@ export function SongCard({
   linkUrl?: string | null;
   /** Show the Apple Music and Spotify buttons. */
   showLinks?: boolean;
+  /** Parents only: shows an Edit button. */
+  onEdit?: () => void;
   kicker?: string;
   note?: string;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
 }) {
   const s = useStyles();
+  const { colors } = useTheme();
   // Listen links: Apple Music goes to the exact song when we have it; Spotify opens a search for it.
   const query = [title, artist].filter(Boolean).join(' ');
   return (
@@ -107,8 +111,10 @@ export function SongCard({
         {previewUrl ? <SamplePlayButton url={previewUrl} title={title} /> : null}
       </View>
       {note ? <Text style={s.note}>{note}</Text> : null}
-      {showLinks ? (
+      {showLinks || onEdit ? (
         <View style={s.links}>
+          {showLinks ? (
+          <>
           <Pressable
             accessibilityRole="link"
             accessibilityLabel={`Open ${title} in Apple Music`}
@@ -125,6 +131,19 @@ export function SongCard({
           >
             <Text style={s.link}>Spotify</Text>
           </Pressable>
+          </>
+          ) : null}
+          {onEdit ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Edit ${title}`}
+              onPress={onEdit}
+              style={({ pressed }) => [s.linkPill, s.editPill, pressed && { opacity: 0.7 }]}
+            >
+              <PenIcon size={14} color={colors.ink} />
+              <Text style={s.link}>Edit</Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
     </Pressable>
@@ -138,7 +157,8 @@ const useStyles = makeStyles((colors) => ({
   title: { ...fonts.heading, fontSize: 17, color: colors.ink, lineHeight: 21 },
   artist: { ...fonts.body, fontSize: 14, color: colors.muted },
   note: { ...fonts.body, fontSize: 14.5, color: colors.ink, lineHeight: 21 },
-  links: { flexDirection: 'row', gap: 8 },
+  links: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  editPill: { flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 'auto' },
   linkPill: { minHeight: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: colors.paperWarm, justifyContent: 'center' },
   link: { ...fonts.bodyBold, fontSize: 13, color: colors.ink },
   play: { backgroundColor: colors.coral, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },

@@ -75,7 +75,7 @@ export default function Songs() {
             showLinks
             kicker={(i === 0 ? 'NOW · ' : '') + songAge(song.heard_on, child.birthdate, child.name, formatDate(song.heard_on)).toUpperCase()}
             note={song.note}
-            onPress={editor ? () => open(song.id) : undefined}
+            onEdit={editor ? () => open(song.id) : undefined}
             style={i === 0 ? s.current : undefined}
           />
         ))}
