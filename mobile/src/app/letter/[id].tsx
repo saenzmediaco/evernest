@@ -10,6 +10,7 @@ import { useApp } from '../../lib/AppContext';
 import { deleteLetter, getLetter, type Letter, type LocalMedia, saveLetter } from '../../lib/data';
 import { formatDate, fromISODate, toISODate, todayISO } from '../../lib/dates';
 import { cancelLetterReminder, scheduleLetterReminder } from '../../lib/reminders';
+import { deleteLetterDraft, getLetterDraft, newDraftId, saveLetterDraft } from '../../lib/drafts';
 import { fonts } from '../../theme';
 import { makeStyles, useTheme } from '../../lib/ThemeContext';
 
@@ -53,7 +54,7 @@ export default function LetterScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { child, userId } = useApp();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, draft } = useLocalSearchParams<{ id: string; draft?: string }>();
   const isNew = id === 'new';
   const birth = child?.birthdate ?? null;
   const shortcuts = useMemo(() => presets(birth), [birth]);
@@ -70,6 +71,22 @@ export default function LetterScreen() {
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(isNew);
   const [viewAt, setViewAt] = useState<number | null>(null);
+  const [draftId] = useState(() => (typeof draft === 'string' && draft ? draft : newDraftId()));
+  const [fromDraft, setFromDraft] = useState(false);
+
+  // Reopen a saved draft.
+  useEffect(() => {
+    if (!isNew || typeof draft !== 'string' || !draft) return;
+    getLetterDraft(draft).then((d) => {
+      if (!d) return;
+      setTitle(d.title);
+      setBody(d.body);
+      setOpenOn(d.openOn);
+      setAudience(d.audience);
+      setNewPhotos(d.photos.map((uri) => ({ uri, type: 'photo' as const })));
+      setFromDraft(true);
+    });
+  }, [isNew, draft]);
 
   function load() {
     if (isNew || !id) return;
@@ -130,6 +147,7 @@ export default function LetterScreen() {
         );
       }
       if (isNew) {
+        await deleteLetterDraft(draftId).catch(() => {});
         router.back();
         return;
       }
@@ -143,6 +161,46 @@ export default function LetterScreen() {
       setError(e instanceof Error ? e.message : 'Couldn’t save the letter. Please try again.');
       setBusy(false);
     }
+  }
+
+  async function saveDraft() {
+    if (!child) return;
+    try {
+      await saveLetterDraft({ id: draftId, childId: child.id, title: title.trim(), body, openOn, audience, photos: newPhotos.map((p) => p.uri) });
+      router.back();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Couldn’t save the draft.');
+    }
+  }
+
+  function goBack() {
+    if (!isNew || (!body.trim() && !title.trim() && newPhotos.length === 0)) {
+      router.back();
+      return;
+    }
+    Alert.alert('Save as a draft?', 'You can finish it later. Drafts stay on this phone until you seal them.', [
+      { text: 'Save draft', onPress: saveDraft },
+      {
+        text: fromDraft ? 'Don’t save changes' : 'Discard',
+        style: 'destructive',
+        onPress: () => router.back(),
+      },
+      { text: 'Keep writing', style: 'cancel' },
+    ]);
+  }
+
+  function discardDraft() {
+    Alert.alert('Delete this draft?', 'It can’t be brought back.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          await deleteLetterDraft(draftId).catch(() => {});
+          router.back();
+        },
+      },
+    ]);
   }
 
   function remove() {
@@ -167,11 +225,11 @@ export default function LetterScreen() {
 
   const header = (
     <View style={s.top}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={s.back}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={goBack} style={s.back}>
         <BackIcon />
       </Pressable>
       <Text accessibilityRole="header" style={s.h1} numberOfLines={1}>
-        {isNew ? 'New letter' : editing ? 'Edit letter' : mine ? (sealed ? 'Your sealed letter' : 'Your letter') : 'A letter'}
+        {isNew ? (fromDraft ? 'Draft letter' : 'New letter') : editing ? 'Edit letter' : mine ? (sealed ? 'Your sealed letter' : 'Your letter') : 'A letter'}
       </Text>
       {!isNew && mine && letter ? (
         editing ? (
@@ -318,6 +376,8 @@ export default function LetterScreen() {
 
         <ErrorText>{error}</ErrorText>
         <PrimaryButton label={busy ? 'Saving…' : isNew ? 'Seal the letter' : 'Save changes'} onPress={save} busy={busy} disabled={!body.trim()} />
+        {isNew ? <SecondaryButton label="Save as draft" onPress={() => (body.trim() || title.trim() ? saveDraft() : setError('Write something first.'))} /> : null}
+        {isNew && fromDraft ? <SecondaryButton label="Delete draft" color={colors.muted} onPress={discardDraft} /> : null}
         {!isNew && letter ? <SecondaryButton label="Delete letter" color={colors.muted} onPress={remove} /> : null}
       </ScrollView>
     </KeyboardAvoidingView>

@@ -2,12 +2,13 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BackIcon, EnvelopeIcon, LockIcon } from '../components/Icons';
+import { BackIcon, EnvelopeIcon, LockIcon, PenIcon } from '../components/Icons';
 import { Illustration } from '../components/Illustration';
 import { ErrorText, PrimaryButton } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import { listLetters, listSealedLetters, type Letter, type SealedLetter } from '../lib/data';
 import { formatDate, todayISO } from '../lib/dates';
+import { listLetterDrafts, type LetterDraft } from '../lib/drafts';
 import { fonts } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 
@@ -20,11 +21,13 @@ export default function Letters() {
   const [letters, setLetters] = useState<Letter[] | null>(null);
   const [sealed, setSealed] = useState<SealedLetter[]>([]);
   const [error, setError] = useState('');
+  const [drafts, setDrafts] = useState<LetterDraft[]>([]);
 
   useFocusEffect(
     useCallback(() => {
       if (!child) return;
       setError('');
+      listLetterDrafts(child.id).then(setDrafts);
       Promise.all([listLetters(child.id), listSealedLetters(child.id)])
         .then(([l, s]) => {
           setLetters(l);
@@ -58,7 +61,24 @@ export default function Letters() {
         <ErrorText>{error}</ErrorText>
         {letters === null ? <ActivityIndicator color={colors.sage} style={{ marginTop: 24 }} /> : null}
 
-        {letters !== null && !error && opened.length + mine.length + others.length === 0 ? (
+        {drafts.length ? <Text style={s.h2}>Drafts</Text> : null}
+        {drafts.map((d) => (
+          <Pressable
+            key={d.id}
+            accessibilityRole="button"
+            accessibilityLabel={`Draft: ${d.title || 'untitled letter'}. Tap to keep writing.`}
+            onPress={() => router.push({ pathname: '/letter/[id]', params: { id: 'new', draft: d.id } })}
+            style={({ pressed }) => [s.card, s.cardDraft, pressed && { opacity: 0.85 }]}
+          >
+            <View style={s.iconWrap}><PenIcon size={18} color={colors.muted} /></View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={s.title} numberOfLines={1}>{d.title || d.body.trim().split('\n')[0] || 'Untitled letter'}</Text>
+              <Text style={s.hint}>Draft · edited {formatDate(d.updatedAt.slice(0, 10))} · not sealed yet</Text>
+            </View>
+          </Pressable>
+        ))}
+
+        {letters !== null && !error && drafts.length + opened.length + mine.length + others.length === 0 ? (
           <View style={s.empty}>
             <Illustration name="envelope" size={110} tinted={false} />
             <Text style={s.emptyTitle}>No letters yet</Text>
@@ -111,6 +131,7 @@ const useStyles = makeStyles((colors) => ({
   hint: { ...fonts.body, fontSize: 13, color: colors.muted, lineHeight: 19 },
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 22, backgroundColor: colors.paper, borderWidth: 2, borderColor: colors.line },
   cardOpen: { borderColor: colors.coral, backgroundColor: colors.letter },
+  cardDraft: { borderStyle: 'dashed' },
   iconWrap: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
   title: { ...fonts.heading, fontSize: 17, color: colors.ink },
   empty: { alignItems: 'center', gap: 6, padding: 24, borderRadius: 22, backgroundColor: colors.paper, marginTop: 6 },
