@@ -123,7 +123,7 @@ function DeleteAccount({ onDeleted }: { onDeleted: () => Promise<void> }) {
   return (
     <View style={{ gap: 6 }}>
       <Pressable accessibilityRole="button" onPress={busy ? undefined : confirm} style={{ alignSelf: 'center', padding: 8 }}>
-        <Text style={[s.footLink, { textDecorationLine: 'underline' }]}>{busy ? 'Deleting…' : 'Delete account'}</Text>
+        <Text style={[s.footLink, { color: colors.danger, textDecorationLine: 'underline' }]}>{busy ? 'Deleting…' : 'Delete account'}</Text>
       </Pressable>
       {msg ? <Body style={{ color: colors.danger, textAlign: 'center' }}>{msg}</Body> : null}
     </View>
