@@ -121,6 +121,8 @@ export function AppProvider({ children: content }: { children: ReactNode }) {
         setKids([]);
         setCurrentId(null);
         setMyName(null);
+        // Forget whose nests were loaded, so signing back in waits for them instead of flashing "Start a nest".
+        setLoadedFor(null);
         AsyncStorage.removeItem(CURRENT_KEY).catch(() => {});
       },
     }),
