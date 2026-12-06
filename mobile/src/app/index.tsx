@@ -25,10 +25,14 @@ import { CountUp, FadeIn, PressableScale } from '../components/Motion';
 import { MomentGridSkeleton } from '../components/Skeleton';
 import { tick } from '../lib/haptics';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
-import { NestSymbol } from '../components/Logo';
+import { Logo, NestSymbol } from '../components/Logo';
+import { LinearGradient } from 'expo-linear-gradient';
 import { ChildAvatar } from '../components/ChildAvatar';
 
 import { Illustration } from '../components/Illustration';
+
+/** The + and links stay brand Coral in every color theme, to match the + button. */
+const BRAND_CORAL = '#F06455';
 
 export default function Timeline() {
   const s = useStyles();
@@ -132,6 +136,9 @@ export default function Timeline() {
           />
         }
       >
+        {/* The EverNest logo at the top of Home */}
+        <Logo color={colors.ink} size={34} style={{ alignSelf: 'flex-start', marginBottom: 14, marginLeft: 2 }} />
+
         {/* Big age, as before (not a widget card) */}
         {age && age.unit.includes(', ') ? (
           // From the first birthday: years and months side by side, both numbers the same big size.
@@ -271,7 +278,7 @@ export default function Timeline() {
                 onPress={() => router.push({ pathname: '/song/[id]', params: { id: 'new' } })}
                 style={({ pressed }) => [s.songPrompt, lift(mode), pressed && { opacity: 0.85 }]}
               >
-                <View style={s.songPromptIcon}><MusicIcon size={22} color={colors.coral} /></View>
+                <View style={s.songPromptIcon}><MusicIcon size={22} color={BRAND_CORAL} /></View>
                 <View style={{ flex: 1 }}>
                   <Text style={s.suggestTitle}>What’s {child.name} listening to?</Text>
                   <Text style={s.small}>Save the song on repeat at this age.</Text>
@@ -409,6 +416,13 @@ export default function Timeline() {
         )}
       </ScrollView>
       <BottomBar active="timeline" />
+      {/* Soft fade under the floating buttons so scrolled content doesn't show through behind them */}
+      <LinearGradient
+        pointerEvents="none"
+        colors={[colors.cream, colors.cream, `${colors.cream}00`]}
+        locations={[0, 0.6, 1]}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + 64 }}
+      />
       {/* Floating glass header: whose nest, albums, search, settings */}
       <View pointerEvents="box-none" style={[s.topRow, s.topFloat, { top: insets.top + 6 }]}>
         <Pressable accessibilityRole="button" accessibilityHint="Switch to another child's nest" onPress={switchNest} style={{ flexShrink: 1 }}>
@@ -469,13 +483,13 @@ const useStyles = makeStyles((colors) => ({
   tileBig: { width: '100%', aspectRatio: 1.35 },
   tile: { width: '48.4%', aspectRatio: 0.9, borderRadius: radius.md },
   next: { alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.paper, borderRadius: radius.md },
-  nextCircle: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.coral, alignItems: 'center', justifyContent: 'center' },
+  nextCircle: { width: 52, height: 52, borderRadius: 26, backgroundColor: BRAND_CORAL, alignItems: 'center', justifyContent: 'center' },
   nextPlus: { ...fonts.body, fontSize: 32, lineHeight: 36, color: '#FFFFFF' },
   nextText: { ...fonts.bodyBold, fontSize: 14, color: colors.ink },
   draft: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, paddingRight: 16, maxWidth: 260, borderRadius: 18, backgroundColor: colors.paper, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.line },
   draftThumb: { width: 44, height: 44, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.paperWarm },
   kickerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, minHeight: 28 },
-  seeAll: { ...fonts.bodyBold, fontSize: 13, color: colors.coral },
+  seeAll: { ...fonts.bodyBold, fontSize: 13, color: BRAND_CORAL },
   activity: { width: 190, padding: 12, borderRadius: radius.md, backgroundColor: colors.paper, gap: 3 },
   suggestWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   suggest: { width: '48%', flexGrow: 1, minHeight: 64, padding: 12, borderRadius: radius.md, backgroundColor: colors.paper, gap: 2 },

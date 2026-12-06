@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { AccessibilityInfo, Animated, Easing, Pressable, Text, type GestureResponderEvent } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, type GestureResponderEvent } from 'react-native';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -11,19 +11,24 @@ type ScaleProps = ComponentProps<typeof Pressable> & { scaleTo?: number };
  */
 export function PressableScale({ scaleTo = 0.97, onPressIn, onPressOut, style, ...rest }: ScaleProps) {
   const [scale] = useState(() => new Animated.Value(1));
+  const [pressed, setPressed] = useState(false);
   const spring = (to: number) => Animated.spring(scale, { toValue: to, useNativeDriver: true, speed: 40, bounciness: to === 1 ? 8 : 0 }).start();
+  // Animated components can't take a style function, so work out the style here and hand over a plain one.
+  const resolved = StyleSheet.flatten(typeof style === 'function' ? style({ pressed }) : style) ?? {};
   return (
     <AnimatedPressable
       {...rest}
       onPressIn={(e: GestureResponderEvent) => {
+        setPressed(true);
         spring(scaleTo);
         onPressIn?.(e);
       }}
       onPressOut={(e: GestureResponderEvent) => {
+        setPressed(false);
         spring(1);
         onPressOut?.(e);
       }}
-      style={(state: { pressed: boolean }) => [typeof style === 'function' ? style(state as never) : style, { transform: [{ scale }] }]}
+      style={[resolved, { transform: [{ scale }] }]}
     />
   );
 }
