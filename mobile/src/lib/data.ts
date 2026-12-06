@@ -73,7 +73,8 @@ export type LocalMedia = {
 };
 
 const BUCKET = 'media';
-const LINK_SECONDS = 60 * 60 * 6;
+// Links to private files last an hour, so someone removed from a nest soon loses access.
+const LINK_SECONDS = 60 * 60;
 
 /** Thrown when something needs EverNest Plus; screens show the Plus screen for its reason. */
 export class PlusRequiredError extends Error {
@@ -254,9 +255,12 @@ export async function cancelInvite(id: string): Promise<void> {
 
 /** Returns the joined child's id. */
 export async function joinWithCode(code: string): Promise<string> {
-  const { data, error } = await supabase.rpc('join_with_code', { invite_code: code });
+  // Database step 11. Wrong codes come back as { error } so the try is still counted.
+  const { data, error } = await supabase.rpc('join_nest', { invite_code: code });
   fail(error);
-  return data as string;
+  const out = (data ?? {}) as { child_id?: string; error?: string };
+  if (!out.child_id) throw new Error(out.error ?? 'That code didn’t work. Check it and try again.');
+  return out.child_id;
 }
 
 // ---------- Milestones ----------

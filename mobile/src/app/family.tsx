@@ -178,7 +178,7 @@ export default function Family() {
           {editor && (
             <View style={s.card}>
               <Text style={s.h2}>Invite someone</Text>
-              <Body muted>You’ll get a 6-letter code to send by text, WhatsApp or email. It works once and lasts 14 days.</Body>
+              <Body muted>You’ll get an 8-letter code to send by text, WhatsApp or email. It works once and lasts 3 days.</Body>
               <Field label="Who is it for? (just for you)" value={inviteFor} onChangeText={setInviteFor} placeholder="e.g. Aunt Lena" maxLength={60} />
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 {(owner ? (['coparent', 'family'] as const) : (['family'] as const)).map((r) => (

@@ -106,15 +106,15 @@ export default function Setup() {
           </>
         ) : (
           <>
-            <Body muted>Someone invited you? Type the 6-letter code from their message.</Body>
+            <Body muted>Someone invited you? Type the code from their message.</Body>
             <Field
               label="Invite code"
               value={code}
               onChangeText={(t) => setCode(t.toUpperCase())}
-              placeholder="e.g. KD8AC9"
+              placeholder="e.g. KD8AC9TX"
               autoCapitalize="characters"
               autoCorrect={false}
-              maxLength={8}
+              maxLength={12}
               style={{ ...fonts.bodyBold, fontSize: 20, letterSpacing: 4 }}
             />
           </>
