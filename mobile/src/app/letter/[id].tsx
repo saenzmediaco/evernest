@@ -7,7 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../../components/Icons';
 import { Chip, DateField, ErrorText, Field, Label, PrimaryButton, SecondaryButton } from '../../components/ui';
 import { useApp } from '../../lib/AppContext';
-import { deleteLetter, getLetter, type Letter, type LocalMedia, saveLetter } from '../../lib/data';
+import { deleteLetter, getLetter, isPlusError, type Letter, type LocalMedia, saveLetter } from '../../lib/data';
+import { usePlan } from '../../lib/PlanContext';
 import { formatDate, fromISODate, toISODate, todayISO } from '../../lib/dates';
 import { cancelLetterReminder, scheduleLetterReminder } from '../../lib/reminders';
 import { deleteLetterDraft, getLetterDraft, newDraftId, saveLetterDraft } from '../../lib/drafts';
@@ -54,6 +55,7 @@ export default function LetterScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { child, userId } = useApp();
+  const plan = usePlan();
   const { id, draft } = useLocalSearchParams<{ id: string; draft?: string }>();
   const isNew = id === 'new';
   const birth = child?.birthdate ?? null;
@@ -158,6 +160,14 @@ export default function LetterScreen() {
       setEditing(false);
       setBusy(false);
     } catch (e) {
+      if (isPlusError(e) && isNew) {
+        // Over the free letter limit: keep it as a draft, then show what Plus adds.
+        await saveLetterDraft({ id: draftId, childId: child.id, title: title.trim(), body, openOn, audience, photos: newPhotos.map((p) => p.uri) }).catch(() => {});
+        setBusy(false);
+        router.back();
+        plan.handleError(e);
+        return;
+      }
       setError(e instanceof Error ? e.message : 'Couldn’t save the letter. Please try again.');
       setBusy(false);
     }

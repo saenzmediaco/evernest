@@ -10,6 +10,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PrimaryButton } from '../components/ui';
 import { AppProvider, useApp } from '../lib/AppContext';
 import { handleAuthLink } from '../lib/authLinks';
+import { PlanProvider } from '../lib/PlanContext';
 import { isConfigured } from '../lib/supabase';
 import { fonts } from '../theme';
 import { ThemeProvider, useTheme } from '../lib/ThemeContext';
@@ -34,10 +35,12 @@ export default function RootLayout() {
         </ThemeProvider>
       ) : (
         <AppProvider>
-          <ChildTheme>
-            <ThemedStatusBar />
-            <Routes fontsLoaded={fontsLoaded} />
-          </ChildTheme>
+          <PlanProvider>
+            <ChildTheme>
+              <ThemedStatusBar />
+              <Routes fontsLoaded={fontsLoaded} />
+            </ChildTheme>
+          </PlanProvider>
         </AppProvider>
       )}
     </SafeAreaProvider>
@@ -136,6 +139,7 @@ function Routes({ fontsLoaded }: { fontsLoaded: boolean }) {
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="setup" options={{ presentation: child ? 'modal' : undefined }} />
         <Stack.Screen name="reset-password" />
+        <Stack.Screen name="plus" options={{ presentation: 'modal' }} />
       </Stack.Protected>
     </Stack>
   );

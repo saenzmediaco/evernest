@@ -6,6 +6,7 @@ import { BackIcon, EnvelopeIcon, LockIcon, PenIcon } from '../components/Icons';
 import { Illustration } from '../components/Illustration';
 import { ErrorText, PrimaryButton } from '../components/ui';
 import { useApp } from '../lib/AppContext';
+import { usePlan } from '../lib/PlanContext';
 import { listLetters, listSealedLetters, type Letter, type SealedLetter } from '../lib/data';
 import { formatDate, todayISO } from '../lib/dates';
 import { listLetterDrafts, type LetterDraft } from '../lib/drafts';
@@ -18,6 +19,7 @@ export default function Letters() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { child, userId } = useApp();
+  const plan = usePlan();
   const [letters, setLetters] = useState<Letter[] | null>(null);
   const [sealed, setSealed] = useState<SealedLetter[]>([]);
   const [error, setError] = useState('');
@@ -57,7 +59,7 @@ export default function Letters() {
           <Text accessibilityRole="header" style={s.h1}>Letters to {child.name}</Text>
         </View>
         <Text style={s.hint}>Write a letter now and seal it until a date you pick, like a birthday. Until then, only you can read it.</Text>
-        <PrimaryButton label="Write a letter" onPress={() => open('new')} />
+        <PrimaryButton label="Write a letter" onPress={() => plan.allow('letter') && open('new')} />
         <ErrorText>{error}</ErrorText>
         {letters === null ? <ActivityIndicator color={colors.sage} style={{ marginTop: 24 }} /> : null}
 

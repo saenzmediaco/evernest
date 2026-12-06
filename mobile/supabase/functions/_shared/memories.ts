@@ -44,6 +44,19 @@ export async function overDailyLimit(db: SupabaseClient, userId: string): Promis
   return (count ?? 0) >= limit;
 }
 
+const PLUS_MESSAGES: Record<string, string> = {
+  ask: 'Asking about memories is part of EverNest Plus.',
+  story: 'You’ve used this month’s free story help. EverNest Plus makes it unlimited.',
+  recap: 'Your free recap is used. EverNest Plus writes one every month.',
+};
+
+/** Null when this AI feature is allowed on the person's plan, or a 402 reply asking for EverNest Plus. */
+export async function needsPlus(db: SupabaseClient, childId: string, feature: 'ask' | 'story' | 'recap'): Promise<Response | null> {
+  const { data, error } = await db.rpc('ai_allowed', { cid: childId, feature });
+  if (error || !data || data === 'ok') return null; // plans not set up yet (step 8): don't block
+  return json({ error: PLUS_MESSAGES[feature] ?? 'This is part of EverNest Plus.', plus: String(data) }, 402);
+}
+
 export async function logUsage(db: SupabaseClient, userId: string, childId: string, feature: string, usage: { input_tokens?: number; output_tokens?: number }) {
   await db
     .from('ai_usage')

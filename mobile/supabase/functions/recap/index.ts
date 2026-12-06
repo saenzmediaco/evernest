@@ -1,6 +1,6 @@
 // EverNest monthly recap: writes a short story of one month from the moments the whole family can see.
 // POST { childId, month: 'YYYY-MM', today?: 'YYYY-MM-DD' } -> { recap } (saved as a draft the parent can edit)
-import { Anthropic, anthropic, caller, cors, json, loadChild, loadMemories, logUsage, MODEL, memoryLine, overDailyLimit, replyText } from '../_shared/memories.ts';
+import { Anthropic, anthropic, caller, cors, json, loadChild, loadMemories, logUsage, MODEL, memoryLine, needsPlus, overDailyLimit, replyText } from '../_shared/memories.ts';
 
 const SCHEMA = {
   type: 'object',
@@ -53,6 +53,8 @@ Deno.serve(async (req) => {
 
   const child = await loadChild(db, body.childId);
   if (!child) return json({ error: 'That nest wasn’t found.' }, 404);
+  const plusReply = await needsPlus(db, child.id, 'recap');
+  if (plusReply) return plusReply;
 
   // Only moments the whole family can see, so a recap is always safe to share.
   const memories = await loadMemories(db, child.id, from, to, true);

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../components/Icons';
 import { MomentRow } from '../components/MomentRow';
 import { useApp } from '../lib/AppContext';
+import { usePlan } from '../lib/PlanContext';
 import { askMemories, type AskTurn, getMilestonesByIds, type Milestone } from '../lib/data';
 import { todayISO } from '../lib/dates';
 import { fonts } from '../theme';
@@ -18,6 +19,7 @@ export default function Ask() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { child, userId } = useApp();
+  const plan = usePlan();
   const params = useLocalSearchParams<{ q?: string }>();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState('');
@@ -36,6 +38,7 @@ export default function Ask() {
   async function ask(question: string) {
     const q = question.trim();
     if (!child || !q || busy) return;
+    if (!plan.allow('ask')) return;
     const history: AskTurn[] = turns.filter((t) => !t.error).map((t) => ({ role: t.role, content: t.text }));
     setTurns((list) => [...list, { role: 'user', text: q }]);
     setDraft('');
@@ -45,6 +48,11 @@ export default function Ask() {
       const moments = await getMilestonesByIds(res.moment_ids, userId ?? undefined).catch(() => []);
       setTurns((list) => [...list, { role: 'assistant', text: res.answer, moments, found: res.found }]);
     } catch (e) {
+      if (plan.handleError(e)) {
+        setTurns((list) => list.slice(0, -1));
+        setDraft(q);
+        return;
+      }
       setTurns((list) => [...list, { role: 'assistant', text: e instanceof Error ? e.message : 'Something went wrong. Please try again.', error: true }]);
     } finally {
       setBusy(false);

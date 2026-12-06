@@ -1,7 +1,7 @@
 // EverNest milestone story: turns a parent's quick notes about one moment into a short story.
 // POST { childId, title, category, happenedOn, place, people: string[], notes } -> { story }
 // It only rewrites what the parent gave; it never adds events, feelings or details.
-import { Anthropic, ageText, anthropic, caller, cors, json, loadChild, logUsage, MODEL, overDailyLimit, replyText } from '../_shared/memories.ts';
+import { Anthropic, ageText, anthropic, caller, cors, json, loadChild, logUsage, MODEL, needsPlus, overDailyLimit, replyText } from '../_shared/memories.ts';
 
 const SCHEMA = {
   type: 'object',
@@ -42,6 +42,8 @@ Deno.serve(async (req) => {
 
   const child = await loadChild(db, childId);
   if (!child) return json({ error: 'That nest wasn’t found.' }, 404);
+  const plusReply = await needsPlus(db, child.id, 'story');
+  if (plusReply) return plusReply;
 
   const happenedOn = /^\d{4}-\d{2}-\d{2}$/.test(clip(body.happenedOn, 10)) ? clip(body.happenedOn, 10) : '';
   const people = Array.isArray(body.people) ? body.people.map((p) => clip(p, 60)).filter(Boolean).slice(0, 20) : [];

@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } fro
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Body, DateField, ErrorText, Field, PrimaryButton, SecondaryButton, Title } from '../components/ui';
 import { useApp } from '../lib/AppContext';
+import { markWelcomePending, usePlan } from '../lib/PlanContext';
 import { createChild, joinWithCode, setMyName } from '../lib/data';
 import { todayISO } from '../lib/dates';
 import { fonts } from '../theme';
@@ -18,6 +19,7 @@ export default function Setup() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { child, userId, myName, setMyNameLocal, reloadChildren, signOut } = useApp();
+  const plan = usePlan();
   const [firstTime] = useState(!child);
 
   // After the first nest is ready, go straight to its timeline.
@@ -37,6 +39,8 @@ export default function Setup() {
 
   async function go() {
     if (!userId) return;
+    // A second child needs EverNest Plus (after launch, or while previewing the free plan).
+    if (mode === 'start' && !plan.allow('child')) return;
     setBusy(true);
     setError('');
     try {
@@ -45,11 +49,15 @@ export default function Setup() {
         setMyNameLocal(yourName.trim());
       }
       const id = mode === 'start' ? (await createChild(name.trim(), birth)).id : await joinWithCode(code);
+      if (firstTime && mode === 'start' && plan.active) await markWelcomePending();
       await reloadChildren(id);
+      plan.refresh();
       if (!firstTime) router.back();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
       setBusy(false);
+      // Someone joining with a code never sees a sales screen, only the reason.
+      if (mode === 'start' && plan.handleError(e)) return;
+      setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
     }
   }
 

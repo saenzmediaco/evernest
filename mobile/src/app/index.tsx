@@ -11,6 +11,7 @@ import { listMomentDrafts, type MomentDraft } from '../lib/drafts';
 import { Image } from 'expo-image';
 import { ErrorText, PrimaryButton } from '../components/ui';
 import { useApp } from '../lib/AppContext';
+import { openPlus, takeWelcomePending, usePlan } from '../lib/PlanContext';
 import { canEdit, CATEGORIES, nestTitle, listMilestones, type Milestone } from '../lib/data';
 import { ageParts, formatDate, todayISO } from '../lib/dates';
 import { onThisDay } from '../lib/onthisday';
@@ -48,12 +49,20 @@ export default function Timeline() {
 
   // Reload whenever this screen comes back into view (after adding, editing or deleting).
   const [drafts, setDrafts] = useState<MomentDraft[]>([]);
+  const { active: paywallOn, plus, refresh: refreshPlan } = usePlan();
   useFocusEffect(
     useCallback(() => {
       load();
+      refreshPlan();
       if (child) listMomentDrafts(child.id).then(setDrafts);
-    }, [load, child]),
+    }, [load, child, refreshPlan]),
   );
+
+  // Once, after the first nest is started: a skippable look at what Plus adds.
+  useEffect(() => {
+    if (!paywallOn || plus || !editor) return;
+    takeWelcomePending().then((show) => show && openPlus('welcome'));
+  }, [paywallOn, plus, editor]);
 
   const all = useMemo(() => items ?? [], [items]);
   const visible = useMemo(() => all.filter((m) => filter === 'All' || m.category === filter), [all, filter]);

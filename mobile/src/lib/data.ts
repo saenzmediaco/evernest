@@ -75,8 +75,20 @@ export type LocalMedia = {
 const BUCKET = 'media';
 const LINK_SECONDS = 60 * 60 * 6;
 
+/** Thrown when something needs EverNest Plus; screens show the Plus screen for its reason. */
+export class PlusRequiredError extends Error {
+  constructor(public reason: string, message: string) {
+    super(message);
+  }
+}
+
+export const isPlusError = (e: unknown): e is PlusRequiredError => e instanceof PlusRequiredError;
+
 function fail(error: { message: string } | null): void {
-  if (error) throw new Error(error.message);
+  if (!error) return;
+  const m = /PLUS_REQUIRED:(\w+)\s*(.*)/.exec(error.message);
+  if (m) throw new PlusRequiredError(m[1], m[2] || 'This is part of EverNest Plus.');
+  throw new Error(error.message);
 }
 
 // ---------- Children ----------
@@ -427,7 +439,8 @@ export async function createMilestone(
   if (error) {
     await removeMedia(mediaPath);
     await removeMedia(voicePath);
-    throw new Error(voiceMissing(error.message) ? VOICE_SETUP : error.message);
+    fail(voiceMissing(error.message) ? { message: VOICE_SETUP } : error);
+    throw new Error(error.message);
   }
   return data as Milestone;
 }
@@ -480,7 +493,8 @@ export async function updateMilestone(
   if (error) {
     if (media) await removeMedia(mediaPath);
     if (voiceChange.kind === 'new') await removeMedia(voicePath);
-    throw new Error(voiceMissing(error.message) ? VOICE_SETUP : error.message);
+    fail(voiceMissing(error.message) ? { message: VOICE_SETUP } : error);
+    throw new Error(error.message);
   }
   if (mediaPath !== existing.media_path) await removeMedia(existing.media_path);
   if (voicePath !== (existing.voice_path ?? null)) await removeMedia(existing.voice_path);
@@ -525,7 +539,7 @@ export async function addExtraMedia(m: Pick<Milestone, 'id' | 'child_id'>, files
       .insert({ milestone_id: m.id, child_id: m.child_id, media_path: path, media_type: files[i].type, position: startAt + i });
     if (error) {
       await removeMedia(path);
-      throw new Error(error.message);
+      fail(error);
     }
   }
 }
@@ -699,8 +713,11 @@ async function callFunction<T>(name: string, body: Record<string, unknown>): Pro
     const ctx = (error as { context?: Response }).context;
     let message = '';
     try {
-      message = ctx ? ((await ctx.json()) as { error?: string }).error ?? '' : '';
-    } catch {
+      const body = ctx ? ((await ctx.json()) as { error?: string; plus?: string }) : {};
+      message = body.error ?? '';
+      if (body.plus) throw new PlusRequiredError(body.plus, message || 'This is part of EverNest Plus.');
+    } catch (e) {
+      if (e instanceof PlusRequiredError) throw e;
       // Not JSON: fall through to the general message.
     }
     if (!message && /not found|404/i.test(error.message)) message = 'The AI assistant isn’t installed on the server yet.';
@@ -898,4 +915,44 @@ export async function deleteLetter(l: Letter): Promise<void> {
   const { error } = await supabase.from('future_letters').delete().eq('id', l.id);
   fail(error);
   if (l.photo_paths.length) await supabase.storage.from(LETTERS).remove(l.photo_paths);
+}
+
+// ---------- EverNest Plus ----------
+
+export type PlanLimits = {
+  children: number;
+  videos: number;
+  video_seconds: number;
+  family: number;
+  story_month: number;
+  ask: number;
+  recaps: number;
+  letters: number;
+  themes: number;
+};
+
+export type PlanUsage = { children: number; videos: number; family: number; letters: number; story_month: number; recaps: number };
+
+export type PlanInfo = {
+  /** False until the paywall is switched on at launch: everyone has Plus until then. */
+  live: boolean;
+  /** This person, or this nest's parents, have Plus. */
+  plus: boolean;
+  /** This person pays themselves (or has lifetime). */
+  own: boolean;
+  source: string | null;
+  expires_at: string | null;
+  will_renew: boolean | null;
+  limits: PlanLimits;
+  usage: PlanUsage;
+};
+
+export const FREE_LIMITS: PlanLimits = { children: 1, videos: 10, video_seconds: 60, family: 5, story_month: 5, ask: 0, recaps: 1, letters: 1, themes: 2 };
+
+/** The plan, free limits and usage for this nest. Null until the step 8 database update is run. */
+export async function getPlan(childId: string | null): Promise<PlanInfo | null> {
+  const { data, error } = await supabase.rpc('my_plan', { cid: childId });
+  if (error || !data) return null;
+  const p = data as PlanInfo;
+  return { ...p, limits: { ...FREE_LIMITS, ...(p.limits ?? {}) } };
 }

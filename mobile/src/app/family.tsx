@@ -6,6 +6,7 @@ import { BottomBar, useBottomBarSpace } from '../components/BottomBar';
 import { GearIcon } from '../components/Icons';
 import { Body, ErrorText, Field, PrimaryButton, Title } from '../components/ui';
 import { useApp } from '../lib/AppContext';
+import { usePlan } from '../lib/PlanContext';
 import {
   cancelInvite,
   canEdit,
@@ -35,6 +36,7 @@ export default function Family() {
   const insets = useSafeAreaInsets();
   const barSpace = useBottomBarSpace();
   const { child, userId, myName, reloadChildren } = useApp();
+  const plan = usePlan();
   const editor = canEdit(child?.role);
   const owner = child?.role === 'owner';
 
@@ -75,6 +77,7 @@ export default function Family() {
   }
 
   async function makeInvite() {
+    if (inviteRole === 'family' && !plan.allow('family')) return;
     setInviting(true);
     setError('');
     try {
@@ -83,6 +86,7 @@ export default function Family() {
       setInvites((list) => [inv, ...list]);
       shareInvite(inv);
     } catch (e) {
+      if (plan.handleError(e)) return;
       setError(e instanceof Error ? e.message : 'Could not create the invite.');
     } finally {
       setInviting(false);

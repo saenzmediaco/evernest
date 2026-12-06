@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../components/Icons';
 import { Body, DateField, Field, PrimaryButton, SecondaryButton, Title } from '../components/ui';
@@ -12,6 +12,7 @@ import { fonts } from '../theme';
 import { categoryColorsFor, SCHEMES } from '../themes';
 import { Logo } from '../components/Logo';
 import { PrivacySheet } from '../components/PrivacyView';
+import { openPlus, usePlan } from '../lib/PlanContext';
 
 /** Settings: this child's colors and details, this phone's light or dark, and your account. */
 export default function Settings() {
@@ -34,6 +35,8 @@ export default function Settings() {
             </Pressable>
             <Title>Settings</Title>
           </View>
+
+          {editor && <PlusCard />}
 
           <Colors />
 
@@ -130,11 +133,53 @@ function DeleteAccount({ onDeleted }: { onDeleted: () => Promise<void> }) {
   );
 }
 
+/** EverNest Plus: what plan this is, a way in, restore, and (before launch) a free-plan preview. */
+function PlusCard() {
+  const s = useStyles();
+  const { colors } = useTheme();
+  const plan = usePlan();
+  const live = !!plan.info?.live;
+  const status = plan.previewFree
+    ? 'Previewing the free plan. Limits and the Plus screen work as they will after launch.'
+    : !live
+      ? 'Everyone has Plus for free until EverNest is in the App Store.'
+      : plan.plus
+        ? plan.info?.source === 'lifetime'
+          ? 'Founding family: Plus forever.'
+          : plan.info?.own
+            ? plan.info?.expires_at
+              ? `${plan.info.will_renew ? 'Renews' : 'Ends'} ${new Date(plan.info.expires_at).toLocaleDateString()}.`
+              : 'Active.'
+            : 'Included through your co-parent.'
+        : 'Free plan. Plus adds video, more children, recaps and Ask.';
+  return (
+    <View style={s.card}>
+      <Text style={s.h2}>EverNest Plus</Text>
+      <Body muted>{status}</Body>
+      {plan.plus && plan.active && plan.info?.own ? (
+        <SecondaryButton label="Manage subscription" onPress={() => Linking.openURL('https://apps.apple.com/account/subscriptions').catch(() => {})} />
+      ) : (
+        <PrimaryButton label="See EverNest Plus" onPress={() => openPlus('settings')} />
+      )}
+      {!live && (
+        <View style={s.previewRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={s.choiceText}>Preview the free plan</Text>
+            <Text style={s.previewHint}>Test mode for you only. Nothing is charged or changed for others.</Text>
+          </View>
+          <Switch value={plan.previewFree} onValueChange={plan.setPreviewFree} trackColor={{ true: colors.sage }} accessibilityLabel="Preview the free plan" />
+        </View>
+      )}
+    </View>
+  );
+}
+
 /** This nest's color scheme (parents choose; everyone sees it) and this phone's light or dark setting. */
 function Colors() {
   const s = useStyles();
   const { colors, scheme, mode, appearance, setAppearance } = useTheme();
   const { child, reloadChildren } = useApp();
+  const plan = usePlan();
   const [saving, setSaving] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
   if (!child) return null;
@@ -142,6 +187,7 @@ function Colors() {
 
   async function pick(id: string) {
     if (!child || id === scheme.id || saving) return;
+    if (!plan.allow('theme', { themeIndex: SCHEMES.findIndex((x) => x.id === id) })) return;
     setSaving(id);
     setMsg('');
     try {
@@ -159,8 +205,9 @@ function Colors() {
       <Text style={s.h2}>Colors</Text>
       <Body muted>{editor ? `Pick ${child.name}’s colors. Everyone in this nest sees them.` : `${child.name}’s colors are picked by the parents.`}</Body>
       <View style={s.swatches}>
-        {SCHEMES.map((sc) => {
+        {SCHEMES.map((sc, i) => {
           const on = sc.id === scheme.id;
+          const locked = !plan.plus && i >= plan.limits.themes && !on;
           const p = sc[mode];
           const cats = categoryColorsFor(sc, mode);
           return (
@@ -180,6 +227,7 @@ function Colors() {
                 <View style={[s.dot, { backgroundColor: cats.Other.fill }]} />
               </View>
               <Text style={[s.swatchName, { color: p.ink }]} numberOfLines={1}>{saving === sc.id ? 'Saving…' : sc.name}</Text>
+              {locked && editor ? <Text style={[s.plusTag, { color: p.muted }]}>Plus</Text> : null}
             </Pressable>
           );
         })}
@@ -291,5 +339,8 @@ const useStyles = makeStyles((colors) => ({
   swatchName: { ...fonts.bodyBold, fontSize: 13 },
   phoneLabel: { ...fonts.bodyBold, fontSize: 14, color: colors.ink, marginTop: 4 },
   choice: { flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center' },
+  previewRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 4 },
+  previewHint: { ...fonts.body, fontSize: 12, color: colors.muted, lineHeight: 16 },
+  plusTag: { ...fonts.bodyBold, fontSize: 11 },
   choiceText: { ...fonts.bodySemi, fontSize: 14, color: colors.ink },
 }));

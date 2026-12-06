@@ -118,3 +118,13 @@ Each moment can have a voice note (recorded in the app with `expo-audio`, saved 
 ### Child profile photo
 
 Parents can tap the round bubble next to the age on Home to add, change or remove the child's photo (shrunk to 600px, saved in the private `media` bucket). Run `supabase/007_child_photo.sql` once in Supabase (SQL Editor > New query > Run) to add the `avatar_path` column and let everyone in the nest see it. Until then the bubble shows the child's first letter.
+
+### EverNest Plus (the paid plan)
+
+Run `supabase/008_plans.sql` once in Supabase (SQL Editor > New query > Run). It adds the free plan limits (`app_config`), who has Plus (`subscriptions`), and database checks for the limits. Nothing changes for anyone yet: until `paywall_live` in `app_config` is set to `true` at App Store launch, everyone has Plus.
+
+- Free plan limits live in the `free_limits` row of `app_config` (children, videos, video_seconds, family, story_month, ask, recaps, letters, themes). Edit a number in Supabase's Table Editor and it applies straight away, no app update.
+- Plus belongs to a nest's parents: if either parent has it, both do, and the nest's family shares it. Family members never see the Plus screen.
+- Settings > EverNest Plus has "Preview the free plan" (only before launch): it makes the app act like a free account on your phone so you can try the limits and the Plus screen. The database is not changed.
+- The AI functions (`ask`, `story`, `recap`) ask the database `ai_allowed` before running. Redeploy them after running 008.
+- Purchases are not connected yet: that comes with RevenueCat and a TestFlight build. The Plus screen shows the planned prices ($4.99 a month, $39.99 a year with 7 days free, $99.99 lifetime for the first 500 families).

@@ -9,6 +9,7 @@ import { CameraIcon, PenIcon, PlayIcon } from '../components/Icons';
 import { Chip, DateField, ErrorText, Field, Label, PrimaryButton, SecondaryButton } from '../components/ui';
 import { deleteMomentDraft, getMomentDraft, newDraftId, saveMomentDraft } from '../lib/drafts';
 import { useApp } from '../lib/AppContext';
+import { usePlan } from '../lib/PlanContext';
 import {
   addExtraMedia,
   addPerson,
@@ -17,6 +18,7 @@ import {
   type LocalVoice,
   type VoiceChange,
   draftStory,
+  isPlusError,
   type Audience,
   type ExtraMedia,
   getMilestone,
@@ -65,6 +67,7 @@ export default function AddMilestone() {
   const [audience, setAudience] = useState<Audience>('family');
   const [media, setMedia] = useState<(LocalMedia & { duration?: number | null }) | null>(null);
   const [removeExisting, setRemoveExisting] = useState(false);
+  const plan = usePlan();
   const [voice, setVoice] = useState<LocalVoice | null>(null);
   const [removeVoice, setRemoveVoice] = useState(false);
   const [place, setPlace] = useState('');
@@ -156,9 +159,20 @@ export default function AddMilestone() {
 
   const hasExistingMedia = !!existing?.media_path && !removeExisting;
 
+  /** Free plan: checks new videos against the video limits before anything is added. */
+  function videosAllowed(list: { type?: string | null; duration?: number | null }[]): boolean {
+    const added = list.filter((a) => a.type === 'video' || a.type === 'pairedVideo');
+    if (!added.length) return true;
+    const longest = Math.max(...added.map((a) => (a.duration ?? 0) / 1000));
+    if (!plan.allow('video_long', { videoSeconds: longest })) return false;
+    const pending = (media?.type === 'video' ? 1 : 0) + extras.filter((x) => x.type === 'video').length;
+    return plan.allow('video', { adding: pending + added.length });
+  }
+
   function applyAsset(result: ImagePicker.ImagePickerResult) {
     if (result.canceled || !result.assets?.length) return;
     const a = result.assets[0];
+    if (!videosAllowed([a])) return;
     if (a.fileSize && a.fileSize > MAX_BYTES) {
       setError('That video is over 50 MB. Try a shorter clip.');
       return;
@@ -209,6 +223,7 @@ export default function AddMilestone() {
   async function addMorePhotos() {
     const result = await ImagePicker.launchImageLibraryAsync({ ...PICKER_OPTIONS, allowsMultipleSelection: true, selectionLimit: 30 });
     if (result.canceled || !result.assets?.length) return;
+    if (!videosAllowed(result.assets)) return;
     const tooBig = result.assets.filter((a) => a.fileSize && a.fileSize > MAX_BYTES).length;
     const ok = result.assets
       .filter((a) => !(a.fileSize && a.fileSize > MAX_BYTES))
@@ -251,6 +266,7 @@ export default function AddMilestone() {
 
   async function helpWrite() {
     if (!child || drafting) return;
+    if (!plan.allow('story')) return;
     setDrafting(true);
     setError('');
     try {
@@ -258,7 +274,9 @@ export default function AddMilestone() {
       const draft = await draftStory(child.id, { title: title.trim(), category, happenedOn: date, place: place.trim(), people: names, notes: story.trim() });
       setBeforeDraft(story);
       setStory(draft);
+      plan.refresh();
     } catch (e) {
+      if (plan.handleError(e)) return;
       setError(e instanceof Error ? e.message : 'Couldn’t write a draft. Please try again.');
     } finally {
       setDrafting(false);
@@ -298,8 +316,20 @@ export default function AddMilestone() {
         }
       }
       if (!existing) await deleteMomentDraft(draftId).catch(() => {});
+      plan.refresh();
       router.back();
     } catch (e) {
+      if (isPlusError(e)) {
+        // Over a free limit: keep the moment safe as a draft first, then show what Plus adds.
+        if (!existing && child) {
+          await saveMomentDraft({ id: draftId, childId: child.id, title: title.trim(), category, date, story, audience, place: place.trim(), media, extras, voice, people: picked, viewers }).catch(() => {});
+          router.back();
+        }
+        setBusy(false);
+        setProgress('');
+        plan.handleError(e);
+        return;
+      }
       setError(e instanceof Error ? e.message : 'Could not save. Please try again.');
       setBusy(false);
       setProgress('');

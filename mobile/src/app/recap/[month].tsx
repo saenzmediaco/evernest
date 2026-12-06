@@ -9,6 +9,7 @@ import { BackIcon } from '../../components/Icons';
 import { MomentRow } from '../../components/MomentRow';
 import { ErrorText, PrimaryButton } from '../../components/ui';
 import { useApp } from '../../lib/AppContext';
+import { usePlan } from '../../lib/PlanContext';
 import { canEdit, getMilestonesByIds, getRecap, makeRecap, type Milestone, type Recap, saveRecap } from '../../lib/data';
 import { formatDate, monthName } from '../../lib/dates';
 import { fonts } from '../../theme';
@@ -23,6 +24,7 @@ export default function RecapScreen() {
   const insets = useSafeAreaInsets();
   const { month } = useLocalSearchParams<{ month: string }>();
   const { child, userId } = useApp();
+  const plan = usePlan();
   const editor = canEdit(child?.role);
   const [recap, setRecap] = useState<Recap | null | undefined>(undefined);
   const [moments, setMoments] = useState<Milestone[]>([]);
@@ -60,11 +62,14 @@ export default function RecapScreen() {
 
   async function write() {
     if (!child) return;
+    if (!plan.allow('recap')) return;
     setWriting(true);
     setError('');
     try {
       await show(await makeRecap(child.id, month));
+      plan.refresh();
     } catch (e) {
+      if (plan.handleError(e)) return;
       setError(e instanceof Error ? e.message : 'Could not write the recap.');
     } finally {
       setWriting(false);

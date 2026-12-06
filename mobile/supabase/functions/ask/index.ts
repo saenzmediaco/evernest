@@ -1,7 +1,7 @@
 // EverNest memory assistant: answers questions only from the family's own saved moments.
 // POST { childId, question, today?: 'YYYY-MM-DD', history?: { role: 'user' | 'assistant', content: string }[] }
 // -> { answer, moment_ids, found }
-import { Anthropic, anthropic, caller, cors, json, loadChild, loadMemories, logUsage, MODEL, memoryLine, overDailyLimit, replyText, todayISO } from '../_shared/memories.ts';
+import { Anthropic, anthropic, caller, cors, json, loadChild, loadMemories, logUsage, MODEL, memoryLine, needsPlus, overDailyLimit, replyText, todayISO } from '../_shared/memories.ts';
 
 // About 75,000 tokens of moments at most, which keeps each question in Haiku's lower price tier.
 const MAX_CHARS = 300_000;
@@ -62,6 +62,8 @@ Deno.serve(async (req) => {
 
   const child = await loadChild(db, body.childId);
   if (!child) return json({ error: 'That nest wasn’t found, or you don’t have access to it.' }, 404);
+  const plusReply = await needsPlus(db, child.id, 'ask');
+  if (plusReply) return plusReply;
 
   let memories;
   try {
