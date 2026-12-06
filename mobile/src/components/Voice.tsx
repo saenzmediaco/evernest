@@ -76,12 +76,18 @@ export function VoiceRecorder({
   existingSeconds,
   onChange,
   onRemoveExisting,
+  canStart,
+  plusTag,
 }: {
   value: LocalVoice | null;
   existingUrl?: string | null;
   existingSeconds?: number | null;
   onChange: (voice: LocalVoice | null) => void;
   onRemoveExisting?: () => void;
+  /** Checked before recording starts (EverNest Plus). Return false to stop. */
+  canStart?: () => boolean;
+  /** Show a small Plus label (voice notes are part of Plus). */
+  plusTag?: boolean;
 }) {
   const s = useStyles();
   const { colors } = useTheme();
@@ -91,6 +97,7 @@ export function VoiceRecorder({
   const seconds = state.durationMillis / 1000;
 
   async function start() {
+    if (canStart && !canStart()) return;
     setBusy(true);
     try {
       const perm = await requestRecordingPermissionsAsync();
@@ -151,7 +158,10 @@ export function VoiceRecorder({
         <MicIcon size={20} color="#C4532B" />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={s.recTitle}>Record a voice note</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={s.recTitle}>Record a voice note</Text>
+          {plusTag ? <View style={s.plusTag}><Text style={s.plusTagText}>Plus</Text></View> : null}
+        </View>
         <Text style={[s.recHint, { color: colors.muted }]}>A first laugh, a babble, or the story in your own words</Text>
       </View>
     </Pressable>
@@ -166,6 +176,8 @@ const useStyles = makeStyles((colors) => ({
   stopSquare: { width: 18, height: 18, borderRadius: 4, backgroundColor: '#FFFFFF', margin: 13 },
   recTitle: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },
   recHint: { ...fonts.body, fontSize: 12.5, marginTop: 1 },
+  plusTag: { paddingHorizontal: 8, height: 20, borderRadius: 10, backgroundColor: colors.peach, justifyContent: 'center' },
+  plusTagText: { ...fonts.bodyBold, fontSize: 11, color: '#C4532B' },
   player: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line },
   playBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
   playIcon: { color: '#FFFFFF', fontSize: 16, marginLeft: 2 },

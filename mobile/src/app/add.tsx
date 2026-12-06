@@ -456,6 +456,8 @@ export default function AddMilestone() {
             existingUrl={removeVoice ? null : existing?.voice_url}
             existingSeconds={existing?.voice_seconds}
             onRemoveExisting={() => setRemoveVoice(true)}
+            canStart={() => plan.allow('voice')}
+            plusTag={plan.active && !plan.plus}
           />
         </View>
 

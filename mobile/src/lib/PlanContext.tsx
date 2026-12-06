@@ -1,7 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import {  } from 'react-native';
 import { Dialog } from './dialog';
 import { useApp } from './AppContext';
 import { FREE_LIMITS, getPlan, isPlusError, type PlanInfo, type PlanLimits, type PlanUsage } from './data';
@@ -12,7 +11,7 @@ export type PlusOpts = { videoSeconds?: number; adding?: number; themeIndex?: nu
 const PREVIEW_KEY = 'evernest.previewFreePlan';
 
 /** What a person tried to do that may need EverNest Plus. */
-export type PlusReason = 'welcome' | 'child' | 'video' | 'video_long' | 'family' | 'letter' | 'story' | 'ask' | 'recap' | 'theme' | 'settings';
+export type PlusReason = 'welcome' | 'child' | 'video' | 'video_long' | 'family' | 'letter' | 'story' | 'ask' | 'recap' | 'theme' | 'voice' | 'settings';
 
 type PlanState = {
   info: PlanInfo | null;
@@ -113,6 +112,8 @@ export function PlanProvider({ children: content }: { children: ReactNode }) {
           return usage.story_month >= limits.story_month;
         case 'ask':
           return limits.ask <= 0;
+        case 'voice':
+          return limits.voice <= 0;
         case 'recap':
           return usage.recaps >= limits.recaps;
         case 'theme':

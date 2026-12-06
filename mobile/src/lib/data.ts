@@ -929,6 +929,8 @@ export type PlanLimits = {
   recaps: number;
   letters: number;
   themes: number;
+  /** Voice notes on moments: 0 means they're part of Plus only. */
+  voice: number;
 };
 
 export type PlanUsage = { children: number; videos: number; family: number; letters: number; story_month: number; recaps: number };
@@ -947,7 +949,7 @@ export type PlanInfo = {
   usage: PlanUsage;
 };
 
-export const FREE_LIMITS: PlanLimits = { children: 1, videos: 10, video_seconds: 60, family: 5, story_month: 5, ask: 0, recaps: 1, letters: 1, themes: 2 };
+export const FREE_LIMITS: PlanLimits = { children: 1, videos: 10, video_seconds: 60, family: 5, story_month: 5, ask: 0, recaps: 1, letters: 1, themes: 2, voice: 0 };
 
 /** The plan, free limits and usage for this nest. Null until the step 8 database update is run. */
 export async function getPlan(childId: string | null): Promise<PlanInfo | null> {

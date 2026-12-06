@@ -31,6 +31,7 @@ const BENEFITS: [string, string][] = [
   ['Monthly recaps and Ask', 'A story of every month, and answers from your memories.'],
   ['Unlimited story help and letters', 'Help with the words, and letters for every birthday.'],
   ['The whole family', 'No limit on grandparents and family. Your co-parent gets Plus too.'],
+  ['Voice notes', 'Record first laughs, babbles and the story in your own voice.'],
   ['All color themes', 'Pick any of the colors for each child.'],
 ];
 
@@ -52,6 +53,8 @@ function headline(reason: string | undefined, name: string): [string, string] {
       return [`Ask about ${name}’s memories`, 'Ask finds moments and answers questions from what you’ve saved. It’s part of Plus.'];
     case 'recap':
       return [`A recap of every month`, 'Your free recap is used. With Plus, a story of each month is ready to keep and share.'];
+    case 'voice':
+      return ['Keep their voice', `Voice notes are part of Plus. Save ${name}’s first laughs and babbles, or tell the story in your own words.`];
     case 'theme':
       return ['All the colors', 'The free plan includes two color themes. Plus opens every one.'];
     default:
