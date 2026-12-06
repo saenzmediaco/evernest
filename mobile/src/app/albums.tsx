@@ -7,6 +7,7 @@ import { BackIcon } from '../components/Icons';
 import { MediaThumb } from '../components/MediaThumb';
 import { ErrorText, PrimaryButton } from '../components/ui';
 import { useApp } from '../lib/AppContext';
+import { Illustration } from '../components/Illustration';
 import { type Album, addToAlbum, canEdit, createAlbum, listAlbums, listMilestones, type Milestone } from '../lib/data';
 import { type Suggestion, suggestAlbums } from '../lib/organize';
 import { fonts } from '../theme';
@@ -137,6 +138,7 @@ export default function Albums() {
 
         {albums && albums.length === 0 && !error ? (
           <View style={s.empty}>
+            <Illustration name="blocks" size={96} tinted={false} />
             <Text style={s.emptyTitle}>No albums yet</Text>
             <Text style={s.hint}>{editor ? 'Make one above, or approve a suggestion below.' : 'Albums the parents make will show up here.'}</Text>
           </View>

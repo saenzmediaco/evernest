@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../components/Icons';
+import { Illustration } from '../components/Illustration';
 import { ACTIVITY_SOURCE, ageBandFor, AGE_BANDS } from '../lib/activities';
 import { useApp } from '../lib/AppContext';
 import { canEdit } from '../lib/data';
@@ -45,6 +46,7 @@ export default function Activities() {
                 </Text>
                 {b.ideas.map((a) => (
                   <View key={a.title} style={[s.card, i ? { opacity: 0.75 } : null]}>
+                    <Illustration name={a.art} size={56} style={{ width: 68, height: 68 }} />
                     <View style={{ flex: 1, gap: 3 }}>
                       <Text style={s.title}>{a.title}</Text>
                       <Text style={s.how}>{a.how}</Text>
@@ -79,7 +81,7 @@ const useStyles = makeStyles((colors) => ({
   h1: { ...fonts.display, fontSize: 28, color: colors.ink },
   hint: { ...fonts.body, fontSize: 14, color: colors.muted, lineHeight: 20 },
   kicker: { ...fonts.bodyBold, fontSize: 11.5, letterSpacing: 0.4, color: ORANGE, marginLeft: 2 },
-  card: { flexDirection: 'row', gap: 14, padding: 16, borderRadius: 20, backgroundColor: colors.paper },
+  card: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, padding: 14, borderRadius: 20, backgroundColor: colors.paper },
   title: { ...fonts.bodyBold, fontSize: 16, color: colors.ink },
   how: { ...fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted },
   save: { ...fonts.bodyBold, fontSize: 13.5, color: ORANGE, marginTop: 4 },

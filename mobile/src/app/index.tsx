@@ -19,6 +19,8 @@ import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { NestSymbol } from '../components/Logo';
 import { ChildAvatar } from '../components/ChildAvatar';
 
+import { Illustration } from '../components/Illustration';
+
 export default function Timeline() {
   const s = useStyles();
   const { colors, categoryColor } = useTheme();
@@ -236,6 +238,7 @@ export default function Timeline() {
                   onPress={() => router.push('/activities')}
                   style={({ pressed }) => [s.activity, pressed && { opacity: 0.8 }]}
                 >
+                  <Illustration name={a.art} size={76} style={{ height: 88, marginBottom: 8 }} />
                   <Text style={s.suggestTitle} numberOfLines={1}>{a.title}</Text>
                   <Text style={s.small} numberOfLines={3}>{a.how}</Text>
                 </Pressable>
@@ -289,6 +292,7 @@ export default function Timeline() {
           error ? null : <ActivityIndicator color={colors.ink} style={{ marginTop: 40 }} />
         ) : visible.length === 0 ? (
           <View style={s.empty}>
+            <Illustration name="camera" size={96} tinted={false} />
             <Text style={s.emptyTitle}>{filter === 'All' ? 'No moments yet' : `Nothing in ${filter} yet`}</Text>
             <Text style={[s.small, { textAlign: 'center', fontSize: 14 }]}>
               {editor ? 'Tap the + button to add a photo or video and the story behind it.' : 'New moments will show up here when they’re added.'}
@@ -391,7 +395,7 @@ const useStyles = makeStyles((colors) => ({
   nextText: { ...fonts.bodyBold, fontSize: 14, color: colors.ink },
   kickerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, minHeight: 28 },
   seeAll: { ...fonts.bodyBold, fontSize: 13, color: '#EE6A3C' },
-  activity: { width: 190, padding: 14, borderRadius: 18, backgroundColor: colors.paper, gap: 3 },
+  activity: { width: 190, padding: 12, borderRadius: 18, backgroundColor: colors.paper, gap: 3 },
   suggestWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   suggest: { width: '48%', flexGrow: 1, minHeight: 64, padding: 12, borderRadius: 18, backgroundColor: colors.paper, gap: 2 },
   suggestTitle: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },
