@@ -132,6 +132,8 @@ function Routes({ fontsLoaded }: { fontsLoaded: boolean }) {
         <Stack.Screen name="settings" />
         <Stack.Screen name="letters" />
         <Stack.Screen name="letter/[id]" />
+        <Stack.Screen name="songs" />
+        <Stack.Screen name="song/[id]" />
         <Stack.Screen name="albums" />
         <Stack.Screen name="album/[id]" />
       </Stack.Protected>

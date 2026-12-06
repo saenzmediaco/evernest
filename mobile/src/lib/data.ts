@@ -956,3 +956,52 @@ export async function getPlan(childId: string | null): Promise<PlanInfo | null> 
   const p = data as PlanInfo;
   return { ...p, limits: { ...FREE_LIMITS, ...(p.limits ?? {}) } };
 }
+
+// ---------- Songs on repeat ----------
+
+export type Song = {
+  id: string;
+  child_id: string;
+  created_by: string | null;
+  title: string;
+  artist: string;
+  heard_on: string;
+  note: string;
+  artwork_url: string | null;
+  preview_url: string | null;
+  link_url: string | null;
+  created_at: string;
+};
+
+export type SongInput = Pick<Song, 'title' | 'artist' | 'heard_on' | 'note' | 'artwork_url' | 'preview_url' | 'link_url'>;
+
+/** Newest first, so the song on repeat right now is at the top. */
+export async function listSongs(childId: string): Promise<Song[]> {
+  const { data, error } = await supabase
+    .from('songs')
+    .select('*')
+    .eq('child_id', childId)
+    .order('heard_on', { ascending: false })
+    .order('created_at', { ascending: false });
+  fail(error);
+  return (data ?? []) as Song[];
+}
+
+export async function getSong(id: string): Promise<Song | null> {
+  const { data, error } = await supabase.from('songs').select('*').eq('id', id).maybeSingle();
+  fail(error);
+  return (data as Song) ?? null;
+}
+
+export async function saveSong(childId: string, existingId: string | null, input: SongInput): Promise<Song> {
+  const { data, error } = existingId
+    ? await supabase.from('songs').update(input).eq('id', existingId).select('*').single()
+    : await supabase.from('songs').insert({ child_id: childId, ...input }).select('*').single();
+  fail(error);
+  return data as Song;
+}
+
+export async function deleteSong(id: string): Promise<void> {
+  const { error } = await supabase.from('songs').delete().eq('id', id);
+  fail(error);
+}

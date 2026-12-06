@@ -5,14 +5,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar, useBottomBarSpace } from '../components/BottomBar';
 import { syncWidgets } from '../lib/widgetSync';
 import { Glass } from '../components/Glass';
-import { ChevronDown, GearIcon, HeartIcon, SearchIcon } from '../components/Icons';
+import { ChevronDown, GearIcon, HeartIcon, MusicIcon, SearchIcon } from '../components/Icons';
 import { PhotoCard } from '../components/PhotoCard';
 import { listMomentDrafts, type MomentDraft } from '../lib/drafts';
 import { Image } from 'expo-image';
 import { ErrorText, PrimaryButton } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import { openPlus, takeWelcomePending, usePlan } from '../lib/PlanContext';
-import { canEdit, CATEGORIES, nestTitle, listMilestones, type Milestone } from '../lib/data';
+import { canEdit, CATEGORIES, nestTitle, listMilestones, listSongs, type Milestone, type Song } from '../lib/data';
+import { SongCard } from '../components/SongCard';
+import { songAge } from '../lib/songs';
 import { ageParts, formatDate, todayISO } from '../lib/dates';
 import { onThisDay } from '../lib/onthisday';
 import { comingUp } from '../lib/suggestions';
@@ -36,9 +38,12 @@ export default function Timeline() {
   const [filter, setFilter] = useState<string>('All');
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  // Songs on repeat: null until loaded, or when the step 9 database update hasn't been run (then the section stays hidden).
+  const [songs, setSongs] = useState<Song[] | null>(null);
 
   const load = useCallback(async () => {
     if (!child) return;
+    listSongs(child.id).then(setSongs).catch(() => setSongs(null));
     try {
       setError('');
       setItems(await listMilestones(child.id, userId ?? undefined));
@@ -239,6 +244,39 @@ export default function Timeline() {
           </View>
         ) : null}
 
+        {/* Song on repeat: the newest one, or a gentle prompt to add the first */}
+        {songs && (songs.length || editor) ? (
+          <View style={{ marginTop: 18 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="See all songs on repeat" onPress={() => router.push('/songs')} style={s.kickerRow}>
+              <Text accessibilityRole="header" style={[s.kicker, { marginBottom: 0, flexShrink: 1 }]} numberOfLines={1}>ON REPEAT</Text>
+              {songs.length ? <Text style={s.seeAll}>{songs.length > 1 ? `All ${songs.length} songs ›` : 'See all ›'}</Text> : null}
+            </Pressable>
+            {songs.length ? (
+              <SongCard
+                title={songs[0].title}
+                artist={songs[0].artist}
+                artworkUrl={songs[0].artwork_url}
+                previewUrl={songs[0].preview_url}
+                kicker={songAge(songs[0].heard_on, child.birthdate, child.name, formatDate(songs[0].heard_on)).toUpperCase()}
+                onPress={() => router.push('/songs')}
+              />
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Add the song ${child.name} loves right now`}
+                onPress={() => router.push({ pathname: '/song/[id]', params: { id: 'new' } })}
+                style={({ pressed }) => [s.songPrompt, pressed && { opacity: 0.8 }]}
+              >
+                <View style={s.songPromptIcon}><MusicIcon size={22} color="#EE6A3C" /></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.suggestTitle}>What’s {child.name} listening to?</Text>
+                  <Text style={s.small}>Save the song on repeat at this age.</Text>
+                </View>
+              </Pressable>
+            )}
+          </View>
+        ) : null}
+
         {/* More from this day, after Things to try */}
         {flashbacks.length > 1 ? (
           <View style={{ marginTop: 14 }}>
@@ -435,6 +473,8 @@ const useStyles = makeStyles((colors) => ({
   suggestWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   suggest: { width: '48%', flexGrow: 1, minHeight: 64, padding: 12, borderRadius: 18, backgroundColor: colors.paper, gap: 2 },
   suggestTitle: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },
+  songPrompt: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 22, backgroundColor: colors.paper },
+  songPromptIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.peach, alignItems: 'center', justifyContent: 'center' },
   empty: { alignItems: 'center', padding: 24, gap: 8, borderRadius: 22, backgroundColor: colors.paper },
   emptyTitle: { ...fonts.display, fontSize: 22, color: colors.ink },
 }));
