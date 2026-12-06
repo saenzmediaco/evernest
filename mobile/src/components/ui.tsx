@@ -2,7 +2,9 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Platform, Pressable, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { formatDate, fromISODate, toISODate } from '../lib/dates';
-import { fonts } from '../theme';
+import { fonts, radius } from '../theme';
+import { PressableScale } from './Motion';
+import { tap, tick } from '../lib/haptics';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 
 export function Title({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
@@ -42,14 +44,21 @@ export function PrimaryButton({
   const { colors } = useTheme();
   const off = disabled || busy;
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityState={{ disabled: off, busy }}
-      onPress={off ? undefined : onPress}
+      onPress={
+        off
+          ? undefined
+          : () => {
+              tap();
+              onPress();
+            }
+      }
       style={({ pressed }) => [s.primary, { backgroundColor: off ? colors.sageDisabled : pressed ? colors.sageDark : colors.sage }, style]}
     >
-      {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.primaryText}>{label}</Text>}
-    </Pressable>
+      {busy ? <ActivityIndicator color={colors.onSage} /> : <Text style={s.primaryText}>{label}</Text>}
+    </PressableScale>
   );
 }
 
@@ -58,13 +67,13 @@ export function SecondaryButton({ label, onPress, color: colorProp, style }: { l
   const { colors } = useTheme();
   const color = colorProp ?? colors.sage;
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [s.secondary, { borderColor: color, opacity: pressed ? 0.7 : 1 }, style]}
+      style={({ pressed }) => [s.secondary, { borderColor: color, opacity: pressed ? 0.75 : 1 }, style]}
     >
       <Text style={[s.secondaryText, { color }]}>{label}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -75,7 +84,10 @@ export function Chip({ label, selected, onPress }: { label: string; selected: bo
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      onPress={onPress}
+      onPress={() => {
+        if (!selected) tick();
+        onPress();
+      }}
       style={[s.chip, selected ? { backgroundColor: colors.ink, borderColor: colors.ink } : null]}
     >
       <Text style={[s.chipText, selected ? { color: colors.cream } : null]}>{label}</Text>
@@ -162,13 +174,13 @@ const useStyles = makeStyles((colors) => ({
   title: { ...fonts.display, fontSize: 30, color: colors.ink, lineHeight: 32, letterSpacing: -0.8 },
   label: { ...fonts.bodyBold, fontSize: 13, color: colors.muted },
   body: { ...fonts.body, fontSize: 15, color: colors.ink, lineHeight: 21 },
-  primary: { height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
+  primary: { height: 54, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   primaryText: { ...fonts.bodyBold, fontSize: 16, color: colors.onSage },
-  secondary: { height: 50, borderRadius: 25, borderWidth: 2, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
+  secondary: { height: 50, borderRadius: radius.pill, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   secondaryText: { ...fonts.bodyBold, fontSize: 15 },
-  chip: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1.5, borderColor: colors.ink, backgroundColor: 'transparent', justifyContent: 'center' },
+  chip: { minHeight: 36, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.paper, justifyContent: 'center' },
   chipText: { ...fonts.bodyBold, fontSize: 14, color: colors.ink },
-  input: { minHeight: 48, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, ...fonts.body, fontSize: 15, color: colors.ink },
+  input: { minHeight: 48, paddingHorizontal: 14, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.paper, ...fonts.body, fontSize: 15, color: colors.ink },
   inputMulti: { minHeight: 110, paddingTop: 12, paddingBottom: 12, textAlignVertical: 'top', lineHeight: 21 },
   error: { ...fonts.bodySemi, fontSize: 14, color: colors.danger, lineHeight: 20 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12, backgroundColor: colors.cream },

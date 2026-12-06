@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { success } from '../../lib/haptics';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -137,6 +138,7 @@ export default function LetterScreen() {
     setError('');
     try {
       const saved = await saveLetter(child.id, letter, { title: title.trim(), body: body.trim(), openOn, audience }, newPhotos, dropPaths);
+      success();
       let remind = true;
       try {
         remind = await scheduleLetterReminder(saved.id, child.name, saved.open_on);

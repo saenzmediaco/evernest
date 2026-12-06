@@ -1,13 +1,14 @@
 import { router, useFocusEffect } from 'expo-router';
+import { ListSkeleton } from '../components/Skeleton';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../components/Icons';
 import { ErrorText } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import { canEdit, listMilestones, listRecaps, type Milestone, type Recap } from '../lib/data';
 import { monthName } from '../lib/dates';
-import { fonts } from '../theme';
+import { fonts, lift } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 
 
@@ -59,7 +60,7 @@ export default function Recaps() {
             : 'Month-by-month stories the parents have shared with you.'}
         </Text>
         <ErrorText>{error}</ErrorText>
-        {moments === null && !error ? <ActivityIndicator color={colors.sage} style={{ marginTop: 30 }} /> : null}
+        {moments === null && !error ? <View style={{ marginTop: 30 }}><ListSkeleton /></View> : null}
         {moments?.length === 0 ? <Text style={[s.hint, { textAlign: 'center', marginTop: 20 }]}>Add a few moments and the first recap will be ready to make.</Text> : null}
         {months.map(([ym, count]) => {
           const r = byMonth.get(ym);
@@ -85,12 +86,12 @@ export default function Recaps() {
   );
 }
 
-const useStyles = makeStyles((colors) => ({
+const useStyles = makeStyles((colors, mode) => ({
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
   h1: { ...fonts.display, fontSize: 28, color: colors.ink },
   hint: { ...fonts.body, fontSize: 13, color: colors.muted, lineHeight: 19 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 22, backgroundColor: colors.paper, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.line },
+  card: { ...lift(mode), flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 22, backgroundColor: colors.paper, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.line },
   cardDone: { borderStyle: 'solid', borderColor: colors.sageSoft },
   month: { ...fonts.bodyBold, fontSize: 12, color: colors.sage, textTransform: 'uppercase', letterSpacing: 0.5 },
   title: { ...fonts.heading, fontSize: 18, color: colors.ink },

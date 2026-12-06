@@ -37,22 +37,23 @@ const INK2 = '#2E2A33';
 
 export const SCHEMES: Scheme[] = [
   {
-    // The EverNest brand colors: ink, sage and one warm orange (the egg in the logo). The default for every nest.
+    // The official EverNest palette: Warm Cream, Deep Navy and Coral, with Sunshine, Teal and Memory Blue for kinds of moment. The default for every nest.
     id: 'evernest',
     name: 'EverNest',
-    blurb: 'Ink and orange, bright moments',
+    blurb: 'Cream, navy and coral',
     categories: 'natural',
     light: {
-      cream: '#F6F7F3', paper: '#FFFFFF', paperWarm: '#ECEFE6', ink: '#1D1D1B', muted: '#5E625B', tabIdle: '#5E625B',
-      sage: '#1D1D1B', sageDark: '#000000', sageSoft: '#DDE5D4', sageDisabled: '#A9ADA5', onSage: '#FFFFFF',
-      line: '#E3E6DD', lineSoft: '#ECEFE6', dashed: '#8FA083', clay: '#EE6A3C', peach: '#FBE1D6',
-      coral: '#EE6A3C', onCoral: '#FFFFFF', letter: '#FFF8EC', danger: '#B42318',
+      cream: '#FFF4E7', paper: '#FFFFFF', paperWarm: '#FBEADB', ink: '#29364D', muted: '#5E6880', tabIdle: '#5E6880',
+      sage: '#F06455', sageDark: '#DA4F41', sageSoft: '#FDE3DC', sageDisabled: '#F4B5AC', onSage: '#FFFFFF',
+      line: '#EEE1D0', lineSoft: '#F8ECDD', dashed: '#E9A18C', clay: '#FFBE45', peach: '#FBE1D8',
+      coral: '#F06455', onCoral: '#FFFFFF', letter: '#FFFAF2', danger: '#B42318',
     },
+    // Night: built from the brand's Deep Navy rather than black, so photos glow.
     dark: {
-      cream: '#161716', paper: '#202220', paperWarm: '#2A2D29', ink: '#F4F5F0', muted: '#B1B6AC', tabIdle: '#B1B6AC',
-      sage: '#C3CFB7', sageDark: '#DCE5D2', sageSoft: '#2E372A', sageDisabled: '#4A5246', onSage: '#1D1D1B',
-      line: '#33372F', lineSoft: '#2A2D29', dashed: '#8FA083', clay: '#EE6A3C', peach: '#3D271E',
-      coral: '#EE6A3C', onCoral: '#1D1D1B', letter: '#2A2620', danger: '#F97066',
+      cream: '#172031', paper: '#202B3F', paperWarm: '#29354C', ink: '#F7EFE4', muted: '#AEB6C6', tabIdle: '#AEB6C6',
+      sage: '#F47A6C', sageDark: '#F79A8F', sageSoft: '#3A2C36', sageDisabled: '#5A4249', onSage: '#172031',
+      line: '#2E3A51', lineSoft: '#29354C', dashed: '#E9A18C', clay: '#FFBE45', peach: '#3B2C32',
+      coral: '#F06455', onCoral: '#FFFFFF', letter: '#222D42', danger: '#F97066',
     },
   },
   {
@@ -214,26 +215,27 @@ export const TONES: Record<Mode, string[]> = {
 };
 
 /** Bright kind-of-moment colors for the EverNest brand scheme, to sit with the logo's ink and orange. Same hues as the other sets. */
+/** Kinds of moment for the EverNest brand scheme, from the official palette. Same hues as the other sets. */
 export const NATURAL_CATEGORY_COLORS: Record<Mode, Record<string, CategoryColor>> = {
   light: {
-    Firsts: { fill: '#FFC94D', onFill: '#1D1D1B', text: '#8A5A00', soft: '#FFEDBF' },
-    Growth: { fill: '#9ED089', onFill: '#1D1D1B', text: '#3D7A2A', soft: '#DDF0D4' },
-    Feeding: { fill: '#FFA77A', onFill: '#1D1D1B', text: '#B2481C', soft: '#FFE1D1' },
-    Health: { fill: '#8EC3F2', onFill: '#1D1D1B', text: '#1F5F99', soft: '#DCEBFA' },
-    Other: { fill: '#C9B2F5', onFill: '#1D1D1B', text: '#6340B0', soft: '#ECE3FC' },
+    Firsts: { fill: '#FFBE45', onFill: '#29364D', text: '#93600A', soft: '#FFF0CF' },
+    Growth: { fill: '#36A99A', onFill: '#FFFFFF', text: '#1E7569', soft: '#D9F0EB' },
+    Feeding: { fill: '#E9A18C', onFill: '#29364D', text: '#B0503C', soft: '#FBE3DA' },
+    Health: { fill: '#536ACB', onFill: '#FFFFFF', text: '#3F55B5', soft: '#E2E7F8' },
+    Other: { fill: '#A9D5C8', onFill: '#29364D', text: '#2E7B6C', soft: '#E4F3EE' },
   },
   dark: {
-    Firsts: { fill: '#FFC94D', onFill: '#1D1D1B', text: '#FFC94D', soft: '#43361A' },
-    Growth: { fill: '#9ED089', onFill: '#1D1D1B', text: '#A9D896', soft: '#24361F' },
-    Feeding: { fill: '#FFA77A', onFill: '#1D1D1B', text: '#FFB08A', soft: '#47291C' },
-    Health: { fill: '#8EC3F2', onFill: '#1D1D1B', text: '#9DCBF4', soft: '#1D3247' },
-    Other: { fill: '#C9B2F5', onFill: '#1D1D1B', text: '#CDB8F6', soft: '#33294A' },
+    Firsts: { fill: '#FFBE45', onFill: '#29364D', text: '#FFCF6E', soft: '#3E3522' },
+    Growth: { fill: '#36A99A', onFill: '#FFFFFF', text: '#62C9B9', soft: '#1C3A3B' },
+    Feeding: { fill: '#E9A18C', onFill: '#29364D', text: '#F0B6A5', soft: '#422F31' },
+    Health: { fill: '#536ACB', onFill: '#FFFFFF', text: '#93A4EA', soft: '#263156' },
+    Other: { fill: '#A9D5C8', onFill: '#29364D', text: '#B9E0D5', soft: '#223A3D' },
   },
 };
 
 export const NATURAL_TONES: Record<Mode, string[]> = {
-  light: ['#FFEDBF', '#DDF0D4', '#FFE1D1', '#DCEBFA', '#ECE3FC', '#FFF4D6'],
-  dark: ['#43361A', '#24361F', '#47291C', '#1D3247', '#33294A', '#3A3218'],
+  light: ['#FFF0CF', '#D9F0EB', '#FBE3DA', '#E2E7F8', '#E4F3EE', '#FFF7E8'],
+  dark: ['#3E3522', '#1C3A3B', '#422F31', '#263156', '#223A3D', '#2B3446'],
 };
 
 export function categoryColorsFor(scheme: Scheme, mode: Mode): Record<string, CategoryColor> {

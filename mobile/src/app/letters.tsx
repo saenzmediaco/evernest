@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
+import { ListSkeleton } from '../components/Skeleton';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon, EnvelopeIcon, LockIcon, PenIcon } from '../components/Icons';
 import { Illustration } from '../components/Illustration';
@@ -10,7 +11,7 @@ import { usePlan } from '../lib/PlanContext';
 import { listLetters, listSealedLetters, type Letter, type SealedLetter } from '../lib/data';
 import { formatDate, todayISO } from '../lib/dates';
 import { listLetterDrafts, type LetterDraft } from '../lib/drafts';
-import { fonts } from '../theme';
+import { fonts, lift } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 
 /** Letters to the child: opened ones to read, your own sealed ones, and who else has one waiting. */
@@ -61,7 +62,7 @@ export default function Letters() {
         <Text style={s.hint}>Write a letter now and seal it until a date you pick, like a birthday. Until then, only you can read it.</Text>
         <PrimaryButton label="Write a letter" onPress={() => plan.allow('letter') && open('new')} />
         <ErrorText>{error}</ErrorText>
-        {letters === null ? <ActivityIndicator color={colors.sage} style={{ marginTop: 24 }} /> : null}
+        {letters === null ? <View style={{ marginTop: 24 }}><ListSkeleton /></View> : null}
 
         {drafts.length ? <Text style={s.h2}>Drafts</Text> : null}
         {drafts.map((d) => (
@@ -91,7 +92,7 @@ export default function Letters() {
         {opened.length ? <Text style={s.h2}>Ready to read</Text> : null}
         {opened.map((l) => (
           <Pressable key={l.id} accessibilityRole="button" onPress={() => open(l.id)} style={({ pressed }) => [s.card, s.cardOpen, pressed && { opacity: 0.85 }]}>
-            <View style={s.iconWrap}><EnvelopeIcon size={20} color="#EE6A3C" /></View>
+            <View style={s.iconWrap}><EnvelopeIcon size={20} color="#F06455" /></View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={s.title} numberOfLines={1}>{l.title || 'A letter'}</Text>
               <Text style={s.hint}>From {l.author_id === userId ? 'you' : l.author_name} · opened {formatDate(l.open_on)}</Text>
@@ -125,18 +126,18 @@ export default function Letters() {
   );
 }
 
-const useStyles = makeStyles((colors) => ({
+const useStyles = makeStyles((colors, mode) => ({
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
   h1: { flex: 1, ...fonts.display, fontSize: 26, color: colors.ink },
   h2: { ...fonts.display, fontSize: 19, color: colors.ink, marginTop: 10 },
   hint: { ...fonts.body, fontSize: 13, color: colors.muted, lineHeight: 19 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 22, backgroundColor: colors.paper, borderWidth: 2, borderColor: colors.line },
+  card: { ...lift(mode), flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 22, backgroundColor: colors.paper, borderWidth: 2, borderColor: colors.line },
   cardOpen: { borderColor: colors.coral, backgroundColor: colors.letter },
   cardDraft: { borderStyle: 'dashed' },
   iconWrap: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
   title: { ...fonts.heading, fontSize: 17, color: colors.ink },
-  empty: { alignItems: 'center', gap: 6, padding: 24, borderRadius: 22, backgroundColor: colors.paper, marginTop: 6 },
+  empty: { ...lift(mode), alignItems: 'center', gap: 6, padding: 24, borderRadius: 22, backgroundColor: colors.paper, marginTop: 6 },
   emptyEmoji: { fontSize: 34 },
   emptyTitle: { ...fonts.display, fontSize: 20, color: colors.ink },
 }));

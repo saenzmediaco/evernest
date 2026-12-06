@@ -1,7 +1,10 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Link, router, type Href } from 'expo-router';
+import { Platform, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { Milestone } from '../lib/data';
-import { fonts } from '../theme';
+import { fonts, lift, radius } from '../theme';
+import { PressableScale } from './Motion';
+import { tap } from '../lib/haptics';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { MediaThumb } from './MediaThumb';
 import { MicIcon } from './Icons';
@@ -14,18 +17,19 @@ export function PhotoCard({
   m,
   label,
   labelColor,
-  labelText,
   kicker,
   titleSize = 15,
   style,
   onPress,
   accessibilityLabel,
   badge,
+  href,
 }: {
   m: Milestone;
   label?: string;
   /** Pill background; defaults to the brand orange. */
   labelColor?: string;
+  /** Older prop, no longer used: labels are now a small dot of color. */
   labelText?: string;
   /** Small line at the top left, like "ON THIS DAY". */
   kicker?: string;
@@ -34,24 +38,33 @@ export function PhotoCard({
   onPress?: () => void;
   accessibilityLabel?: string;
   badge?: string;
+  /** Open this screen with the iPhone's zoom transition: the photo grows into the moment (iOS 18 and later). */
+  href?: Href;
 }) {
   const s = useStyles();
-  const { categoryColor } = useTheme();
+  const { categoryColor, mode } = useTheme();
   const cc = categoryColor(m.category);
   const hasPhoto = m.media_type === 'photo' && !!m.media_url;
   const light = !hasPhoto && m.media_type !== 'video';
-  return (
-    <Pressable
+  const zoom = !!href && Platform.OS === 'ios';
+  const card = (
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? m.title}
-      onPress={onPress}
-      style={({ pressed }) => [s.card, style, pressed && { opacity: 0.88, transform: [{ scale: 0.985 }] }]}
+      onPress={() => {
+        tap();
+        // With the zoom transition the surrounding Link opens the moment.
+        if (zoom) return;
+        if (onPress) onPress();
+        else if (href) router.push(href);
+      }}
+      style={[s.card, lift(mode), style]}
     >
       <MediaThumb m={m} toneOverride={cc.soft} style={StyleSheet.absoluteFill} iconSize={26} />
       {light ? null : (
         <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.58)']} locations={[0, 0.4, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
       )}
-      {kicker ? <Text style={[s.kicker, light && { color: '#EE6A3C' }]}>{kicker}</Text> : null}
+      {kicker ? <Text style={[s.kicker, light && { color: '#F06455' }]}>{kicker}</Text> : null}
       {badge || m.voice_path ? (
         <View style={s.badges}>
           {m.voice_path ? (
@@ -68,26 +81,40 @@ export function PhotoCard({
       ) : null}
       <View style={s.caption}>
         {label ? (
-          <View style={[s.pill, { backgroundColor: labelColor ?? '#EE6A3C' }]}>
-            <Text style={[s.pillText, { color: labelText ?? '#FFFFFF' }]} numberOfLines={1}>{label.toUpperCase()}</Text>
+          // Quiet label: a small dot of the moment's color on a soft pill, instead of a solid colored block.
+          <View style={[s.pill, light ? s.pillLight : s.pillDark]}>
+            <View style={[s.pillDot, { backgroundColor: labelColor ?? '#F06455' }]} />
+            <Text style={[s.pillText, { color: light ? cc.onFill : '#FFFFFF' }]} numberOfLines={1}>{label}</Text>
           </View>
         ) : null}
         <Text style={[s.title, { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.2) }, light && { color: cc.onFill }]} numberOfLines={2}>
           {m.title}
         </Text>
       </View>
-    </Pressable>
+      {/* A fine light edge, like a print's border catching the light */}
+      <View pointerEvents="none" style={s.edge} />
+    </PressableScale>
+  );
+  if (!zoom) return card;
+  return (
+    <Link href={href} asChild>
+      <Link.AppleZoom>{card}</Link.AppleZoom>
+    </Link>
   );
 }
 
 const useStyles = makeStyles(() => ({
-  card: { borderRadius: 22, overflow: 'hidden', backgroundColor: '#1D1D1B' },
+  card: { borderRadius: radius.lg, overflow: 'hidden', backgroundColor: '#29364D' },
+  edge: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.28)' },
   kicker: { position: 'absolute', top: 12, left: 14, ...fonts.bodyBold, fontSize: 11, letterSpacing: 0.4, color: '#FFFFFF' },
   badges: { position: 'absolute', top: 10, right: 10, flexDirection: 'row', gap: 5 },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.45)' },
   badgeText: { ...fonts.bodyBold, fontSize: 10, color: '#FFFFFF' },
   caption: { position: 'absolute', left: 12, right: 12, bottom: 11, gap: 4, alignItems: 'flex-start' },
-  pill: { paddingHorizontal: 7, paddingVertical: 2.5, borderRadius: 99, maxWidth: '100%' },
-  pillText: { ...fonts.display, fontSize: 9.5, letterSpacing: 0.3 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 99, maxWidth: '100%' },
+  pillDark: { backgroundColor: 'rgba(23,32,49,0.42)' },
+  pillLight: { backgroundColor: 'rgba(255,255,255,0.75)' },
+  pillDot: { width: 6, height: 6, borderRadius: 3 },
+  pillText: { ...fonts.bodyBold, fontSize: 11, letterSpacing: 0.1 },
   title: { ...fonts.bodyBold, color: '#FFFFFF' },
 }));

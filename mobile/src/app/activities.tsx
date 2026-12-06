@@ -8,9 +8,9 @@ import { useApp } from '../lib/AppContext';
 import { canEdit } from '../lib/data';
 import { todayISO } from '../lib/dates';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
-import { fonts } from '../theme';
+import { fonts, lift } from '../theme';
 
-const ORANGE = '#EE6A3C';
+const ORANGE = '#F06455';
 
 /** Play ideas for the current child's age, with the next age range as a peek ahead. */
 export default function Activities() {
@@ -75,13 +75,13 @@ export default function Activities() {
   );
 }
 
-const useStyles = makeStyles((colors) => ({
+const useStyles = makeStyles((colors, mode) => ({
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
   h1: { ...fonts.display, fontSize: 28, color: colors.ink },
   hint: { ...fonts.body, fontSize: 14, color: colors.muted, lineHeight: 20 },
   kicker: { ...fonts.bodyBold, fontSize: 11.5, letterSpacing: 0.4, color: ORANGE, marginLeft: 2 },
-  card: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, padding: 14, borderRadius: 20, backgroundColor: colors.paper },
+  card: { ...lift(mode), flexDirection: 'row', alignItems: 'flex-start', gap: 14, padding: 14, borderRadius: 20, backgroundColor: colors.paper },
   title: { ...fonts.bodyBold, fontSize: 16, color: colors.ink },
   how: { ...fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted },
   save: { ...fonts.bodyBold, fontSize: 13.5, color: ORANGE, marginTop: 4 },

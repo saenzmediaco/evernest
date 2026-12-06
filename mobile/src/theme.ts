@@ -52,3 +52,25 @@ export function toneFor(id: string): string {
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
   return tones[Math.abs(h) % tones.length];
 }
+
+/** One set of corner sizes for the whole app, so every card and button rounds the same way. */
+export const radius = { sm: 12, md: 18, lg: 24, pill: 999 } as const;
+
+/** Numbers that line up in columns and don't jiggle when they change. */
+export const tabular = { fontVariant: ['tabular-nums'] as ('tabular-nums')[] };
+
+/**
+ * Soft, tight layered shadow that lifts a card off the page instead of a border.
+ * Spread into a style: `{ ...lift(mode) }`.
+ */
+export function lift(mode: 'light' | 'dark', strength: 'low' | 'high' = 'low') {
+  if (mode === 'dark') {
+    return { boxShadow: strength === 'high' ? '0 0 0 0.5px rgba(255,255,255,0.08), 0 14px 32px -10px rgba(0,0,0,0.6)' : '0 0 0 0.5px rgba(255,255,255,0.07), 0 6px 18px -8px rgba(0,0,0,0.5)' };
+  }
+  return {
+    boxShadow:
+      strength === 'high'
+        ? '0 0 0 0.5px rgba(41,54,77,0.06), 0 2px 4px rgba(41,54,77,0.06), 0 16px 36px -10px rgba(41,54,77,0.26)'
+        : '0 0 0 0.5px rgba(41,54,77,0.06), 0 1px 2px rgba(41,54,77,0.06), 0 8px 22px -8px rgba(41,54,77,0.18)',
+  };
+}

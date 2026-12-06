@@ -1,3 +1,5 @@
+import { warning } from './haptics';
+
 /**
  * EverNest's own pop-ups, in the app's colors and type, in place of the plain phone alerts.
  * Same shape as React Native's Alert.alert so screens read the same:
@@ -40,6 +42,8 @@ export function finishDialog(id: number) {
 }
 
 function push(d: Omit<DialogRequest, 'id'>) {
+  // A warning tap when the choice deletes something for good.
+  if (d.buttons.some((b) => b.style === 'destructive')) warning();
   queue = [...queue, { ...d, id: nextId++ }];
   emit();
 }

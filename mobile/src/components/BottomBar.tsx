@@ -7,6 +7,10 @@ import { fonts } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { schemeById } from '../themes';
 import { Glass, useGlassAvailable } from './Glass';
+import { BookIcon, FamilyIcon, NestIcon } from './Icons';
+import { tap, tick } from '../lib/haptics';
+
+const ICONS = { timeline: NestIcon, scrapbook: BookIcon, family: FamilyIcon };
 
 type Tab = 'timeline' | 'scrapbook' | 'family';
 
@@ -61,16 +65,28 @@ export function BottomBar({ active, ask }: { active: Tab; ask?: string }) {
                 key={key}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
-                onPress={() => !on && router.replace(href)}
+                accessibilityLabel={label}
+                onPress={() => {
+                  if (on) return;
+                  tick();
+                  router.replace(href);
+                }}
                 style={[s.cell, on && { backgroundColor: activeBg }]}
               >
+                {(() => {
+                  const Icon = ICONS[key];
+                  return <Icon size={21} color={on ? colors.coral : colors.ink} />;
+                })()}
                 <Text style={[s.label, on && s.labelOn]}>{label}</Text>
               </Pressable>
             );
           })}
         </Glass>
         {showAdd && (
-          <Pressable accessibilityRole="button" accessibilityLabel="Add a milestone" onPress={() => router.push('/add')}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Add a milestone" onPress={() => {
+            tap();
+            router.push('/add');
+          }}>
             <Glass interactive tint={colors.coral} fallback={colors.coral} style={s.add}>
               <Text style={s.plus}>+</Text>
             </Glass>
@@ -87,9 +103,9 @@ const useStyles = makeStyles((_theme, mode) => {
   wrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 14, gap: GAP },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   bar: { flex: 1, flexDirection: 'row', height: BAR, padding: 5, borderRadius: BAR / 2 },
-  cell: { flex: 1, borderRadius: (BAR - 10) / 2, alignItems: 'center', justifyContent: 'center' },
-  label: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },
-  labelOn: { ...fonts.display, color: colors.coral },
+  cell: { flex: 1, borderRadius: (BAR - 10) / 2, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  label: { ...fonts.bodyBold, fontSize: 11, letterSpacing: 0.1, color: colors.ink },
+  labelOn: { color: colors.coral },
   add: { width: BAR, height: BAR, borderRadius: BAR / 2, alignItems: 'center', justifyContent: 'center' },
   plus: { ...fonts.display, fontSize: 34, lineHeight: 40, color: '#FFFFFF' },
   ask: { flexDirection: 'row', alignItems: 'center', gap: 10, height: ASK, paddingHorizontal: 18, borderRadius: ASK / 2 },

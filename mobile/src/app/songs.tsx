@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
+import { ListSkeleton } from '../components/Skeleton';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Dialog } from '../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon, MusicIcon } from '../components/Icons';
@@ -10,7 +11,7 @@ import { useApp } from '../lib/AppContext';
 import { canEdit, deleteSong, listSongs, type Song } from '../lib/data';
 import { formatDate } from '../lib/dates';
 import { songAge } from '../lib/songs';
-import { fonts } from '../theme';
+import { fonts, lift } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 
 /** Songs on repeat: the song the child loved at each age, newest first. */
@@ -69,11 +70,11 @@ export default function Songs() {
         <Text style={s.hint}>The songs {child.name} couldn’t get enough of, and how old they were. One day you’ll hear one in a shop and be right back there.</Text>
         {editor ? <PrimaryButton label="Add a song" onPress={() => open('new')} /> : null}
         <ErrorText>{error}</ErrorText>
-        {songs === null ? <ActivityIndicator color={colors.sage} style={{ marginTop: 24 }} /> : null}
+        {songs === null ? <View style={{ marginTop: 24 }}><ListSkeleton /></View> : null}
 
         {songs !== null && !error && songs.length === 0 ? (
           <View style={s.empty}>
-            <View style={s.emptyIcon}><MusicIcon size={34} color="#EE6A3C" /></View>
+            <View style={s.emptyIcon}><MusicIcon size={34} color="#F06455" /></View>
             <Text style={s.emptyTitle}>No songs yet</Text>
             <Text style={[s.hint, { textAlign: 'center' }]}>
               {editor
@@ -104,13 +105,13 @@ export default function Songs() {
   );
 }
 
-const useStyles = makeStyles((colors) => ({
+const useStyles = makeStyles((colors, mode) => ({
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
   h1: { flex: 1, ...fonts.display, fontSize: 26, color: colors.ink },
   hint: { ...fonts.body, fontSize: 13, color: colors.muted, lineHeight: 19 },
   current: { borderWidth: 2, borderColor: colors.coral },
-  empty: { alignItems: 'center', gap: 8, padding: 24, borderRadius: 22, backgroundColor: colors.paper, marginTop: 6 },
+  empty: { ...lift(mode), alignItems: 'center', gap: 8, padding: 24, borderRadius: 22, backgroundColor: colors.paper, marginTop: 6 },
   emptyIcon: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.peach, alignItems: 'center', justifyContent: 'center' },
   emptyTitle: { ...fonts.display, fontSize: 20, color: colors.ink },
 }));

@@ -21,7 +21,7 @@ import {
   type Role,
 } from '../lib/data';
 import { formatDate } from '../lib/dates';
-import { fonts } from '../theme';
+import { fonts, lift } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 
 const ROLE_LABEL: Record<Role, string> = {
@@ -229,12 +229,12 @@ export default function Family() {
   );
 }
 
-const useStyles = makeStyles((colors) => ({
+const useStyles = makeStyles((colors, mode) => ({
   small: { ...fonts.body, fontSize: 13, color: colors.muted, lineHeight: 18 },
   label: { ...fonts.bodyBold, fontSize: 13, color: colors.muted },
   h2: { ...fonts.display, fontSize: 19, color: colors.ink },
-  card: { padding: 18, borderRadius: 24, backgroundColor: colors.paper, gap: 12 },
-  member: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 22, backgroundColor: colors.paper },
+  card: { ...lift(mode), padding: 18, borderRadius: 24, backgroundColor: colors.paper, gap: 12 },
+  member: { ...lift(mode), flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 22, backgroundColor: colors.paper },
   avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   avatarText: { ...fonts.bodyBold, fontSize: 16, color: colors.ink },
   memberName: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },

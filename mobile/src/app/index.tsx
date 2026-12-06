@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Dialog } from '../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar, useBottomBarSpace } from '../components/BottomBar';
@@ -20,7 +20,10 @@ import { ageParts, formatDate, todayISO } from '../lib/dates';
 import { onThisDay } from '../lib/onthisday';
 import { comingUp } from '../lib/suggestions';
 import { todaysActivities } from '../lib/activities';
-import { fonts } from '../theme';
+import { fonts, lift, radius, tabular } from '../theme';
+import { CountUp, FadeIn, PressableScale } from '../components/Motion';
+import { MomentGridSkeleton } from '../components/Skeleton';
+import { tick } from '../lib/haptics';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { NestSymbol } from '../components/Logo';
 import { ChildAvatar } from '../components/ChildAvatar';
@@ -29,7 +32,7 @@ import { Illustration } from '../components/Illustration';
 
 export default function Timeline() {
   const s = useStyles();
-  const { colors, categoryColor } = useTheme();
+  const { colors, categoryColor, mode } = useTheme();
   const insets = useSafeAreaInsets();
   const barSpace = useBottomBarSpace();
   const { width } = useWindowDimensions();
@@ -113,8 +116,6 @@ export default function Timeline() {
     ]);
   }
 
-  const open = (m: Milestone) => router.push({ pathname: '/milestone/[id]', params: { id: m.id } });
-
   return (
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
       <ScrollView
@@ -150,7 +151,7 @@ export default function Timeline() {
                     adjustsFontSizeToFit
                     minimumFontScale={0.5}
                   >
-                    {p.n}
+                    <CountUp value={Number(p.n)} />
                   </Text>
                   <Text style={[s.heroLabel, { fontSize: Math.round(pairSize * 0.3), paddingBottom: Math.round(pairSize * 0.2) }]}>
                     {p.u.startsWith('year') ? 'YR' : 'M'}
@@ -175,7 +176,7 @@ export default function Timeline() {
                 adjustsFontSizeToFit
                 minimumFontScale={0.5}
               >
-                {age.big}
+                <CountUp value={Number(age.big)} />
               </Text>
               <View style={{ flex: 1, paddingBottom: 18 }}>
                 <Text style={s.heroLabel}>{age.unit}</Text>
@@ -189,15 +190,21 @@ export default function Timeline() {
         </View>
         )}
 
-        <View style={s.stats}>
+        <View style={[s.stats, lift(mode)]}>
           <View style={s.stat}>
             <Text style={s.statNum}>{all.length}</Text>
             <Text style={s.statLabel}>{all.length === 1 ? 'moment' : 'moments'}</Text>
           </View>
-          <View style={s.stat}>
-            <HeartIcon size={16} filled />
-            <Text style={s.statNum}>{hearts}</Text>
+          <View style={[s.stat, s.statDivided]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <HeartIcon size={14} filled />
+              <Text style={s.statNum}>{hearts}</Text>
+            </View>
             <Text style={s.statLabel}>{hearts === 1 ? 'heart' : 'hearts'}</Text>
+          </View>
+          <View style={[s.stat, s.statDivided]}>
+            <Text style={s.statNum}>{songs?.length ?? 0}</Text>
+            <Text style={s.statLabel}>{songs?.length === 1 ? 'song' : 'songs'}</Text>
           </View>
         </View>
 
@@ -211,7 +218,7 @@ export default function Timeline() {
               titleSize={20}
               style={{ height: 180 }}
               accessibilityLabel={`On this day, ${flashbacks[0].label}: ${flashbacks[0].m.title}`}
-              onPress={() => open(flashbacks[0].m)}
+              href={{ pathname: '/milestone/[id]', params: { id: flashbacks[0].m.id } }}
             />
           </View>
         ) : null}
@@ -230,7 +237,7 @@ export default function Timeline() {
                   accessibilityRole="button"
                   accessibilityLabel={`${a.title}. ${a.how}`}
                   onPress={() => router.push('/activities')}
-                  style={({ pressed }) => [s.activity, pressed && { opacity: 0.8 }]}
+                  style={({ pressed }) => [s.activity, lift(mode), pressed && { opacity: 0.85 }]}
                 >
                   <Illustration name={a.art} size={76} style={{ height: 88, marginBottom: 8 }} />
                   <Text style={s.suggestTitle} numberOfLines={1}>{a.title}</Text>
@@ -262,9 +269,9 @@ export default function Timeline() {
                 accessibilityRole="button"
                 accessibilityLabel={`Add the song ${child.name} loves right now`}
                 onPress={() => router.push({ pathname: '/song/[id]', params: { id: 'new' } })}
-                style={({ pressed }) => [s.songPrompt, pressed && { opacity: 0.8 }]}
+                style={({ pressed }) => [s.songPrompt, lift(mode), pressed && { opacity: 0.85 }]}
               >
-                <View style={s.songPromptIcon}><MusicIcon size={22} color="#EE6A3C" /></View>
+                <View style={s.songPromptIcon}><MusicIcon size={22} color={colors.coral} /></View>
                 <View style={{ flex: 1 }}>
                   <Text style={s.suggestTitle}>What’s {child.name} listening to?</Text>
                   <Text style={s.small}>Save the song on repeat at this age.</Text>
@@ -286,7 +293,7 @@ export default function Timeline() {
                   titleSize={13}
                   style={{ width: 132, height: 132, borderRadius: 18 }}
                   accessibilityLabel={`${f.label}: ${f.m.title}`}
-                  onPress={() => open(f.m)}
+                  href={{ pathname: '/milestone/[id]', params: { id: f.m.id } }}
                 />
               ))}
             </ScrollView>
@@ -304,7 +311,7 @@ export default function Timeline() {
                   accessibilityRole="button"
                   accessibilityLabel={`Log ${u.title}, ${u.hint}`}
                   onPress={() => router.push({ pathname: '/add', params: { title: u.title, category: u.category } })}
-                  style={({ pressed }) => [s.suggest, pressed && { opacity: 0.8 }]}
+                  style={({ pressed }) => [s.suggest, lift(mode), pressed && { opacity: 0.85 }]}
                 >
                   <Text style={s.suggestTitle}>{u.title}</Text>
                   <Text style={s.small}>{u.hint}</Text>
@@ -345,8 +352,11 @@ export default function Timeline() {
                 key={c}
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
-                onPress={() => setFilter(c)}
-                style={[s.filter, on && { backgroundColor: colors.ink }]}
+                onPress={() => {
+                  if (c !== filter) tick();
+                  setFilter(c);
+                }}
+                style={[s.filter, !on && lift(mode), on && { backgroundColor: colors.ink }]}
               >
                 {c === 'All' ? null : <View style={[s.dot, { backgroundColor: categoryColor(c).fill }]} />}
                 <Text style={[s.filterText, on && { color: colors.cream }]}>{c}</Text>
@@ -358,16 +368,16 @@ export default function Timeline() {
         <ErrorText>{error}</ErrorText>
 
         {items === null ? (
-          error ? null : <ActivityIndicator color={colors.ink} style={{ marginTop: 40 }} />
+          error ? null : <MomentGridSkeleton />
         ) : visible.length === 0 ? (
-          <View style={s.empty}>
+          <FadeIn style={[s.empty, lift(mode)]}>
             <Illustration name="camera" size={96} tinted={false} />
             <Text style={s.emptyTitle}>{filter === 'All' ? 'No moments yet' : `Nothing in ${filter} yet`}</Text>
             <Text style={[s.small, { textAlign: 'center', fontSize: 14 }]}>
               {editor ? 'Tap the + button to add a photo or video and the story behind it.' : 'New moments will show up here when they’re added.'}
             </Text>
             {filter === 'All' && editor && <PrimaryButton label="Add the first one" onPress={() => router.push('/add')} style={{ marginTop: 8, alignSelf: 'stretch' }} />}
-          </View>
+          </FadeIn>
         ) : (
           <View style={s.grid}>
             {visible.map((m, i) => {
@@ -379,22 +389,21 @@ export default function Timeline() {
                   m={m}
                   label={m.category}
                   labelColor={cc.fill}
-                  labelText={cc.onFill}
                   titleSize={big ? 19 : 14}
                   badge={m.audience !== 'family' ? (m.audience === 'some' ? 'Chosen' : 'Parents') : undefined}
                   style={big ? s.tileBig : s.tile}
                   accessibilityLabel={`${m.title}, ${m.category}, ${formatDate(m.happened_on)}`}
-                  onPress={() => open(m)}
+                  href={{ pathname: '/milestone/[id]', params: { id: m.id } }}
                 />
               );
             })}
             {editor && (
-              <Pressable accessibilityRole="button" accessibilityLabel="Add the next first" onPress={() => router.push('/add')} style={[s.tile, s.next]}>
+              <PressableScale accessibilityRole="button" accessibilityLabel="Add the next first" onPress={() => router.push('/add')} style={[s.tile, s.next, lift(mode)]}>
                 <View style={s.nextCircle}>
                   <Text style={s.nextPlus}>+</Text>
                 </View>
                 <Text style={s.nextText}>Add a moment</Text>
-              </Pressable>
+              </PressableScale>
             )}
           </View>
         )}
@@ -438,40 +447,41 @@ const useStyles = makeStyles((colors) => ({
   pillText: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },
   gear: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   hero: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
-  bigNum: { ...fonts.display, color: colors.sage, letterSpacing: -2, paddingRight: 4, includeFontPadding: false },
+  bigNum: { ...fonts.display, ...tabular, color: colors.ink, letterSpacing: -2, paddingRight: 4, includeFontPadding: false },
   heroPairs: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   heroPair: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, flexShrink: 1 },
   heroLabel: { ...fonts.bodyBold, fontSize: 16, color: colors.muted },
   heroName: { ...fonts.display, fontSize: 26, lineHeight: 30, color: colors.ink },
-  stats: { flexDirection: 'row', gap: 8, marginTop: 4, marginBottom: 4 },
-  stat: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 38, borderRadius: 19, backgroundColor: colors.paper },
-  statNum: { ...fonts.display, fontSize: 17, color: colors.ink },
-  statLabel: { ...fonts.bodySemi, fontSize: 14, color: colors.ink },
-  kicker: { ...fonts.bodyBold, fontSize: 11.5, letterSpacing: 0.4, color: '#EE6A3C', marginBottom: 8, marginLeft: 2 },
+  stats: { flexDirection: 'row', marginTop: 12, marginBottom: 4, paddingVertical: 12, borderRadius: radius.md, backgroundColor: colors.paper },
+  stat: { flex: 1, paddingHorizontal: 16, gap: 1 },
+  statDivided: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.line },
+  statNum: { ...fonts.display, ...tabular, fontSize: 20, letterSpacing: -0.3, color: colors.ink },
+  statLabel: { ...fonts.body, fontSize: 12, color: colors.muted },
+  kicker: { ...fonts.bodyBold, fontSize: 11.5, letterSpacing: 0.6, color: colors.muted, marginBottom: 8, marginLeft: 2 },
   small: { ...fonts.body, fontSize: 12.5, color: colors.muted, lineHeight: 17 },
   h2: { ...fonts.display, fontSize: 22, letterSpacing: -0.3, color: colors.ink, marginTop: 22 },
   filters: { gap: 8, paddingVertical: 12 },
-  filter: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 36, borderRadius: 18, backgroundColor: colors.paper },
+  filter: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 36, borderRadius: radius.pill, backgroundColor: colors.paper },
   dot: { width: 8, height: 8, borderRadius: 4 },
   filterText: { ...fonts.bodyBold, fontSize: 13.5, color: colors.ink },
   // alignItems flex-start: with the default stretch, Yoga gives aspect-ratio tiles zero height in a wrapping row.
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'space-between', alignItems: 'flex-start' },
   tileBig: { width: '100%', aspectRatio: 1.35 },
-  tile: { width: '48.4%', aspectRatio: 0.9, borderRadius: 20 },
-  next: { alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.paper, borderRadius: 20 },
-  nextCircle: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#EE6A3C', alignItems: 'center', justifyContent: 'center' },
+  tile: { width: '48.4%', aspectRatio: 0.9, borderRadius: radius.md },
+  next: { alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.paper, borderRadius: radius.md },
+  nextCircle: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.coral, alignItems: 'center', justifyContent: 'center' },
   nextPlus: { ...fonts.body, fontSize: 32, lineHeight: 36, color: '#FFFFFF' },
   nextText: { ...fonts.bodyBold, fontSize: 14, color: colors.ink },
   draft: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, paddingRight: 16, maxWidth: 260, borderRadius: 18, backgroundColor: colors.paper, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.line },
   draftThumb: { width: 44, height: 44, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.paperWarm },
   kickerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, minHeight: 28 },
-  seeAll: { ...fonts.bodyBold, fontSize: 13, color: '#EE6A3C' },
-  activity: { width: 190, padding: 12, borderRadius: 18, backgroundColor: colors.paper, gap: 3 },
+  seeAll: { ...fonts.bodyBold, fontSize: 13, color: colors.coral },
+  activity: { width: 190, padding: 12, borderRadius: radius.md, backgroundColor: colors.paper, gap: 3 },
   suggestWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  suggest: { width: '48%', flexGrow: 1, minHeight: 64, padding: 12, borderRadius: 18, backgroundColor: colors.paper, gap: 2 },
+  suggest: { width: '48%', flexGrow: 1, minHeight: 64, padding: 12, borderRadius: radius.md, backgroundColor: colors.paper, gap: 2 },
   suggestTitle: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },
-  songPrompt: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 22, backgroundColor: colors.paper },
+  songPrompt: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.md, backgroundColor: colors.paper },
   songPromptIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.peach, alignItems: 'center', justifyContent: 'center' },
-  empty: { alignItems: 'center', padding: 24, gap: 8, borderRadius: 22, backgroundColor: colors.paper },
+  empty: { alignItems: 'center', padding: 24, gap: 8, borderRadius: radius.lg, backgroundColor: colors.paper },
   emptyTitle: { ...fonts.display, fontSize: 22, color: colors.ink },
 }));

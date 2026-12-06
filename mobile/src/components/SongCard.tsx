@@ -2,13 +2,13 @@ import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-au
 import { Image } from 'expo-image';
 import { useEffect } from 'react';
 import { Linking, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { fonts } from '../theme';
+import { fonts, lift } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { MusicIcon, PauseIcon, PlayIcon } from './Icons';
 import { SecondaryButton } from './ui';
 
 /** The warm orange used for small labels and links across the app (readable in every color scheme). */
-const ORANGE = '#EE6A3C';
+const ORANGE = '#F06455';
 
 /** Square cover art, or a soft tile with a music note when there is none. */
 export function SongArt({ url, size, radius = 14 }: { url: string | null; size: number; radius?: number }) {
@@ -150,8 +150,8 @@ export function SongCard({
   );
 }
 
-const useStyles = makeStyles((colors) => ({
-  card: { padding: 14, borderRadius: 22, backgroundColor: colors.paper, gap: 10 },
+const useStyles = makeStyles((colors, mode) => ({
+  card: { ...lift(mode), padding: 14, borderRadius: 22, backgroundColor: colors.paper, gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   kicker: { ...fonts.bodyBold, fontSize: 11.5, letterSpacing: 0.4, color: ORANGE },
   title: { ...fonts.heading, fontSize: 17, color: colors.ink, lineHeight: 21 },

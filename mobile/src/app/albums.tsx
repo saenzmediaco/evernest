@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ListSkeleton } from '../components/Skeleton';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../components/Icons';
 import { MediaThumb } from '../components/MediaThumb';
@@ -10,7 +11,7 @@ import { useApp } from '../lib/AppContext';
 import { Illustration } from '../components/Illustration';
 import { type Album, addToAlbum, canEdit, createAlbum, listAlbums, listMilestones, type Milestone } from '../lib/data';
 import { type Suggestion, suggestAlbums } from '../lib/organize';
-import { fonts } from '../theme';
+import { fonts, lift } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 
 const dismissKey = (childId: string) => `evernest.dismissedSuggestions.${childId}`;
@@ -134,7 +135,7 @@ export default function Albums() {
         )}
 
         <ErrorText>{error}</ErrorText>
-        {albums === null ? <ActivityIndicator color={colors.sage} style={{ marginTop: 30 }} /> : null}
+        {albums === null ? <View style={{ marginTop: 30 }}><ListSkeleton /></View> : null}
 
         {albums && albums.length === 0 && !error ? (
           <View style={s.empty}>
@@ -232,7 +233,7 @@ export default function Albums() {
   );
 }
 
-const useStyles = makeStyles((colors) => ({
+const useStyles = makeStyles((colors, mode) => ({
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
   h1: { ...fonts.display, fontSize: 28, color: colors.ink },
@@ -242,12 +243,12 @@ const useStyles = makeStyles((colors) => ({
   make: { minHeight: 48, paddingHorizontal: 20, borderRadius: 24, backgroundColor: colors.sage, alignItems: 'center', justifyContent: 'center' },
   makeText: { ...fonts.bodyBold, fontSize: 15, color: colors.onSage },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  card: { width: '47.5%', padding: 8, borderRadius: 22, backgroundColor: colors.paper, gap: 4 },
+  card: { ...lift(mode), width: '47.5%', padding: 8, borderRadius: 22, backgroundColor: colors.paper, gap: 4 },
   cover: { width: '100%', aspectRatio: 1, borderRadius: 16 },
   cardTitle: { ...fonts.heading, fontSize: 17, color: colors.ink },
   hint: { ...fonts.body, fontSize: 14, color: colors.muted, textAlign: 'center', lineHeight: 20 },
   hint2: { ...fonts.body, fontSize: 13, color: colors.muted },
-  empty: { alignItems: 'center', padding: 20, gap: 4, borderRadius: 22, backgroundColor: colors.paper },
+  empty: { ...lift(mode), alignItems: 'center', padding: 20, gap: 4, borderRadius: 22, backgroundColor: colors.paper },
   emptyTitle: { ...fonts.display, fontSize: 20, color: colors.ink },
   suggest: { padding: 14, gap: 8, borderRadius: 22, backgroundColor: colors.paper, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.sage },
   mini: { width: 54, height: 54, borderRadius: 14, overflow: 'hidden' },

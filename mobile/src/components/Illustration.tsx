@@ -5,7 +5,7 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
  * Cut-paper illustrations: flat shapes in the moment colors, no outlines.
  * Drawn on a 120 x 120 box. Add a new one by adding a key to ART.
  */
-const OR = '#EE6A3C';
+const OR = '#F06455';
 const SUN = '#FFC94D';
 const SKY = '#8EC3F2';
 const SAGE = '#9ED089';

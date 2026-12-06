@@ -10,7 +10,7 @@ import { makeStyles } from '../lib/ThemeContext';
 import { fonts } from '../theme';
 import { CameraIcon } from './Icons';
 
-const ORANGE = '#EE6A3C';
+const ORANGE = '#F06455';
 
 const PICK: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.9 };
 

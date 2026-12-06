@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { success } from '../lib/haptics';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -318,6 +319,7 @@ export default function AddMilestone() {
       }
       if (!existing) await deleteMomentDraft(draftId).catch(() => {});
       plan.refresh();
+      success();
       router.back();
     } catch (e) {
       if (isPlusError(e)) {

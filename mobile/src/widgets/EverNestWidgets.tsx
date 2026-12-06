@@ -80,7 +80,7 @@ const OnThisDay = (p: NestWidgetProps, env: WidgetEnvironment) => {
   const tinted = !!env.widgetRenderingMode && env.widgetRenderingMode !== 'fullColor';
   const dark = env.colorScheme === 'dark';
   const ink = tinted ? ({ type: 'hierarchical', style: 'primary' } as const) : dark ? '#F4F5F0' : '#1D1D1B';
-  const orange = tinted ? ({ type: 'hierarchical', style: 'secondary' } as const) : '#EE6A3C';
+  const orange = tinted ? ({ type: 'hierarchical', style: 'secondary' } as const) : '#F06455';
   const paper = dark ? '#161716' : '#F6F7F3';
   const small = env.widgetFamily === 'systemSmall';
   const large = env.widgetFamily === 'systemLarge';
@@ -88,7 +88,7 @@ const OnThisDay = (p: NestWidgetProps, env: WidgetEnvironment) => {
 
   const header = (
     <HStack spacing={4}>
-      <Image systemName="clock.arrow.circlepath" size={11} color={tinted ? undefined : '#EE6A3C'} />
+      <Image systemName="clock.arrow.circlepath" size={11} color={tinted ? undefined : '#F06455'} />
       <Text modifiers={[font({ size: 11, weight: 'bold' }), foregroundStyle(orange)]}>ON THIS DAY</Text>
     </HStack>
   );
@@ -128,7 +128,7 @@ const OnThisDay = (p: NestWidgetProps, env: WidgetEnvironment) => {
         <Spacer />
       </VStack>
       <VStack alignment="leading" spacing={3} modifiers={[padding({ all: small ? 12 : 16 }), frame({ maxWidth: 100000, maxHeight: 100000, alignment: 'bottomLeading' })]}>
-        <Text modifiers={[font({ size: 10, weight: 'bold' }), foregroundStyle('#FFFFFF'), padding({ horizontal: 7, vertical: 3 }), background(tinted ? '#FFFFFF33' : '#EE6A3C'), clipShape('capsule')]}>
+        <Text modifiers={[font({ size: 10, weight: 'bold' }), foregroundStyle('#FFFFFF'), padding({ horizontal: 7, vertical: 3 }), background(tinted ? '#FFFFFF33' : '#F06455'), clipShape('capsule')]}>
           {p.otdLabel.toUpperCase()}
         </Text>
         <Text modifiers={[font({ size: small ? 16 : large ? 24 : 20, weight: 'semibold' }), foregroundStyle('#FFFFFF'), lineLimit(2), minimumScaleFactor(0.8)]}>
@@ -144,7 +144,7 @@ const AgeCounter = (p: NestWidgetProps, env: WidgetEnvironment) => {
   'widget';
   const tinted = !!env.widgetRenderingMode && env.widgetRenderingMode !== 'fullColor';
   const white = tinted ? ({ type: 'hierarchical', style: 'primary' } as const) : '#FFFFFF';
-  const orange = tinted ? ({ type: 'hierarchical', style: 'secondary' } as const) : '#EE6A3C';
+  const orange = tinted ? ({ type: 'hierarchical', style: 'secondary' } as const) : '#F06455';
   const fill = [frame({ maxWidth: 100000, maxHeight: 100000 })];
   const url = widgetURL('evernest://');
   const big = p.ageBig || String(p.momentCount);
@@ -221,7 +221,7 @@ const QuickAdd = (p: NestWidgetProps, env: WidgetEnvironment) => {
 
   return (
     <VStack alignment="leading" modifiers={[containerBackground(paper, 'widget'), padding({ all: 16 }), frame({ maxWidth: 100000, maxHeight: 100000 }), url]}>
-      <ZStack modifiers={[frame({ width: 58, height: 58 }), background(tinted ? ({ type: 'hierarchical', style: 'tertiary' } as const) : '#EE6A3C'), clipShape('circle')]}>
+      <ZStack modifiers={[frame({ width: 58, height: 58 }), background(tinted ? ({ type: 'hierarchical', style: 'tertiary' } as const) : '#F06455'), clipShape('circle')]}>
         <Image systemName="plus" size={28} color={tinted ? undefined : '#FFFFFF'} />
       </ZStack>
       <Spacer />
@@ -238,7 +238,7 @@ const ComingUp = (p: NestWidgetProps, env: WidgetEnvironment) => {
   const dark = env.colorScheme === 'dark';
   const ink = tinted ? ({ type: 'hierarchical', style: 'primary' } as const) : dark ? '#F4F5F0' : '#1D1D1B';
   const muted = tinted ? ({ type: 'hierarchical', style: 'secondary' } as const) : dark ? '#B1B6AC' : '#5E625B';
-  const orange = tinted ? ({ type: 'hierarchical', style: 'secondary' } as const) : '#EE6A3C';
+  const orange = tinted ? ({ type: 'hierarchical', style: 'secondary' } as const) : '#F06455';
   const paper = dark ? '#161716' : '#F6F7F3';
   const card = tinted ? ({ type: 'hierarchical', style: 'quinary' } as const) : dark ? '#202220' : '#FFFFFF';
   const fill = frame({ maxWidth: 100000, maxHeight: 100000, alignment: 'topLeading' });
@@ -246,7 +246,7 @@ const ComingUp = (p: NestWidgetProps, env: WidgetEnvironment) => {
 
   const header = (
     <HStack spacing={4}>
-      <Image systemName="sparkles" size={11} color={tinted ? undefined : '#EE6A3C'} />
+      <Image systemName="sparkles" size={11} color={tinted ? undefined : '#F06455'} />
       <Text modifiers={[font({ size: 11, weight: 'bold' }), foregroundStyle(orange), lineLimit(1)]}>
         {medium && p.name ? `COMING UP FOR ${p.name.toUpperCase()}` : 'COMING UP'}
       </Text>

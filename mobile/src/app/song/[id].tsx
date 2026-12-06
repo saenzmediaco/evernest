@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { success } from '../../lib/haptics';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Dialog } from '../../lib/dialog';
@@ -11,7 +12,7 @@ import { deleteSong, getSong, saveSong, type SongInput } from '../../lib/data';
 import { formatDate, fromISODate, todayISO } from '../../lib/dates';
 import { searchSongs, type SongMatch } from '../../lib/songSearch';
 import { songAge } from '../../lib/songs';
-import { fonts } from '../../theme';
+import { fonts, lift } from '../../theme';
 import { makeStyles, useTheme } from '../../lib/ThemeContext';
 
 const EMPTY: SongInput = { title: '', artist: '', heard_on: todayISO(), note: '', artwork_url: null, preview_url: null, link_url: null };
@@ -99,6 +100,7 @@ export default function SongEditor() {
     setError('');
     try {
       await saveSong(child!.id, isNew ? null : id, { ...song, title: song.title.trim(), artist: song.artist.trim(), note: song.note.trim() });
+      success();
       router.back();
     } catch (e) {
       setError(
@@ -235,16 +237,16 @@ export default function SongEditor() {
   );
 }
 
-const useStyles = makeStyles((colors) => ({
+const useStyles = makeStyles((colors, mode) => ({
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
   h1: { flex: 1, ...fonts.display, fontSize: 26, color: colors.ink },
   hint: { ...fonts.body, fontSize: 13, color: colors.muted, lineHeight: 19 },
   fine: { ...fonts.body, fontSize: 12, color: colors.muted, lineHeight: 17, textAlign: 'center' },
-  link: { ...fonts.bodyBold, fontSize: 14, color: '#EE6A3C' },
+  link: { ...fonts.bodyBold, fontSize: 14, color: '#F06455' },
   searchBox: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper },
   searchInput: { flex: 1, ...fonts.body, fontSize: 16, color: colors.ink, paddingVertical: 10 },
-  result: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 16, backgroundColor: colors.paper },
+  result: { ...lift(mode), flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 16, backgroundColor: colors.paper },
   resultTitle: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },
   resultSub: { ...fonts.body, fontSize: 13, color: colors.muted },
 }));

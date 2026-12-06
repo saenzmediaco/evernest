@@ -4,7 +4,7 @@ import { BackIcon } from './Icons';
 import { Body, Title } from './ui';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { PRIVACY_SECTIONS, PRIVACY_UPDATED, SUPPORT_EMAIL } from '../lib/privacy';
-import { fonts } from '../theme';
+import { fonts, lift } from '../theme';
 
 /** The privacy policy as a full-screen sheet over whatever screen opened it (signed in or out). */
 export function PrivacySheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
@@ -47,10 +47,10 @@ function PrivacyView({ onClose }: { onClose: () => void }) {
   );
 }
 
-const useStyles = makeStyles((colors) => ({
+const useStyles = makeStyles((colors, mode) => ({
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
-  card: { backgroundColor: colors.paper, borderRadius: 22, padding: 18, gap: 8 },
+  card: { ...lift(mode), backgroundColor: colors.paper, borderRadius: 22, padding: 18, gap: 8 },
   h2: { ...fonts.display, fontSize: 19, color: colors.ink },
   link: { ...fonts.bodyBold, fontSize: 14, color: colors.sage },
 }));

@@ -8,7 +8,7 @@ import { useApp } from '../lib/AppContext';
 import { usePlan } from '../lib/PlanContext';
 import { askMemories, type AskTurn, getMilestonesByIds, type Milestone } from '../lib/data';
 import { todayISO } from '../lib/dates';
-import { fonts } from '../theme';
+import { fonts, lift } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 
 type Turn = { role: 'user' | 'assistant'; text: string; moments?: Milestone[]; error?: boolean; found?: boolean };
@@ -152,7 +152,7 @@ export default function Ask() {
   );
 }
 
-const useStyles = makeStyles((colors) => ({
+const useStyles = makeStyles((colors, mode) => ({
   top: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18, paddingBottom: 8 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
   h1: { ...fonts.display, fontSize: 24, color: colors.ink },
@@ -162,7 +162,7 @@ const useStyles = makeStyles((colors) => ({
   exampleText: { ...fonts.bodySemi, fontSize: 15, color: colors.ink },
   mine: { alignSelf: 'flex-end', maxWidth: '85%', padding: 12, paddingHorizontal: 16, borderRadius: 20, borderBottomRightRadius: 6, backgroundColor: colors.sage },
   mineText: { ...fonts.bodySemi, fontSize: 15, color: colors.onSage, lineHeight: 21 },
-  theirs: { alignSelf: 'flex-start', maxWidth: '92%', padding: 14, borderRadius: 20, borderBottomLeftRadius: 6, backgroundColor: colors.paper },
+  theirs: { ...lift(mode), alignSelf: 'flex-start', maxWidth: '92%', padding: 14, borderRadius: 20, borderBottomLeftRadius: 6, backgroundColor: colors.paper },
   theirsText: { ...fonts.body, fontSize: 15, color: colors.ink, lineHeight: 22 },
   compose: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 14, paddingTop: 10, backgroundColor: colors.cream, borderTopWidth: 1, borderTopColor: colors.line },
   input: { flex: 1, minHeight: 46, maxHeight: 120, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, borderRadius: 23, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, ...fonts.body, fontSize: 16, color: colors.ink },

@@ -1,6 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { ListSkeleton } from '../../components/Skeleton';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { Dialog } from '../../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../../components/Icons';
@@ -176,7 +177,7 @@ export default function AlbumScreen() {
         ListHeaderComponent={header}
         ListEmptyComponent={
           items === null ? (
-            <ActivityIndicator color={colors.sage} style={{ marginTop: 30 }} />
+            <View style={{ marginTop: 30 }}><ListSkeleton /></View>
           ) : (
             <Text style={[s.hint, { textAlign: 'center', marginTop: 20 }]}>
               {adding ? 'Every moment is already in this album.' : editor ? 'This album is empty. Tap “Add moments”.' : 'Nothing here yet.'}

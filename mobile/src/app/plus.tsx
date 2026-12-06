@@ -4,11 +4,13 @@ import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { Dialog } from '../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NestSymbol } from '../components/Logo';
+import { MemberCard, memberStatus } from '../components/MemberCard';
+import { nestTitle } from '../lib/data';
 import { PrivacySheet } from '../components/PrivacyView';
 import { useApp } from '../lib/AppContext';
 import { type PlusReason, usePlan } from '../lib/PlanContext';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
-import { fonts } from '../theme';
+import { fonts, lift } from '../theme';
 
 // Brand colors (official palette). The Plus screen keeps them whatever a nest's theme is.
 const CORAL = '#F06455';
@@ -102,6 +104,8 @@ export default function Plus() {
           <Text style={s.sub}>{hasPlus ? 'Thank you for keeping your family’s memories with us.' : sub}</Text>
         </View>
 
+        {child ? <MemberCard nest={nestTitle(child)} status={hasPlus ? memberStatus(plan.info) : 'Plus'} /> : null}
+
         <View style={s.card}>
           {BENEFITS.map(([b, d], i) => (
             <View key={b} style={s.benefit}>
@@ -176,14 +180,14 @@ export default function Plus() {
   );
 }
 
-const useStyles = makeStyles((colors) => ({
+const useStyles = makeStyles((colors, mode) => ({
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   close: { paddingHorizontal: 14, minHeight: 44, justifyContent: 'center', borderRadius: 22, backgroundColor: colors.paperWarm },
   closeText: { ...fonts.bodyBold, fontSize: 14, color: colors.ink },
   kicker: { ...fonts.bodyBold, fontSize: 14, color: CORAL },
   h1: { ...fonts.display, fontSize: 30, lineHeight: 34, color: colors.ink },
   sub: { ...fonts.body, fontSize: 16, lineHeight: 22, color: colors.muted },
-  card: { padding: 16, borderRadius: 22, backgroundColor: colors.paper, gap: 14 },
+  card: { ...lift(mode), padding: 16, borderRadius: 22, backgroundColor: colors.paper, gap: 14 },
   benefit: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   dot: { width: 12, height: 12, borderRadius: 6, marginTop: 5 },
   benefitTitle: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },

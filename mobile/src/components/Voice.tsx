@@ -16,7 +16,7 @@ import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { MicIcon, PauseIcon, PlayIcon } from './Icons';
 
 const MAX_SECONDS = 5 * 60;
-const ORANGE = '#EE6A3C';
+const ORANGE = '#F06455';
 
 function clock(seconds: number) {
   const s = Math.max(0, Math.round(seconds));
