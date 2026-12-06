@@ -360,7 +360,7 @@ export default function Timeline() {
       <View pointerEvents="box-none" style={[s.topRow, s.topFloat, { top: insets.top + 6 }]}>
         <Pressable accessibilityRole="button" accessibilityHint="Switch to another child's nest" onPress={switchNest} style={{ flexShrink: 1 }}>
           <Glass interactive style={s.pill}>
-          <NestSymbol size={22} color={colors.ink} />
+          <NestSymbol size={26} crop />
           <Text style={s.pillText} numberOfLines={1}>{child.name}</Text>
           <ChevronDown size={12} color={colors.ink} />
           </Glass>

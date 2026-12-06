@@ -59,7 +59,7 @@ export default function Setup() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ flexGrow: 1, padding: 24, paddingTop: firstTime ? insets.top + 40 : 24, paddingBottom: insets.bottom + 24, gap: 16 }}
       >
-        {firstTime && <NestSymbol size={72} color={colors.ink} />}
+        {firstTime && <NestSymbol size={84} crop />}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Title style={{ flex: 1 }}>{firstTime ? 'Welcome to EverNest' : 'Add a nest'}</Title>
           {!firstTime && (
