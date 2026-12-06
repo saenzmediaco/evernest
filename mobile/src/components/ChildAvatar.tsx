@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../lib/AppContext';
 import { canEdit, setChildPhoto, type Child } from '../lib/data';
 import { makeStyles } from '../lib/ThemeContext';
@@ -12,12 +13,16 @@ const ORANGE = '#EE6A3C';
 
 const PICK: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.9 };
 
-/** Round profile photo bubble for the child. Parents can tap it to add or change the photo. */
+/**
+ * Round profile photo bubble for the child. Tap to see the photo full screen (pinch to zoom).
+ * Parents press and hold to change or remove it (or tap, when there is no photo yet).
+ */
 export function ChildAvatar({ child, size = 76 }: { child: Child; size?: number }) {
   const s = useStyles();
   const { reloadChildren } = useApp();
   const editor = canEdit(child.role);
   const [busy, setBusy] = useState(false);
+  const [viewing, setViewing] = useState(false);
 
   async function save(uri: string | null) {
     setBusy(true);
@@ -49,7 +54,7 @@ export function ChildAvatar({ child, size = 76 }: { child: Child; size?: number 
     if (!r.canceled && r.assets[0]) await save(r.assets[0].uri);
   }
 
-  function open() {
+  function edit() {
     if (!editor || busy) return;
     Alert.alert(`${child.name}’s photo`, undefined, [
       { text: 'Take a photo', onPress: fromCamera },
@@ -59,13 +64,26 @@ export function ChildAvatar({ child, size = 76 }: { child: Child; size?: number 
     ]);
   }
 
+  function tap() {
+    if (busy) return;
+    if (child.avatar_url) setViewing(true);
+    else edit();
+  }
+
+  const hasPhoto = !!child.avatar_url;
   const round = { width: size, height: size, borderRadius: size / 2 };
   return (
+    <>
     <Pressable
-      onPress={open}
-      disabled={!editor}
-      accessibilityRole={editor ? 'button' : 'image'}
-      accessibilityLabel={editor ? `${child.name}’s photo. Tap to ${child.avatar_url ? 'change' : 'add'} it.` : `${child.name}’s photo`}
+      onPress={tap}
+      onLongPress={editor ? edit : undefined}
+      delayLongPress={350}
+      disabled={!hasPhoto && !editor}
+      accessibilityRole={hasPhoto || editor ? 'button' : 'image'}
+      accessibilityLabel={`${child.name}’s photo`}
+      accessibilityHint={hasPhoto ? (editor ? 'Tap to view. Press and hold to change it.' : 'Tap to view') : editor ? 'Tap to add a photo' : undefined}
+      accessibilityActions={editor && hasPhoto ? [{ name: 'longpress', label: 'Change photo' }] : undefined}
+      onAccessibilityAction={(e) => e.nativeEvent.actionName === 'longpress' && edit()}
     >
       <View style={[s.bubble, round]}>
         {child.avatar_url ? (
@@ -85,6 +103,51 @@ export function ChildAvatar({ child, size = 76 }: { child: Child; size?: number 
         </View>
       ) : null}
     </Pressable>
+    {hasPhoto ? (
+      <PhotoView
+        url={child.avatar_url!}
+        cacheKey={child.avatar_path ?? undefined}
+        visible={viewing}
+        onClose={() => setViewing(false)}
+        onChange={
+          editor
+            ? () => {
+                setViewing(false);
+                // Let the viewer close before the menu opens.
+                setTimeout(edit, 350);
+              }
+            : undefined
+        }
+      />
+    ) : null}
+    </>
+  );
+}
+
+/** The profile photo full screen on black, pinch to zoom. */
+function PhotoView({ url, cacheKey, visible, onClose, onChange }: { url: string; cacheKey?: string; visible: boolean; onClose: () => void; onChange?: () => void }) {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const pill = { paddingHorizontal: 16, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center' as const, justifyContent: 'center' as const };
+  const label = { color: '#FFFFFF', ...fonts.bodyBold, fontSize: 15 };
+  return (
+    <Modal visible={visible} animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
+      <View style={{ flex: 1, backgroundColor: '#000' }}>
+        <ScrollView style={{ width, height }} maximumZoomScale={4} minimumZoomScale={1} centerContent showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+          <Image source={{ uri: url, cacheKey }} style={{ width, height }} contentFit="contain" accessibilityIgnoresInvertColors />
+        </ScrollView>
+        <View style={{ position: 'absolute', top: insets.top + 8, left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' }}>
+          {onChange ? (
+            <Pressable accessibilityRole="button" onPress={onChange} hitSlop={10} style={pill}>
+              <Text style={label}>Change</Text>
+            </Pressable>
+          ) : <View />}
+          <Pressable accessibilityRole="button" onPress={onClose} hitSlop={10} style={pill}>
+            <Text style={label}>Done</Text>
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
   );
 }
 
