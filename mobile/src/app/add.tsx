@@ -3,7 +3,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { VoiceRecorder } from '../components/Voice';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Dialog } from '../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CameraIcon, PenIcon, PlayIcon } from '../components/Icons';
 import { Chip, DateField, ErrorText, Field, Label, PrimaryButton, SecondaryButton } from '../components/ui';
@@ -197,7 +198,7 @@ export default function AddMilestone() {
   async function fromCamera() {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert('Camera is off for EverNest', 'To take photos here, allow camera access for EverNest (or Expo Go) in your phone\'s Settings.');
+      Dialog.alert('Camera is off for EverNest', 'To take photos here, allow camera access for EverNest (or Expo Go) in your phone\'s Settings.');
       return;
     }
     applyAsset(await ImagePicker.launchCameraAsync(PICKER_OPTIONS));
@@ -208,7 +209,7 @@ export default function AddMilestone() {
   }
 
   function chooseMedia() {
-    Alert.alert('Add photos or videos', undefined, [
+    Dialog.alert('Add photos or videos', undefined, [
       { text: 'Take a photo or video', onPress: fromCamera },
       { text: 'Choose from my phone', onPress: stepTwoReady ? addMorePhotos : fromLibrary },
       { text: 'Cancel', style: 'cancel' },
@@ -312,7 +313,7 @@ export default function AddMilestone() {
           if (chosenReady && (audience === 'some' || viewers.length)) await setViewers(saved.id, audience === 'some' ? viewers : []);
         } catch (e) {
           // The moment itself is saved; don't let a retry make a second copy.
-          Alert.alert('Saved, with one problem', `${e instanceof Error ? e.message : 'Some photos or people did not save.'} You can add them again with Edit.`);
+          Dialog.alert('Saved, with one problem', `${e instanceof Error ? e.message : 'Some photos or people did not save.'} You can add them again with Edit.`);
         }
       }
       if (!existing) await deleteMomentDraft(draftId).catch(() => {});
@@ -352,7 +353,7 @@ export default function AddMilestone() {
       router.back();
       return;
     }
-    Alert.alert('Save as a draft?', 'You can finish this moment later. Drafts stay on this phone until you save them.', [
+    Dialog.alert('Save as a draft?', 'You can finish this moment later. Drafts stay on this phone until you save them.', [
       { text: 'Save draft', onPress: saveDraft },
       { text: fromDraft ? 'Don’t save changes' : 'Discard', style: 'destructive', onPress: () => router.back() },
       { text: 'Keep editing', style: 'cancel' },
@@ -360,7 +361,7 @@ export default function AddMilestone() {
   }
 
   function discardDraft() {
-    Alert.alert('Delete this draft?', 'It can’t be brought back.', [
+    Dialog.alert('Delete this draft?', 'It can’t be brought back.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',

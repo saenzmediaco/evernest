@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { Dialog } from '../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar, useBottomBarSpace } from '../components/BottomBar';
 import { GearIcon } from '../components/Icons';
@@ -94,7 +95,7 @@ export default function Family() {
   }
 
   function confirmCancelInvite(inv: Invite) {
-    Alert.alert('Cancel this invite?', `The code ${inv.code} will stop working.`, [
+    Dialog.alert('Cancel this invite?', `The code ${inv.code} will stop working.`, [
       { text: 'Keep it', style: 'cancel' },
       {
         text: 'Cancel invite',
@@ -113,7 +114,7 @@ export default function Family() {
 
   function confirmRemove(mem: Member) {
     const leaving = mem.user_id === userId;
-    Alert.alert(
+    Dialog.alert(
       leaving ? `Leave ${nestTitle(child!)}?` : `Remove ${mem.name}?`,
       leaving ? 'You won’t see these milestones anymore unless you’re invited again.' : 'They won’t see these milestones anymore. You can invite them again later.',
       [

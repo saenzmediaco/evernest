@@ -2,7 +2,8 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Dialog } from '../../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../../components/Icons';
 import { Chip, DateField, ErrorText, Field, Label, PrimaryButton, SecondaryButton } from '../../components/ui';
@@ -143,7 +144,7 @@ export default function LetterScreen() {
         remind = false;
       }
       if (isNew) {
-        Alert.alert(
+        Dialog.alert(
           'Sealed',
           `It opens on ${formatDate(saved.open_on)}.${remind ? ' This phone will remind you that morning.' : ' Turn on notifications for EverNest if you want a reminder.'}`,
         );
@@ -188,7 +189,7 @@ export default function LetterScreen() {
       router.back();
       return;
     }
-    Alert.alert('Save as a draft?', 'You can finish it later. Drafts stay on this phone until you seal them.', [
+    Dialog.alert('Save as a draft?', 'You can finish it later. Drafts stay on this phone until you seal them.', [
       { text: 'Save draft', onPress: saveDraft },
       {
         text: fromDraft ? 'Don’t save changes' : 'Discard',
@@ -200,7 +201,7 @@ export default function LetterScreen() {
   }
 
   function discardDraft() {
-    Alert.alert('Delete this draft?', 'It can’t be brought back.', [
+    Dialog.alert('Delete this draft?', 'It can’t be brought back.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -215,7 +216,7 @@ export default function LetterScreen() {
 
   function remove() {
     if (!letter) return;
-    Alert.alert('Delete this letter?', 'It can’t be brought back.', [
+    Dialog.alert('Delete this letter?', 'It can’t be brought back.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',

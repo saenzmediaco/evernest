@@ -3,7 +3,8 @@ import * as Print from 'expo-print';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Dialog } from '../../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../../components/Icons';
 import { MomentRow } from '../../components/MomentRow';
@@ -77,7 +78,7 @@ export default function RecapScreen() {
   }
 
   function rewrite() {
-    Alert.alert('Write it again?', 'A new story replaces this one, including your edits.', [
+    Dialog.alert('Write it again?', 'A new story replaces this one, including your edits.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Write again', onPress: write },
     ]);

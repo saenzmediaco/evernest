@@ -3,7 +3,8 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { VoicePlayer } from '../../components/Voice';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Dialog } from '../../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon, HeartIcon, PhotoIcon } from '../../components/Icons';
 import { ErrorText, SecondaryButton } from '../../components/ui';
@@ -73,7 +74,7 @@ export default function MilestoneDetail() {
       const all = await listAlbums(child.id);
       const inIds = new Set(albums.map((a) => a.id));
       const options = all.filter((a) => !inIds.has(a.id)).slice(0, 6);
-      Alert.alert('Add to an album', undefined, [
+      Dialog.alert('Add to an album', undefined, [
         ...options.map((a) => ({
           text: a.title,
           onPress: async () => {
@@ -88,11 +89,7 @@ export default function MilestoneDetail() {
         {
           text: 'New album…',
           onPress: () => {
-            if (Platform.OS !== 'ios') {
-              router.push({ pathname: '/albums', params: { add: m.id } });
-              return;
-            }
-            Alert.prompt('New album', 'Give it a name', async (name) => {
+            Dialog.prompt('New album', 'Give it a name', async (name: string) => {
               if (!name?.trim()) return;
               try {
                 const a = await createAlbum(child.id, name, 'custom', [m.id]);
@@ -150,7 +147,7 @@ export default function MilestoneDetail() {
   }
 
   function confirmDeleteNote(n: Note) {
-    Alert.alert('Delete this note?', undefined, [
+    Dialog.alert('Delete this note?', undefined, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -169,7 +166,7 @@ export default function MilestoneDetail() {
 
   function confirmDelete() {
     if (!m) return;
-    Alert.alert('Delete this milestone?', 'The photo or video, voice note and story will be removed for good.', [
+    Dialog.alert('Delete this milestone?', 'The photo or video, voice note and story will be removed for good.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',

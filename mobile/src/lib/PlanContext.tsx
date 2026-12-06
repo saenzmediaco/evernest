@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Alert } from 'react-native';
+import {  } from 'react-native';
+import { Dialog } from './dialog';
 import { useApp } from './AppContext';
 import { FREE_LIMITS, getPlan, isPlusError, type PlanInfo, type PlanLimits, type PlanUsage } from './data';
 
@@ -123,7 +124,7 @@ export function PlanProvider({ children: content }: { children: ReactNode }) {
 
     const showFor = (reason: PlusReason) => {
       if (family) {
-        Alert.alert('Not turned on for this nest', 'This isn’t part of this nest yet. The parents can turn it on.');
+        Dialog.alert('Not turned on for this nest', 'This isn’t part of this nest yet. The parents can turn it on.');
       } else {
         openPlus(reason);
       }

@@ -8,7 +8,8 @@ import {
   useAudioRecorderState,
 } from 'expo-audio';
 import { useEffect, useState } from 'react';
-import { Alert, Linking, Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
+import { Dialog } from '../lib/dialog';
 import type { LocalVoice } from '../lib/data';
 import { fonts } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
@@ -94,7 +95,7 @@ export function VoiceRecorder({
     try {
       const perm = await requestRecordingPermissionsAsync();
       if (!perm.granted) {
-        Alert.alert('Microphone is off', 'To record a voice note, allow the microphone for this app in Settings.', [
+        Dialog.alert('Microphone is off', 'To record a voice note, allow the microphone for this app in Settings.', [
           { text: 'Not now', style: 'cancel' },
           { text: 'Open Settings', onPress: () => Linking.openSettings() },
         ]);
@@ -104,7 +105,7 @@ export function VoiceRecorder({
       await recorder.prepareToRecordAsync();
       recorder.record();
     } catch (e) {
-      Alert.alert('Couldn’t start recording', e instanceof Error ? e.message : String(e));
+      Dialog.alert('Couldn’t start recording', e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }

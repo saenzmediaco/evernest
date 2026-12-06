@@ -1,6 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { Dialog } from '../../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../../components/Icons';
 import { MomentRow } from '../../components/MomentRow';
@@ -92,7 +93,7 @@ export default function AlbumScreen() {
 
   function takeOut(m: Milestone) {
     if (!album) return;
-    Alert.alert('Take this out of the album?', 'The moment itself stays on the timeline.', [
+    Dialog.alert('Take this out of the album?', 'The moment itself stays on the timeline.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Take out',
@@ -110,7 +111,7 @@ export default function AlbumScreen() {
 
   function confirmDelete() {
     if (!album) return;
-    Alert.alert('Delete this album?', 'Only the album goes. Every moment stays on the timeline.', [
+    Dialog.alert('Delete this album?', 'Only the album goes. Every moment stays on the timeline.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete album',

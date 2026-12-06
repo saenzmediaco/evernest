@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Dialog } from '../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../components/Icons';
 import { Body, DateField, Field, PrimaryButton, SecondaryButton, Title } from '../components/ui';
@@ -65,7 +66,7 @@ export default function Settings() {
             label="Sign out"
             color={colors.muted}
             onPress={() =>
-              Alert.alert('Sign out?', 'Your milestones stay saved. Sign back in any time to see them.', [
+              Dialog.alert('Sign out?', 'Your milestones stay saved. Sign back in any time to see them.', [
                 { text: 'Cancel', style: 'cancel' },
                 { text: 'Sign out', style: 'destructive', onPress: signOut },
               ])
@@ -105,7 +106,7 @@ function DeleteAccount({ onDeleted }: { onDeleted: () => Promise<void> }) {
   }
 
   function confirm() {
-    Alert.alert(
+    Dialog.alert(
       'Delete your account?',
       'Nests you started go to their co-parent if they have one. Otherwise the nest and every photo, video, story and letter in it are deleted forever. You’ll also leave every nest you joined.',
       [
@@ -114,7 +115,7 @@ function DeleteAccount({ onDeleted }: { onDeleted: () => Promise<void> }) {
           text: 'Continue',
           style: 'destructive',
           onPress: () =>
-            Alert.alert('This can’t be undone', 'Delete your EverNest account and its memories now?', [
+            Dialog.alert('This can’t be undone', 'Delete your EverNest account and its memories now?', [
               { text: 'Keep my account', style: 'cancel' },
               { text: 'Delete forever', style: 'destructive', onPress: run },
             ]),

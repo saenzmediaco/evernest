@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Dialog } from '../../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon, SearchIcon } from '../../components/Icons';
 import { SamplePlayButton, SongArt, SongCard } from '../../components/SongCard';
@@ -110,7 +111,7 @@ export default function SongEditor() {
   }
 
   function remove() {
-    Alert.alert('Delete this song?', 'It can’t be brought back.', [
+    Dialog.alert('Delete this song?', 'It can’t be brought back.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',

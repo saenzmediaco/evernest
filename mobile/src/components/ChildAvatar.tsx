@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Linking, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Dialog } from '../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../lib/AppContext';
 import { canEdit, setChildPhoto, type Child } from '../lib/data';
@@ -30,7 +31,7 @@ export function ChildAvatar({ child, size = 76 }: { child: Child; size?: number 
       await setChildPhoto(child, uri);
       await reloadChildren(child.id);
     } catch (e) {
-      Alert.alert('Couldn’t save the photo', e instanceof Error ? e.message : 'Please try again.');
+      Dialog.alert('Couldn’t save the photo', e instanceof Error ? e.message : 'Please try again.');
     } finally {
       setBusy(false);
     }
@@ -39,7 +40,7 @@ export function ChildAvatar({ child, size = 76 }: { child: Child; size?: number 
   async function fromCamera() {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert('Camera is off', 'Allow camera access for EverNest in Settings.', [
+      Dialog.alert('Camera is off', 'Allow camera access for EverNest in Settings.', [
         { text: 'Not now', style: 'cancel' },
         { text: 'Open Settings', onPress: () => Linking.openSettings() },
       ]);
@@ -56,7 +57,7 @@ export function ChildAvatar({ child, size = 76 }: { child: Child; size?: number 
 
   function edit() {
     if (!editor || busy) return;
-    Alert.alert(`${child.name}’s photo`, undefined, [
+    Dialog.alert(`${child.name}’s photo`, undefined, [
       { text: 'Take a photo', onPress: fromCamera },
       { text: 'Choose from my phone', onPress: fromLibrary },
       ...(child.avatar_path ? [{ text: 'Remove photo', style: 'destructive' as const, onPress: () => save(null) }] : []),

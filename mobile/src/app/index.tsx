@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActionSheetIOS, ActivityIndicator, Alert, Platform, Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Dialog } from '../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar, useBottomBarSpace } from '../components/BottomBar';
 import { syncWidgets } from '../lib/widgetSync';
@@ -106,14 +107,10 @@ export default function Timeline() {
         selectChild(others[i].id);
       } else if (i === others.length) router.push('/setup');
     };
-    if (Platform.OS === 'ios') {
-      ActionSheetIOS.showActionSheetWithOptions({ options: labels, cancelButtonIndex: labels.length - 1, title: 'Switch nest' }, choose);
-    } else {
-      Alert.alert('Switch nest', undefined, [
-        ...labels.slice(0, -1).map((text, i) => ({ text, onPress: () => choose(i) })),
-        { text: 'Cancel', style: 'cancel' as const },
-      ]);
-    }
+    Dialog.alert('Switch nest', undefined, [
+      ...labels.slice(0, -1).map((text, i) => ({ text, onPress: () => choose(i) })),
+      { text: 'Cancel', style: 'cancel' as const },
+    ]);
   }
 
   const open = (m: Milestone) => router.push({ pathname: '/milestone/[id]', params: { id: m.id } });

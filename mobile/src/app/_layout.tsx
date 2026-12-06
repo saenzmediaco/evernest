@@ -5,8 +5,10 @@ import * as Linking from 'expo-linking';
 import { router, SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, Text } from 'react-native';
+import { ScrollView, Text } from 'react-native';
+import { Dialog } from '../lib/dialog';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { DialogHost } from '../components/DialogHost';
 import { PrimaryButton } from '../components/ui';
 import { AppProvider, useApp } from '../lib/AppContext';
 import { handleAuthLink } from '../lib/authLinks';
@@ -39,6 +41,7 @@ export default function RootLayout() {
             <ChildTheme>
               <ThemedStatusBar />
               <Routes fontsLoaded={fontsLoaded} />
+              <DialogHost />
             </ChildTheme>
           </PlanProvider>
         </AppProvider>
@@ -90,7 +93,7 @@ function Routes({ fontsLoaded }: { fontsLoaded: boolean }) {
   }, [linkSeen, session, ready]);
 
   useEffect(() => {
-    if (linkError) Alert.alert('That link didn’t work', `${linkError}\n\nAsk for a new reset email from the sign-in screen.`, [{ text: 'OK', onPress: () => setLinkError('') }]);
+    if (linkError) Dialog.alert('That link didn’t work', `${linkError}\n\nAsk for a new reset email from the sign-in screen.`, [{ text: 'OK', onPress: () => setLinkError('') }]);
   }, [linkError]);
 
   useEffect(() => {

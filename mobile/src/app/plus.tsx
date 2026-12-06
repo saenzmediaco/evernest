@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Dialog } from '../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NestSymbol } from '../components/Logo';
 import { PrivacySheet } from '../components/PrivacyView';
@@ -73,7 +74,7 @@ export default function Plus() {
   const hasPlus = plan.plus && plan.active;
 
   function notYet() {
-    Alert.alert(
+    Dialog.alert(
       'Coming with the App Store',
       plan.previewFree
         ? 'You’re previewing the free plan. Purchases open once EverNest is in the App Store, so nothing is charged here.'

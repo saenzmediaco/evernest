@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { Dialog } from '../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon, MusicIcon } from '../components/Icons';
 import { SongCard } from '../components/SongCard';
@@ -37,7 +38,7 @@ export default function Songs() {
 
   if (!child) return null;
   function remove(song: Song) {
-    Alert.alert('Delete this song?', 'It can’t be brought back.', [
+    Dialog.alert('Delete this song?', 'It can’t be brought back.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
