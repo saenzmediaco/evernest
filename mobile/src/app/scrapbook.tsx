@@ -63,9 +63,10 @@ export default function Scrapbook() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: barSpace }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text accessibilityRole="header" style={s.pageTitle}>Memories</Text>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Text accessibilityRole="header" style={s.pageTitle}>Memories</Text>
+        {/* Albums, letters and recaps on their own row under the title */}
+        <View>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
             <Pressable accessibilityRole="button" onPress={() => router.push('/albums')} style={s.recapPill}>
               <Text style={s.recapText}>Albums</Text>
             </Pressable>
