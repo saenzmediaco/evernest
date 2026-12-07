@@ -263,10 +263,6 @@ export default function Timeline() {
             </View>
             <Text style={s.statLabel}>{hearts === 1 ? 'heart' : 'hearts'}</Text>
           </View>
-          <View style={[s.stat, s.statDivided]}>
-            <Text style={s.statNum}>{songs?.length ?? 0}</Text>
-            <Text style={s.statLabel}>{songs?.length === 1 ? 'song' : 'songs'}</Text>
-          </View>
         </View>
 
         {/* On this day, like the widget */}
