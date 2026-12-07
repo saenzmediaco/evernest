@@ -94,7 +94,7 @@ export default function Letters() {
         {opened.length ? <Text style={s.h2}>Ready to read</Text> : null}
         {opened.map((l) => (
           <Pressable key={l.id} accessibilityRole="button" onPress={() => open(l.id)} style={({ pressed }) => [s.card, s.cardOpen, pressed && { opacity: 0.85 }]}>
-            <View style={s.iconWrap}><EnvelopeIcon size={20} color="#F06455" /></View>
+            <View style={s.iconWrap}><EnvelopeIcon size={20} color={colors.sage} /></View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={s.title} numberOfLines={1}>{l.title || 'A letter'}</Text>
               <Text style={s.hint}>From {l.author_id === userId ? 'you' : l.author_name} · opened {formatDate(l.open_on)}</Text>

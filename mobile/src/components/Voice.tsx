@@ -16,7 +16,6 @@ import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { MicIcon, PauseIcon, PlayIcon } from './Icons';
 
 const MAX_SECONDS = 5 * 60;
-const ORANGE = '#F06455';
 
 function clock(seconds: number) {
   const s = Math.max(0, Math.round(seconds));
@@ -170,7 +169,7 @@ export function VoiceRecorder({
 
 const useStyles = makeStyles((colors) => ({
   recBox: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line },
-  recording: { backgroundColor: ORANGE, borderColor: ORANGE },
+  recording: { backgroundColor: colors.sage, borderColor: colors.sage },
   micCircle: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.peach, alignItems: 'center', justifyContent: 'center' },
   mic: { fontSize: 20 },
   stopSquare: { width: 18, height: 18, borderRadius: 4, backgroundColor: '#FFFFFF', margin: 13 },
@@ -179,11 +178,11 @@ const useStyles = makeStyles((colors) => ({
   plusTag: { paddingHorizontal: 8, height: 20, borderRadius: 10, backgroundColor: colors.peach, justifyContent: 'center' },
   plusTagText: { ...fonts.bodyBold, fontSize: 11, color: '#C4532B' },
   player: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line },
-  playBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
+  playBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.sage, alignItems: 'center', justifyContent: 'center' },
   playIcon: { color: '#FFFFFF', fontSize: 16, marginLeft: 2 },
   playerLabel: { ...fonts.bodyBold, fontSize: 13, color: colors.ink },
   track: { height: 4, borderRadius: 2, backgroundColor: colors.lineSoft, overflow: 'hidden' },
-  fill: { height: 4, backgroundColor: ORANGE },
+  fill: { height: 4, backgroundColor: colors.sage },
   time: { ...fonts.bodySemi, fontSize: 13, color: colors.muted, minWidth: 34, textAlign: 'right' },
   remove: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.paperWarm },
   removeText: { fontSize: 12, color: colors.muted },

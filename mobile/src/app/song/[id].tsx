@@ -243,7 +243,7 @@ const useStyles = makeStyles((colors, mode) => ({
   h1: { flex: 1, ...fonts.display, fontSize: 26, color: colors.ink },
   hint: { ...fonts.body, fontSize: 13, color: colors.muted, lineHeight: 19 },
   fine: { ...fonts.body, fontSize: 12, color: colors.muted, lineHeight: 17, textAlign: 'center' },
-  link: { ...fonts.bodyBold, fontSize: 14, color: '#F06455' },
+  link: { ...fonts.bodyBold, fontSize: 14, color: colors.sage },
   searchBox: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper },
   searchInput: { flex: 1, ...fonts.body, fontSize: 16, color: colors.ink, paddingVertical: 10 },
   result: { ...lift(mode), flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 16, backgroundColor: colors.paper },

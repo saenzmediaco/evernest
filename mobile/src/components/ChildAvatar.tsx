@@ -11,7 +11,6 @@ import { fonts } from '../theme';
 import { CameraIcon } from './Icons';
 import { useSwipeDown } from '../lib/useSwipeDown';
 
-const ORANGE = '#F06455';
 
 const PICK: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.9 };
 
@@ -189,7 +188,7 @@ const useStyles = makeStyles((colors) => ({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: ORANGE,
+    backgroundColor: colors.sage,
     borderWidth: 2,
     borderColor: colors.paper,
     alignItems: 'center',

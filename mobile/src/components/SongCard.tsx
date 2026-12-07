@@ -8,7 +8,6 @@ import { MusicIcon, PauseIcon, PlayIcon } from './Icons';
 import { SecondaryButton } from './ui';
 
 /** The warm orange used for small labels and links across the app (readable in every color scheme). */
-const ORANGE = '#F06455';
 
 /** Square cover art, or a soft tile with a music note when there is none. */
 export function SongArt({ url, size, radius = 14 }: { url: string | null; size: number; radius?: number }) {
@@ -153,7 +152,7 @@ export function SongCard({
 const useStyles = makeStyles((colors, mode) => ({
   card: { ...lift(mode), padding: 14, borderRadius: 22, backgroundColor: colors.paper, gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  kicker: { ...fonts.bodyBold, fontSize: 11.5, letterSpacing: 0.4, color: ORANGE },
+  kicker: { ...fonts.bodyBold, fontSize: 11.5, letterSpacing: 0.4, color: colors.sage },
   title: { ...fonts.heading, fontSize: 17, color: colors.ink, lineHeight: 21 },
   artist: { ...fonts.body, fontSize: 14, color: colors.muted },
   note: { ...fonts.body, fontSize: 14.5, color: colors.ink, lineHeight: 21 },

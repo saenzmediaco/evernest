@@ -36,7 +36,6 @@ import { lastSeen, markSeen } from '../lib/seen';
 import { Illustration } from '../components/Illustration';
 
 /** The + and links stay brand Coral in every color theme, to match the + button. */
-const BRAND_CORAL = '#F06455';
 /** The same space above every section on Home. */
 const SECTION = 32;
 
@@ -313,7 +312,7 @@ export default function Timeline() {
                 onPress={() => router.push({ pathname: '/song/[id]', params: { id: 'new' } })}
                 style={({ pressed }) => [s.songPrompt, lift(mode), pressed && { opacity: 0.85 }]}
               >
-                <View style={s.songPromptIcon}><MusicIcon size={22} color={BRAND_CORAL} /></View>
+                <View style={s.songPromptIcon}><MusicIcon size={22} color={colors.sage} /></View>
                 <View style={{ flex: 1 }}>
                   <Text style={s.suggestTitle}>What’s {child.name} listening to?</Text>
                   <Text style={s.small}>Save the song on repeat at this age.</Text>
@@ -398,10 +397,10 @@ export default function Timeline() {
                   if (c !== filter) tick();
                   setFilter(c);
                 }}
-                style={[s.filter, !on && lift(mode), on && { backgroundColor: colors.ink }]}
+                style={[s.filter, !on && lift(mode), on && { backgroundColor: colors.sage }]}
               >
                 {c === 'All' ? null : <View style={[s.dot, { backgroundColor: categoryColor(c).fill }]} />}
-                <Text style={[s.filterText, on && { color: colors.cream }]}>{c}</Text>
+                <Text style={[s.filterText, on && { color: colors.onSage }]}>{c}</Text>
               </Pressable>
             );
           })}
@@ -504,17 +503,17 @@ const useStyles = makeStyles((colors) => ({
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, minHeight: 40, borderRadius: 20 },
   pillText: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },
   gear: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  newDot: { position: 'absolute', top: 8, right: 8, width: 9, height: 9, borderRadius: 5, backgroundColor: BRAND_CORAL, borderWidth: 1.5, borderColor: colors.cream },
+  newDot: { position: 'absolute', top: 8, right: 8, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.sage, borderWidth: 1.5, borderColor: colors.cream },
   hero: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
-  bigNum: { ...fonts.display, ...tabular, color: colors.ink, letterSpacing: -2, paddingRight: 4, includeFontPadding: false },
+  bigNum: { ...fonts.display, ...tabular, color: colors.sage, letterSpacing: -2, paddingRight: 4, includeFontPadding: false },
   heroPairs: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   heroPair: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, flexShrink: 1 },
   heroLabel: { ...fonts.bodyBold, fontSize: 16, color: colors.muted },
   heroName: { ...fonts.display, fontSize: 26, lineHeight: 30, color: colors.ink },
-  stats: { flexDirection: 'row', marginTop: 12, marginBottom: 4, paddingVertical: 12, borderRadius: radius.md, backgroundColor: colors.paper },
+  stats: { flexDirection: 'row', marginTop: 12, marginBottom: 4, paddingVertical: 12, borderRadius: radius.md, backgroundColor: colors.sageSoft },
   stat: { flex: 1, paddingHorizontal: 16, gap: 1 },
   statDivided: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.line },
-  statNum: { ...fonts.display, ...tabular, fontSize: 20, letterSpacing: -0.3, color: colors.ink },
+  statNum: { ...fonts.display, ...tabular, fontSize: 20, letterSpacing: -0.3, color: colors.sage },
   statLabel: { ...fonts.body, fontSize: 12, color: colors.muted },
   // One heading style for every section on Home.
   kicker: { ...fonts.display, fontSize: 20, letterSpacing: -0.3, color: colors.ink, marginBottom: 12 },
@@ -531,19 +530,19 @@ const useStyles = makeStyles((colors) => ({
   tileBig: { width: '100%', aspectRatio: 1.35 },
   tile: { width: '48.4%', aspectRatio: 0.9, borderRadius: radius.md },
   next: { alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.paper, borderRadius: radius.md },
-  nextCircle: { width: 52, height: 52, borderRadius: 26, backgroundColor: BRAND_CORAL, alignItems: 'center', justifyContent: 'center' },
+  nextCircle: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.sage, alignItems: 'center', justifyContent: 'center' },
   nextPlus: { ...fonts.body, fontSize: 32, lineHeight: 36, color: '#FFFFFF' },
   nextText: { ...fonts.bodyBold, fontSize: 14, color: colors.ink },
   draft: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, paddingRight: 16, maxWidth: 260, borderRadius: 18, backgroundColor: colors.paper, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.line },
   draftThumb: { width: 44, height: 44, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.paperWarm },
   kickerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, minHeight: 28 },
-  seeAll: { ...fonts.bodyBold, fontSize: 13, color: BRAND_CORAL },
+  seeAll: { ...fonts.bodyBold, fontSize: 13, color: colors.sage },
   activity: { width: 190, padding: 12, borderRadius: radius.md, backgroundColor: colors.paper, gap: 3 },
   suggestWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   suggest: { width: '48%', flexGrow: 1, minHeight: 64, padding: 12, borderRadius: radius.md, backgroundColor: colors.paper, gap: 2 },
   suggestTitle: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },
   songPrompt: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.md, backgroundColor: colors.paper },
-  songPromptIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.peach, alignItems: 'center', justifyContent: 'center' },
+  songPromptIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.sageSoft, alignItems: 'center', justifyContent: 'center' },
   empty: { alignItems: 'center', padding: 24, gap: 8, borderRadius: radius.lg, backgroundColor: colors.paper },
   emptyTitle: { ...fonts.display, fontSize: 22, color: colors.ink },
 }));
