@@ -256,9 +256,10 @@ export default function Timeline() {
             <Text style={s.statNum}>{all.length}</Text>
             <Text style={s.statLabel}>{all.length === 1 ? 'moment' : 'moments'}</Text>
           </View>
-          <View style={[s.stat, s.statDivided]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-              <HeartIcon size={14} filled />
+          <View style={s.statLine} />
+          <View style={s.stat}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <HeartIcon size={16} filled />
               <Text style={s.statNum}>{hearts}</Text>
             </View>
             <Text style={s.statLabel}>{hearts === 1 ? 'heart' : 'hearts'}</Text>
@@ -528,11 +529,12 @@ const useStyles = makeStyles((colors) => ({
   heroLabel: { ...fonts.bodyBold, fontSize: 16, color: colors.muted },
   heroName: { ...fonts.display, fontSize: 26, lineHeight: 30, color: colors.ink },
   glow: { position: 'absolute', left: -18, height: 460 },
-  stats: { flexDirection: 'row', marginTop: 12, marginBottom: 4, paddingVertical: 12, borderRadius: radius.md, backgroundColor: colors.sageSoft },
-  stat: { flex: 1, paddingHorizontal: 16, gap: 1 },
-  statDivided: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.line },
-  statNum: { ...fonts.display, ...tabular, fontSize: 20, letterSpacing: -0.3, color: colors.sage },
-  statLabel: { ...fonts.body, fontSize: 12, color: colors.muted },
+  // Two even halves, each centered, with a short divider between them.
+  stats: { flexDirection: 'row', alignItems: 'center', marginTop: 14, marginBottom: 4, paddingVertical: 14, borderRadius: radius.md, backgroundColor: colors.sageSoft },
+  stat: { flex: 1, alignItems: 'center', gap: 2 },
+  statLine: { width: 1, alignSelf: 'stretch', marginVertical: 4, backgroundColor: colors.line },
+  statNum: { ...fonts.display, ...tabular, fontSize: 24, lineHeight: 28, letterSpacing: -0.3, color: colors.sage },
+  statLabel: { ...fonts.body, fontSize: 13, color: colors.muted },
   // One heading style for every section on Home.
   kicker: { ...fonts.display, fontSize: 20, letterSpacing: -0.3, color: colors.ink, marginBottom: 12 },
   bleed: { marginHorizontal: -18 },
