@@ -25,7 +25,7 @@ import { CountUp, FadeIn, PressableScale } from '../components/Motion';
 import { MomentGridSkeleton } from '../components/Skeleton';
 import { tick } from '../lib/haptics';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
-import { Logo, NestSymbol } from '../components/Logo';
+import { NestSymbol } from '../components/Logo';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ChildAvatar } from '../components/ChildAvatar';
 
@@ -136,9 +136,6 @@ export default function Timeline() {
           />
         }
       >
-        {/* The EverNest logo at the top of Home */}
-        <Logo color={colors.ink} size={34} style={{ alignSelf: 'flex-start', marginBottom: 14, marginLeft: 2 }} />
-
         {/* Big age, as before (not a widget card) */}
         {age && age.unit.includes(', ') ? (
           // From the first birthday: years and months side by side, both numbers the same big size.

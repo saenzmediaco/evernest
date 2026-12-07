@@ -7,10 +7,11 @@ import { fonts } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { schemeById } from '../themes';
 import { Glass, useGlassAvailable } from './Glass';
-import { BookIcon, FamilyIcon, NestIcon } from './Icons';
+import { BookIcon, FamilyIcon } from './Icons';
+import { NestSymbol } from './Logo';
 import { tap, tick } from '../lib/haptics';
 
-const ICONS = { timeline: NestIcon, scrapbook: BookIcon, family: FamilyIcon };
+const ICONS = { scrapbook: BookIcon, family: FamilyIcon };
 
 type Tab = 'timeline' | 'scrapbook' | 'family';
 
@@ -73,10 +74,15 @@ export function BottomBar({ active, ask }: { active: Tab; ask?: string }) {
                 }}
                 style={[s.cell, on && { backgroundColor: activeBg }]}
               >
-                {(() => {
-                  const Icon = ICONS[key];
-                  return <Icon size={21} color={on ? colors.coral : colors.ink} />;
-                })()}
+                {key === 'timeline' ? (
+                  // Home is the EverNest logo itself: the crossing-ribbons nest, in its own colors.
+                  <NestSymbol size={30} crop />
+                ) : (
+                  (() => {
+                    const Icon = ICONS[key];
+                    return <Icon size={21} color={on ? colors.coral : colors.ink} />;
+                  })()
+                )}
                 <Text style={[s.label, on && s.labelOn]}>{label}</Text>
               </Pressable>
             );
