@@ -13,7 +13,7 @@ import { Image } from 'expo-image';
 import { ErrorText, PrimaryButton } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import { openPlus, takeWelcomePending, usePlan } from '../lib/PlanContext';
-import { canEdit, CATEGORIES, nestTitle, listActivity, listAlbums, listMilestones, listSongs, type Album, type Milestone, type Song } from '../lib/data';
+import { canEdit, CATEGORIES, nestTitle, listActivity, listMilestones, listSongs, type Milestone, type Song } from '../lib/data';
 import { SongCard } from '../components/SongCard';
 import { songAge } from '../lib/songs';
 import { ageParts, formatDate, todayISO } from '../lib/dates';
@@ -28,8 +28,7 @@ import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { NestSymbol } from '../components/Logo';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ChildAvatar } from '../components/ChildAvatar';
-import { HighlightCircle, NewRing } from '../components/NewRing';
-import { MediaThumb } from '../components/MediaThumb';
+import { NewRing } from '../components/NewRing';
 import { openViewer } from '../lib/viewer';
 import { lastSeen, markSeen } from '../lib/seen';
 
@@ -53,8 +52,6 @@ export default function Timeline() {
   // Songs on repeat: null until loaded, or when the step 9 database update hasn't been run (then the section stays hidden).
   const [songs, setSongs] = useState<Song[] | null>(null);
 
-  // Highlights come from albums (step 2 database update); hidden when that hasn't run.
-  const [albums, setAlbums] = useState<Album[] | null>(null);
   // When this phone last looked at the nest's moments, for the ring around the child's photo.
   const [seenAt, setSeenAt] = useState<string | null>(null);
   const [activityNew, setActivityNew] = useState(false);
@@ -62,7 +59,6 @@ export default function Timeline() {
   const load = useCallback(async () => {
     if (!child) return;
     listSongs(child.id).then(setSongs).catch(() => setSongs(null));
-    listAlbums(child.id).then(setAlbums).catch(() => setAlbums(null));
     lastSeen('moments', child.id).then((v) => {
       if (v) return setSeenAt(v);
       // First visit on this phone: start counting new moments from now.
@@ -113,13 +109,6 @@ export default function Timeline() {
     markSeen('moments', child.id, now);
     setSeenAt(now);
   }
-  const highlights = useMemo(() => {
-    const byId = new Map(all.map((m) => [m.id, m]));
-    return (albums ?? [])
-      .map((a) => ({ a, items: (a.item_ids ?? []).map((id) => byId.get(id)).filter((m): m is Milestone => !!m) }))
-      .filter((h) => h.items.length > 0);
-  }, [albums, all]);
-
   const visible = useMemo(() => all.filter((m) => filter === 'All' || m.category === filter), [all, filter]);
   const suggestions = useMemo(
     () => (editor && child?.birthdate ? comingUp(child.birthdate, all.map((m) => m.title)) : []),
@@ -257,20 +246,6 @@ export default function Timeline() {
             <Text style={s.statLabel}>{songs?.length === 1 ? 'song' : 'songs'}</Text>
           </View>
         </View>
-
-        {/* Highlights: albums as saved circles */}
-        {highlights.length ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingTop: 16, paddingBottom: 2 }}>
-            {highlights.map(({ a, items: list }) => {
-              const cover = list.find((m) => m.media_type === 'photo' && m.media_url) ?? list[0];
-              return (
-                <HighlightCircle key={a.id} label={a.title} accessibilityLabel={`${a.title}, ${list.length} ${list.length === 1 ? 'moment' : 'moments'}`} onPress={() => openViewer(list, 0, a.title)}>
-                  <MediaThumb m={cover} style={{ width: '100%', height: '100%' }} iconSize={20} />
-                </HighlightCircle>
-              );
-            })}
-          </ScrollView>
-        ) : null}
 
         {/* On this day, like the widget */}
         {flashbacks.length ? (
