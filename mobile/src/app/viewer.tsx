@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View, type ListViewToken } from 'react-native';
+import { Animated, FlatList, PanResponder, Pressable, StyleSheet, Text, useWindowDimensions, View, type ListViewToken } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DoubleTapHeart } from '../components/DoubleTapHeart';
 import { HeartIcon, PhotoIcon } from '../components/Icons';
@@ -23,10 +23,27 @@ export default function Viewer() {
   const insets = useSafeAreaInsets();
   const { child, userId } = useApp();
   const { categoryColor } = useTheme();
-  const [{ moments, start, title }] = useState(viewerList);
+  const [{ moments, start }] = useState(viewerList);
   const [index, setIndex] = useState(start);
   // Hearts change here first, so the screen answers at once; the database catches up.
   const [hearts, setHearts] = useState<Record<string, { on: boolean; count: number }>>({});
+
+  // Pull down to close: the photo follows your finger and the viewer closes past a short distance.
+  const [drag] = useState(() => new Animated.Value(0));
+  const [pan] = useState(() =>
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_e, g) => g.dy > 12 && Math.abs(g.dy) > Math.abs(g.dx) * 1.6,
+      onPanResponderMove: (_e, g) => drag.setValue(Math.max(0, g.dy)),
+      onPanResponderRelease: (_e, g) => {
+        if (g.dy > 120 || g.vy > 1.2) {
+          Animated.timing(drag, { toValue: 900, duration: 180, useNativeDriver: true }).start(() => router.back());
+        } else {
+          Animated.spring(drag, { toValue: 0, useNativeDriver: true, bounciness: 6 }).start();
+        }
+      },
+      onPanResponderTerminate: () => Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start(),
+    }),
+  );
 
   const heartOf = (m: Milestone) => hearts[m.id] ?? { on: !!m.hearted_by_me, count: m.heart_count ?? 0 };
 
@@ -64,7 +81,12 @@ export default function Viewer() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: INK }}>
+    <Animated.View
+      {...pan.panHandlers}
+      accessibilityActions={[{ name: 'escape', label: 'Close' }]}
+      onAccessibilityEscape={() => router.back()}
+      style={{ flex: 1, backgroundColor: INK, opacity: drag.interpolate({ inputRange: [0, 400], outputRange: [1, 0.4], extrapolate: 'clamp' }), transform: [{ translateY: drag }, { scale: drag.interpolate({ inputRange: [0, 400], outputRange: [1, 0.9], extrapolate: 'clamp' }) }] }}
+    >
       <FlatList
         data={moments}
         keyExtractor={(m) => m.id}
@@ -131,24 +153,9 @@ export default function Viewer() {
           );
         }}
       />
-      <View pointerEvents="box-none" style={[s.top, { top: insets.top + 8 }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => router.back()} style={s.close}>
-          <Text style={s.closeText}>Close</Text>
-        </Pressable>
-        <Text style={s.count} accessibilityLabel={`Moment ${index + 1} of ${moments.length}`}>
-          {title ? `${title} · ` : ''}
-          {index + 1} of {moments.length}
-        </Text>
-      </View>
-      {/* Thin progress line, one segment per moment when there are only a few */}
-      {moments.length <= 12 ? (
-        <View pointerEvents="none" style={[s.bars, { top: insets.top + 2 }]}>
-          {moments.map((m, i) => (
-            <View key={m.id} style={[s.bar, { backgroundColor: i <= index ? '#FFFFFF' : 'rgba(255,255,255,0.35)' }]} />
-          ))}
-        </View>
-      ) : null}
-    </View>
+      {/* A small handle at the top: pull down anywhere to close */}
+      <View pointerEvents="none" style={[s.handle, { top: insets.top + 6 }]} />
+    </Animated.View>
   );
 }
 
@@ -174,10 +181,7 @@ const s = StyleSheet.create({
   action: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.16)' },
   open: { backgroundColor: '#FFFFFF' },
   actionText: { ...fonts.bodyBold, fontSize: 15, color: '#FFFFFF' },
-  top: { position: 'absolute', left: 14, right: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  handle: { position: 'absolute', alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.7)' },
   close: { minHeight: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: 'rgba(17,24,36,0.45)', justifyContent: 'center' },
   closeText: { ...fonts.bodyBold, fontSize: 15, color: '#FFFFFF' },
-  count: { ...fonts.bodySemi, fontSize: 13, color: 'rgba(255,255,255,0.9)' },
-  bars: { position: 'absolute', left: 14, right: 14, flexDirection: 'row', gap: 4 },
-  bar: { flex: 1, height: 2.5, borderRadius: 2 },
 });

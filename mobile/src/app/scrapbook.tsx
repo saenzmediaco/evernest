@@ -66,6 +66,9 @@ export default function Scrapbook() {
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text accessibilityRole="header" style={s.pageTitle}>Memories</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/albums')} style={s.recapPill}>
+              <Text style={s.recapText}>Albums</Text>
+            </Pressable>
             <Pressable accessibilityRole="button" onPress={() => router.push('/letters')} style={s.recapPill}>
               <Text style={s.recapText}>Letters</Text>
             </Pressable>

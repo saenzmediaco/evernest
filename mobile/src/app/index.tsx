@@ -259,7 +259,7 @@ export default function Timeline() {
         </View>
 
         {/* Highlights: albums as saved circles */}
-        {albums !== null && (highlights.length || editor) ? (
+        {highlights.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingTop: 16, paddingBottom: 2 }}>
             {highlights.map(({ a, items: list }) => {
               const cover = list.find((m) => m.media_type === 'photo' && m.media_url) ?? list[0];
@@ -269,9 +269,6 @@ export default function Timeline() {
                 </HighlightCircle>
               );
             })}
-            <HighlightCircle label={highlights.length ? 'All albums' : 'New'} accessibilityLabel={highlights.length ? 'All albums' : 'Make a highlight from an album'} onPress={() => router.push('/albums')}>
-              <Text style={s.highlightPlus}>{highlights.length ? '…' : '+'}</Text>
-            </HighlightCircle>
           </ScrollView>
         ) : null}
 
@@ -531,7 +528,6 @@ const useStyles = makeStyles((colors) => ({
   pillText: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },
   gear: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   newDot: { position: 'absolute', top: 8, right: 8, width: 9, height: 9, borderRadius: 5, backgroundColor: BRAND_CORAL, borderWidth: 1.5, borderColor: colors.cream },
-  highlightPlus: { ...fonts.display, fontSize: 26, color: colors.muted },
   hero: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
   bigNum: { ...fonts.display, ...tabular, color: colors.ink, letterSpacing: -2, paddingRight: 4, includeFontPadding: false },
   heroPairs: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
