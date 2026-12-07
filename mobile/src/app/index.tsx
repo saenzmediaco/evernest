@@ -251,17 +251,15 @@ export default function Timeline() {
           )}
         </View>
 
-        <View style={[s.stats, lift(mode)]}>
-          <View style={s.stat}>
+        {/* Moments and hearts as two small pills under the name */}
+        <View style={s.stats}>
+          <View style={[s.statPill, lift(mode)]}>
             <Text style={s.statNum}>{all.length}</Text>
             <Text style={s.statLabel}>{all.length === 1 ? 'moment' : 'moments'}</Text>
           </View>
-          <View style={s.statLine} />
-          <View style={s.stat}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <HeartIcon size={16} filled />
-              <Text style={s.statNum}>{hearts}</Text>
-            </View>
+          <View style={[s.statPill, lift(mode)]}>
+            <HeartIcon size={13} filled />
+            <Text style={s.statNum}>{hearts}</Text>
             <Text style={s.statLabel}>{hearts === 1 ? 'heart' : 'hearts'}</Text>
           </View>
         </View>
@@ -529,12 +527,10 @@ const useStyles = makeStyles((colors) => ({
   heroLabel: { ...fonts.bodyBold, fontSize: 16, color: colors.muted },
   heroName: { ...fonts.display, fontSize: 26, lineHeight: 30, color: colors.ink },
   glow: { position: 'absolute', left: -18, height: 460 },
-  // Two even halves, each centered, with a short divider between them.
-  stats: { flexDirection: 'row', alignItems: 'center', marginTop: 14, marginBottom: 4, paddingVertical: 14, borderRadius: radius.md, backgroundColor: colors.sageSoft },
-  stat: { flex: 1, alignItems: 'center', gap: 2 },
-  statLine: { width: 1, alignSelf: 'stretch', marginVertical: 4, backgroundColor: colors.line },
-  statNum: { ...fonts.display, ...tabular, fontSize: 24, lineHeight: 28, letterSpacing: -0.3, color: colors.sage },
-  statLabel: { ...fonts.body, fontSize: 13, color: colors.muted },
+  stats: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  statPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 13, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: colors.paper },
+  statNum: { ...fonts.bodyBold, ...tabular, fontSize: 14, color: colors.sage },
+  statLabel: { ...fonts.bodyBold, fontSize: 14, color: colors.ink },
   // One heading style for every section on Home.
   kicker: { ...fonts.display, fontSize: 20, letterSpacing: -0.3, color: colors.ink, marginBottom: 12 },
   bleed: { marginHorizontal: -18 },
