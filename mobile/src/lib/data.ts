@@ -956,7 +956,7 @@ export type PlanInfo = {
   usage: PlanUsage;
 };
 
-export const FREE_LIMITS: PlanLimits = { children: 1, videos: 10, video_seconds: 60, family: 5, story_month: 5, ask: 0, recaps: 1, letters: 1, themes: 2, voice: 0 };
+export const FREE_LIMITS: PlanLimits = { children: 1, videos: 10, video_seconds: 60, family: 5, story_month: 5, ask: 0, recaps: 1, letters: 1, themes: 3, voice: 0 };
 
 /** The plan, free limits and usage for this nest. Null until the step 8 database update is run. */
 export async function getPlan(childId: string | null): Promise<PlanInfo | null> {

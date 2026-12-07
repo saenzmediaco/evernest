@@ -1,3 +1,4 @@
+import { FREE_SCHEMES } from '../themes';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -5,8 +6,8 @@ import { Dialog } from './dialog';
 import { useApp } from './AppContext';
 import { FREE_LIMITS, getPlan, isPlusError, type PlanInfo, type PlanLimits, type PlanUsage } from './data';
 
-/** videoSeconds: length of a picked clip. adding: how many videos are being added now. themeIndex: the theme's place in the list. */
-export type PlusOpts = { videoSeconds?: number; adding?: number; themeIndex?: number };
+/** videoSeconds: length of a picked clip. adding: how many videos are being added now. themeId: the color theme picked. */
+export type PlusOpts = { videoSeconds?: number; adding?: number; themeId?: string };
 
 const PREVIEW_KEY = 'evernest.previewFreePlan';
 
@@ -117,7 +118,7 @@ export function PlanProvider({ children: content }: { children: ReactNode }) {
         case 'recap':
           return usage.recaps >= limits.recaps;
         case 'theme':
-          return (opts?.themeIndex ?? 0) >= limits.themes;
+          return !!opts?.themeId && !(FREE_SCHEMES as string[]).includes(opts.themeId);
         default:
           return false;
       }

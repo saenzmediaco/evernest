@@ -14,7 +14,7 @@
 --
 -- Settings you can change later (Table Editor > app_config):
 --   ai_daily_limit (30), max_coparents (2), plus_partners (3), storage_gb ({"free": 25, "plus": 500}),
---   free_themes (["", "evernest", "morning"]).
+--   free_themes (["", "evernest", "sky", "blossom"]).
 
 create extension if not exists pgcrypto with schema extensions;
 
@@ -23,7 +23,7 @@ insert into public.app_config (key, value) values
   ('max_coparents', '2'::jsonb),
   ('plus_partners', '3'::jsonb),
   ('storage_gb', '{"free": 25, "plus": 500}'::jsonb),
-  ('free_themes', '["", "evernest", "morning"]'::jsonb)
+  ('free_themes', '["", "evernest", "sky", "blossom"]'::jsonb)
 on conflict (key) do nothing;
 
 create or replace function public.config_int(config_key text, fallback int)

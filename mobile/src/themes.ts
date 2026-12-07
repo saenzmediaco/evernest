@@ -168,6 +168,9 @@ export const SCHEMES: Scheme[] = [
 
 export const DEFAULT_SCHEME: SchemeId = 'evernest';
 
+/** Color themes on the free plan (Gigi, 2026-12-07): EverNest, Sky and Blossom. The rest need Plus. Keep in step with app_config 'free_themes'. */
+export const FREE_SCHEMES: SchemeId[] = ['evernest', 'sky', 'blossom'];
+
 /** Kinds of moment, the same in every scheme. Dark mode keeps the fills and darkens the tints. */
 export const CATEGORY_COLORS: Record<Mode, Record<string, CategoryColor>> = {
   light: {

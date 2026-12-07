@@ -10,7 +10,7 @@ import { canEdit, deleteAccount, setChildTheme, setMyName, updateChild } from '.
 import { todayISO } from '../lib/dates';
 import { makeStyles, useTheme, type Appearance } from '../lib/ThemeContext';
 import { fonts, lift } from '../theme';
-import { categoryColorsFor, SCHEMES } from '../themes';
+import { categoryColorsFor, FREE_SCHEMES, SCHEMES } from '../themes';
 import { Logo } from '../components/Logo';
 import { PrivacySheet } from '../components/PrivacyView';
 import { openPlus, usePlan } from '../lib/PlanContext';
@@ -188,7 +188,7 @@ function Colors() {
 
   async function pick(id: string) {
     if (!child || id === scheme.id || saving) return;
-    if (!plan.allow('theme', { themeIndex: SCHEMES.findIndex((x) => x.id === id) })) return;
+    if (!plan.allow('theme', { themeId: id })) return;
     setSaving(id);
     setMsg('');
     try {
@@ -206,9 +206,10 @@ function Colors() {
       <Text style={s.h2}>Colors</Text>
       <Body muted>{editor ? `Pick ${child.name}’s colors. Everyone in this nest sees them.` : `${child.name}’s colors are picked by the parents.`}</Body>
       <View style={s.swatches}>
-        {SCHEMES.map((sc, i) => {
+        {/* Free themes first, then the Plus ones */}
+        {[...SCHEMES].sort((a, b) => Number(!FREE_SCHEMES.includes(a.id)) - Number(!FREE_SCHEMES.includes(b.id))).map((sc) => {
           const on = sc.id === scheme.id;
-          const locked = !plan.plus && i >= plan.limits.themes && !on;
+          const locked = !plan.plus && !FREE_SCHEMES.includes(sc.id) && !on;
           const p = sc[mode];
           const cats = categoryColorsFor(sc, mode);
           return (
@@ -342,7 +343,7 @@ const useStyles = makeStyles((colors, mode) => ({
   footLink: { ...fonts.bodyBold, fontSize: 14, color: colors.muted },
   card: { ...lift(mode), padding: 18, borderRadius: 24, backgroundColor: colors.paper, gap: 12 },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  swatch: { width: '31.8%', height: 74, padding: 10, gap: 8, borderRadius: 16, borderWidth: 2, justifyContent: 'center' },
+  swatch: { width: '31%', height: 74, padding: 10, gap: 8, borderRadius: 16, borderWidth: 2, justifyContent: 'center' },
   lock: { position: 'absolute', top: 8, right: 8 },
   dot: { width: 14, height: 14, borderRadius: 7 },
   swatchName: { ...fonts.bodyBold, fontSize: 13 },

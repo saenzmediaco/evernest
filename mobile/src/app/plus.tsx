@@ -56,7 +56,7 @@ function headline(reason: string | undefined, name: string): [string, string] {
     case 'voice':
       return ['Keep their voice', `Voice notes are part of Plus. Save ${name}’s first laughs and babbles, or tell the story in your own words.`];
     case 'theme':
-      return ['All the colors', 'The free plan includes two color themes. Plus opens every one.'];
+      return ['All the colors', 'The free plan includes EverNest, Sky and Blossom. Plus opens every color.'];
     default:
       return ['EverNest Plus', 'Everything in EverNest, for every child and the whole family.'];
   }
