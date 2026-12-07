@@ -75,8 +75,8 @@ export function BottomBar({ active, ask }: { active: Tab; ask?: string }) {
                 style={[s.cell, on && { backgroundColor: activeBg }]}
               >
                 {key === 'timeline' ? (
-                  // Home is the EverNest logo itself: the crossing-ribbons nest, in its own colors.
-                  <NestSymbol size={30} crop />
+                  // Home is the EverNest logo itself: the crossing-ribbons nest, in one color like the other menu icons.
+                  <NestSymbol size={30} crop color={on ? colors.coral : colors.ink} />
                 ) : (
                   (() => {
                     const Icon = ICONS[key];
