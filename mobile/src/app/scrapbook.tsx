@@ -34,7 +34,7 @@ export default function Scrapbook() {
   const [items, setItems] = useState<Milestone[] | null>(null);
   const [error, setError] = useState('');
   // Grid: every moment as small squares, three across, newest first. Chapters: the scrapbook by year.
-  const [view, setView] = useState<'grid' | 'chapters'>('grid');
+  const [view, setView] = useState<'grid' | 'chapters'>('chapters');
   const { width } = useWindowDimensions();
   const cell = Math.floor((width - 4) / 3);
   const newest = useMemo(() => [...(items ?? [])].sort((a, b) => (a.happened_on < b.happened_on ? 1 : -1)), [items]);
@@ -80,7 +80,7 @@ export default function Scrapbook() {
         </View>
         {items?.length ? (
           <View style={s.segment} accessibilityRole="tablist">
-            {(['grid', 'chapters'] as const).map((v) => (
+            {(['chapters', 'grid'] as const).map((v) => (
               <Pressable
                 key={v}
                 accessibilityRole="tab"
