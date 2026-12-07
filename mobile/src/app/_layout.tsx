@@ -14,10 +14,14 @@ import { AppProvider, useApp } from '../lib/AppContext';
 import { handleAuthLink } from '../lib/authLinks';
 import { PlanProvider } from '../lib/PlanContext';
 import { isConfigured } from '../lib/supabase';
+import { LoadingScreen } from '../components/LoadingScreen';
+import { setOptions as setSplashOptions } from 'expo-splash-screen';
 import { fonts } from '../theme';
 import { ThemeProvider, useTheme } from '../lib/ThemeContext';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+// The logo screen fades away gently instead of snapping off.
+setSplashOptions({ fade: true, duration: 400 });
 
 export default function RootLayout() {
   const [loaded, fontError] = useFonts({
@@ -100,7 +104,8 @@ function Routes({ fontsLoaded }: { fontsLoaded: boolean }) {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
 
-  if (!ready) return null;
+  // Same picture as the phone's launch screen, in case it shows for a moment longer.
+  if (!ready) return <LoadingScreen />;
 
   if (loadError) {
     return (
@@ -122,9 +127,9 @@ function Routes({ fontsLoaded }: { fontsLoaded: boolean }) {
         <Stack.Screen name="sign-in" />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && !!child}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="scrapbook" options={{ animation: 'none' }} />
-        <Stack.Screen name="family" options={{ animation: 'none' }} />
+        <Stack.Screen name="index" options={{ animation: 'fade', animationDuration: 220 }} />
+        <Stack.Screen name="scrapbook" options={{ animation: 'fade', animationDuration: 220 }} />
+        <Stack.Screen name="family" options={{ animation: 'fade', animationDuration: 220 }} />
         <Stack.Screen name="add" options={{ presentation: 'modal' }} />
         <Stack.Screen name="milestone/[id]" />
         <Stack.Screen name="viewer" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />

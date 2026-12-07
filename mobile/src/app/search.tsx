@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { EmptyState } from '../components/EmptyState';
 import { ListSkeleton } from '../components/Skeleton';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -176,10 +177,7 @@ export default function Search() {
           ) : !anything ? (
             <Text style={s.hint}>Type to search stories, places, people, family notes and albums, or ask a question like the ones above.</Text>
           ) : shown && !error ? (
-            <View style={s.empty}>
-              <Text style={s.emptyTitle}>Nothing found</Text>
-              <Text style={s.hint}>Try fewer words, or clear a filter.</Text>
-            </View>
+            <EmptyState art="peekaboo" title="Nothing found" text="Try fewer words, or clear a filter." />
           ) : undefined
         }
         renderItem={({ item }) => <MomentRow m={item} birth={child.birthdate} />}

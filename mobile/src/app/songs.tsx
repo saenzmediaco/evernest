@@ -1,10 +1,11 @@
 import { router, useFocusEffect } from 'expo-router';
+import { EmptyState } from '../components/EmptyState';
 import { ListSkeleton } from '../components/Skeleton';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Dialog } from '../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BackIcon, MusicIcon } from '../components/Icons';
+import { BackIcon } from '../components/Icons';
 import { SongCard } from '../components/SongCard';
 import { ErrorText, PrimaryButton } from '../components/ui';
 import { useApp } from '../lib/AppContext';
@@ -73,15 +74,17 @@ export default function Songs() {
         {songs === null ? <View style={{ marginTop: 24 }}><ListSkeleton /></View> : null}
 
         {songs !== null && !error && songs.length === 0 ? (
-          <View style={s.empty}>
-            <View style={s.emptyIcon}><MusicIcon size={34} color="#F06455" /></View>
-            <Text style={s.emptyTitle}>No songs yet</Text>
-            <Text style={[s.hint, { textAlign: 'center' }]}>
-              {editor
-                ? `What’s the song ${child.name} wants again and again right now? A lullaby, a show tune, the one in the car. Add it so you never forget.`
-                : `When ${child.name}’s parents add a song, it will show up here.`}
-            </Text>
-          </View>
+          <EmptyState
+            art="music"
+            title="No songs yet"
+            text={
+              editor
+                ? `What’s the song ${child.name} wants again and again right now? Add it so you never forget.`
+                : `When ${child.name}’s parents add a song, it will show up here.`
+            }
+            action={editor ? 'Add a song' : undefined}
+            onAction={() => open('new')}
+          />
         ) : null}
 
         {(songs ?? []).map((song, i) => (

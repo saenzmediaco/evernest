@@ -155,13 +155,27 @@ export function DateField({ label, value, onChange, maximumDate, minimumDate }: 
   );
 }
 
+/** Turns technical error messages into plain, friendly words. Messages we wrote ourselves pass through. */
+export function friendlyError(message: string): string {
+  const m = message.toLowerCase();
+  if (/network request failed|failed to fetch|network error|timed? ?out|offline|internet/.test(m)) return 'Can’t reach EverNest right now. Check your connection and try again.';
+  if (/jwt|token.*expired|not authenticated|invalid refresh token|session/.test(m)) return 'Your sign-in has expired. Please sign in again.';
+  if (/permission denied|row-level security|not allowed|violates row level/.test(m)) return 'You don’t have access to that. Ask a parent in this nest if you think you should.';
+  if (/does not exist|relation .* does not exist|schema cache|could not find the function/.test(m)) return 'This part needs a one-time database update. See the setup steps.';
+  if (/payload too large|too large|413/.test(m)) return 'That file is too big. Try a shorter video or a smaller photo.';
+  if (/^(typeerror|error|syntaxerror)\b|undefined|null|unexpected/.test(m)) return 'Something went wrong on our side. Please try again.';
+  return message;
+}
+
 export function ErrorText({ children }: { children: ReactNode }) {
   const s = useStyles();
   if (!children) return null;
+  const text = typeof children === 'string' ? friendlyError(children) : children;
   return (
-    <Text accessibilityLiveRegion="polite" style={s.error}>
-      {children}
-    </Text>
+    <View accessibilityLiveRegion="polite" style={s.errorBox}>
+      <View style={s.errorDot} />
+      <Text style={s.error}>{text}</Text>
+    </View>
   );
 }
 
@@ -182,6 +196,8 @@ const useStyles = makeStyles((colors) => ({
   chipText: { ...fonts.bodyBold, fontSize: 14, color: colors.ink },
   input: { minHeight: 48, paddingHorizontal: 14, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.paper, ...fonts.body, fontSize: 15, color: colors.ink },
   inputMulti: { minHeight: 110, paddingTop: 12, paddingBottom: 12, textAlignVertical: 'top', lineHeight: 21 },
-  error: { ...fonts.bodySemi, fontSize: 14, color: colors.danger, lineHeight: 20 },
+  error: { ...fonts.bodySemi, fontSize: 14, color: colors.ink, lineHeight: 20, flex: 1 },
+  errorBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 12, borderRadius: radius.sm, backgroundColor: colors.peach, marginVertical: 4 },
+  errorDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.danger, marginTop: 6 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12, backgroundColor: colors.cream },
 }));

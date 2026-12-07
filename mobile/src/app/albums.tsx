@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { EmptyState } from '../components/EmptyState';
 import { ListSkeleton } from '../components/Skeleton';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
@@ -8,7 +9,6 @@ import { BackIcon } from '../components/Icons';
 import { MediaThumb } from '../components/MediaThumb';
 import { ErrorText, PrimaryButton } from '../components/ui';
 import { useApp } from '../lib/AppContext';
-import { Illustration } from '../components/Illustration';
 import { type Album, addToAlbum, canEdit, createAlbum, listAlbums, listMilestones, type Milestone } from '../lib/data';
 import { type Suggestion, suggestAlbums } from '../lib/organize';
 import { fonts, lift } from '../theme';
@@ -138,11 +138,11 @@ export default function Albums() {
         {albums === null ? <View style={{ marginTop: 30 }}><ListSkeleton /></View> : null}
 
         {albums && albums.length === 0 && !error ? (
-          <View style={s.empty}>
-            <Illustration name="blocks" size={96} tinted={false} />
-            <Text style={s.emptyTitle}>No albums yet</Text>
-            <Text style={s.hint}>{editor ? 'Make one above, or approve a suggestion below.' : 'Albums the parents make will show up here.'}</Text>
-          </View>
+          <EmptyState
+            art="blocks"
+            title="No albums yet"
+            text={editor ? 'Make one above, or approve a suggestion below.' : 'Albums the parents make will show up here.'}
+          />
         ) : null}
 
         <View style={s.grid}>

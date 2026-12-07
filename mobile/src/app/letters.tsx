@@ -1,10 +1,10 @@
 import { router, useFocusEffect } from 'expo-router';
+import { EmptyState } from '../components/EmptyState';
 import { ListSkeleton } from '../components/Skeleton';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon, EnvelopeIcon, LockIcon, PenIcon } from '../components/Icons';
-import { Illustration } from '../components/Illustration';
 import { ErrorText, PrimaryButton } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import { usePlan } from '../lib/PlanContext';
@@ -82,11 +82,13 @@ export default function Letters() {
         ))}
 
         {letters !== null && !error && drafts.length + opened.length + mine.length + others.length === 0 ? (
-          <View style={s.empty}>
-            <Illustration name="envelope" size={110} tinted={false} />
-            <Text style={s.emptyTitle}>No letters yet</Text>
-            <Text style={[s.hint, { textAlign: 'center' }]}>A few lines for {child.name} to read on their 1st or 18th birthday is a lovely place to start.</Text>
-          </View>
+          <EmptyState
+            art="envelope"
+            title="No letters yet"
+            text={`A few lines for ${child.name} to read on their 1st or 18th birthday is a lovely place to start.`}
+            action="Write a letter"
+            onAction={() => open('new')}
+          />
         ) : null}
 
         {opened.length ? <Text style={s.h2}>Ready to read</Text> : null}

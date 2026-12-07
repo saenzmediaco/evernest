@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -28,7 +29,7 @@ const GAP = 10;
 /** Space to leave at the bottom of a scrolling screen so its end isn't hidden under the floating bar. */
 export function useBottomBarSpace(withAsk = false) {
   const insets = useSafeAreaInsets();
-  return Math.max(insets.bottom, 8) + BAR + (withAsk ? ASK + GAP : 0) + 24;
+  return Math.max(insets.bottom, 8) + BAR + (withAsk ? ASK + GAP : 0) + 40;
 }
 
 /**
@@ -37,7 +38,7 @@ export function useBottomBarSpace(withAsk = false) {
  */
 export function BottomBar({ active, ask }: { active: Tab; ask?: string }) {
   const s = useStyles();
-  const { mode } = useTheme();
+  const { mode, colors: page } = useTheme();
   // The menu and + always use the EverNest brand colors, whatever color theme the nest has.
   const colors = schemeById('evernest')[mode];
   const glass = useGlassAvailable();
@@ -49,6 +50,14 @@ export function BottomBar({ active, ask }: { active: Tab; ask?: string }) {
   const activeBg = glass ? 'rgba(255,255,255,0.28)' : colors.paperWarm;
 
   return (
+    <>
+    {/* Soft fade so the page melts away behind the floating menu instead of being cut off */}
+    <LinearGradient
+      pointerEvents="none"
+      colors={[`${page.cream}00`, `${page.cream}E6`, page.cream]}
+      locations={[0, 0.55, 1]}
+      style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: pad + BAR + (ask ? ASK + GAP : 0) + 36 }}
+    />
     <View pointerEvents="box-none" style={[s.wrap, { paddingBottom: pad }]}>
       {ask ? (
         <Pressable accessibilityRole="button" accessibilityLabel={ask} onPress={() => router.push('/search')}>
@@ -100,6 +109,7 @@ export function BottomBar({ active, ask }: { active: Tab; ask?: string }) {
         )}
       </View>
     </View>
+    </>
   );
 }
 

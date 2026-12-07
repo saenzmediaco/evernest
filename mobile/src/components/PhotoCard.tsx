@@ -63,7 +63,13 @@ export function PhotoCard({
     >
       <MediaThumb m={m} toneOverride={cc.soft} style={StyleSheet.absoluteFill} iconSize={26} />
       {light ? null : (
-        <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.58)']} locations={[0, 0.4, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
+        // A soft dark fade at the bottom for the title, and at the top too when there is a small label there.
+        <LinearGradient
+          colors={kicker ? ['rgba(17,24,36,0.5)', 'rgba(17,24,36,0)', 'rgba(17,24,36,0)', 'rgba(17,24,36,0.62)'] : ['rgba(17,24,36,0)', 'rgba(17,24,36,0)', 'rgba(17,24,36,0.62)']}
+          locations={kicker ? [0, 0.32, 0.45, 1] : [0, 0.4, 1]}
+          style={StyleSheet.absoluteFill}
+          pointerEvents="none"
+        />
       )}
       {kicker ? <Text style={[s.kicker, light && { color: '#F06455' }]}>{kicker}</Text> : null}
       {badge || m.voice_path ? (
@@ -107,7 +113,7 @@ export function PhotoCard({
 const useStyles = makeStyles(() => ({
   card: { borderRadius: radius.lg, overflow: 'hidden', backgroundColor: '#29364D' },
   edge: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.28)' },
-  kicker: { position: 'absolute', top: 12, left: 14, ...fonts.bodyBold, fontSize: 11, letterSpacing: 0.4, color: '#FFFFFF' },
+  kicker: { position: 'absolute', top: 14, left: 16, ...fonts.bodyBold, fontSize: 12, letterSpacing: 0.8, color: '#FFFFFF', textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } },
   badges: { position: 'absolute', top: 10, right: 10, flexDirection: 'row', gap: 5 },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.45)' },
   badgeText: { ...fonts.bodyBold, fontSize: 10, color: '#FFFFFF' },

@@ -1,4 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
+import { EmptyState } from '../components/EmptyState';
+import { canEdit } from '../lib/data';
 import { MomentGridSkeleton } from '../components/Skeleton';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
@@ -10,7 +12,6 @@ import { BottomBar, useBottomBarSpace } from '../components/BottomBar';
 import { PhotoCard } from '../components/PhotoCard';
 import { ErrorText } from '../components/ui';
 import { useApp } from '../lib/AppContext';
-import { Illustration } from '../components/Illustration';
 import { listMilestones, type Milestone } from '../lib/data';
 import { formatDate, monthsBetween } from '../lib/dates';
 import { fonts } from '../theme';
@@ -114,11 +115,13 @@ export default function Scrapbook() {
         ) : null}
         {items === null && !error ? <View style={{ marginTop: 40 }}><MomentGridSkeleton /></View> : null}
         {items?.length === 0 ? (
-          <View style={{ marginTop: 12, gap: 8 }}>
-            <Illustration name="book" size={120} tinted={false} />
-            <Text accessibilityRole="header" style={s.h1}>{child.name}’s memories</Text>
-            <Text style={s.hand}>The first page is waiting for its first memory.</Text>
-          </View>
+          <EmptyState
+            art="book"
+            title={`${child.name}’s memories`}
+            text="The first page is waiting for its first memory."
+            action={canEdit(child.role) ? 'Add a moment' : undefined}
+            onAction={() => router.push('/add')}
+          />
         ) : null}
         {view === 'chapters' && chapters.map(([year, list], ci) => (
           <View key={year} style={{ marginTop: ci === 0 ? 4 : 36 }}>

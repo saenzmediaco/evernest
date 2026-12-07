@@ -1,4 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
+import { EmptyState } from '../components/EmptyState';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -85,10 +86,7 @@ export default function Activity() {
         <ErrorText>{error}</ErrorText>
         {items === null && !error ? <View style={{ marginTop: 12 }}><ListSkeleton rows={6} thumb={44} /></View> : null}
         {items?.length === 0 ? (
-          <View style={[s.empty, lift(mode)]}>
-            <Text style={s.emptyTitle}>Nothing yet</Text>
-            <Text style={s.body}>When family heart a moment or leave a note, you’ll see it here.</Text>
-          </View>
+          <EmptyState art="heart" title="Nothing yet" text="When family heart a moment or leave a note, you’ll see it here." />
         ) : null}
         {fresh.length ? <Text style={s.section}>New</Text> : null}
         {fresh.map(row)}

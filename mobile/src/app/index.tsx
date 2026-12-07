@@ -1,4 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
+import { EmptyState } from '../components/EmptyState';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Dialog } from '../lib/dialog';
@@ -10,7 +11,7 @@ import { ChevronDown, GearIcon, HeartIcon, MusicIcon, SearchIcon } from '../comp
 import { PhotoCard } from '../components/PhotoCard';
 import { listMomentDrafts, type MomentDraft } from '../lib/drafts';
 import { Image } from 'expo-image';
-import { ErrorText, PrimaryButton } from '../components/ui';
+import { ErrorText } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import { openPlus, takeWelcomePending, usePlan } from '../lib/PlanContext';
 import { canEdit, CATEGORIES, nestTitle, listActivity, listMilestones, listSongs, type Milestone, type Song } from '../lib/data';
@@ -21,7 +22,7 @@ import { onThisDay } from '../lib/onthisday';
 import { comingUp } from '../lib/suggestions';
 import { todaysActivities } from '../lib/activities';
 import { fonts, lift, radius, tabular } from '../theme';
-import { CountUp, FadeIn, PressableScale } from '../components/Motion';
+import { CountUp, PressableScale } from '../components/Motion';
 import { MomentGridSkeleton } from '../components/Skeleton';
 import { tick } from '../lib/haptics';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
@@ -36,6 +37,8 @@ import { Illustration } from '../components/Illustration';
 
 /** The + and links stay brand Coral in every color theme, to match the + button. */
 const BRAND_CORAL = '#F06455';
+/** The same space above every section on Home. */
+const SECTION = 32;
 
 export default function Timeline() {
   const s = useStyles();
@@ -132,8 +135,8 @@ export default function Timeline() {
   const birth = child.birthdate;
   const age = birth ? ageParts(birth, todayISO()) : null;
   // Big age number scales with the screen so two or three digits never get cut off.
-  const bigSize = Math.min(112, Math.round(width * 0.26));
-  const pairSize = Math.min(100, Math.round(width * 0.21));
+  const bigSize = Math.min(96, Math.round(width * 0.22));
+  const pairSize = Math.min(84, Math.round(width * 0.18));
   const avatarSize = Math.min(80, Math.round(width * 0.19));
 
   function switchNest() {
@@ -196,7 +199,7 @@ export default function Timeline() {
                 </View>
               ))}
             </View>
-            <Text accessibilityRole="header" style={s.heroName} numberOfLines={2}>with {child.name}</Text>
+            <Text accessibilityRole="header" style={s.heroName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>with {child.name}</Text>
             {birth ? <Text style={s.small}>born {formatDate(birth)}</Text> : null}
           </View>
         ) : (
@@ -219,7 +222,7 @@ export default function Timeline() {
               </Text>
               <View style={{ flex: 1, paddingBottom: 18 }}>
                 <Text style={s.heroLabel}>{age.unit}</Text>
-                <Text accessibilityRole="header" style={s.heroName} numberOfLines={2}>with {child.name}</Text>
+                <Text accessibilityRole="header" style={s.heroName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>with {child.name}</Text>
                 {birth ? <Text style={s.small}>born {formatDate(birth)}</Text> : null}
               </View>
             </>
@@ -249,7 +252,7 @@ export default function Timeline() {
 
         {/* On this day, like the widget */}
         {flashbacks.length ? (
-          <View style={{ marginTop: 12, gap: 10 }}>
+          <View style={{ marginTop: SECTION, gap: 10 }}>
             <PhotoCard
               m={flashbacks[0].m}
               kicker="ON THIS DAY"
@@ -264,12 +267,12 @@ export default function Timeline() {
 
         {/* Play ideas for this age (CDC tips), a few each day */}
         {birth && todaysActivities(birth).length ? (
-          <View style={{ marginTop: 18 }}>
+          <View style={{ marginTop: SECTION }}>
             <Pressable accessibilityRole="button" accessibilityLabel="See all things to try" onPress={() => router.push('/activities')} style={s.kickerRow}>
-              <Text accessibilityRole="header" style={[s.kicker, { marginBottom: 0, flexShrink: 1 }]} numberOfLines={1}>THINGS TO TRY WITH {child.name.toUpperCase()}</Text>
+              <Text accessibilityRole="header" style={[s.kicker, { marginBottom: 0, flexShrink: 1 }]} numberOfLines={1}>Things to try with {child.name}</Text>
               <Text style={s.seeAll}>See all ›</Text>
             </Pressable>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.bleed} contentContainerStyle={[s.bleedIn, { gap: 10 }]}>
               {todaysActivities(birth).map((a) => (
                 <Pressable
                   key={a.title}
@@ -289,9 +292,9 @@ export default function Timeline() {
 
         {/* Song on repeat: the newest one, or a gentle prompt to add the first */}
         {songs && (songs.length || editor) ? (
-          <View style={{ marginTop: 18 }}>
+          <View style={{ marginTop: SECTION }}>
             <Pressable accessibilityRole="button" accessibilityLabel="See all songs on repeat" onPress={() => router.push('/songs')} style={s.kickerRow}>
-              <Text accessibilityRole="header" style={[s.kicker, { marginBottom: 0, flexShrink: 1 }]} numberOfLines={1}>ON REPEAT</Text>
+              <Text accessibilityRole="header" style={[s.kicker, { marginBottom: 0, flexShrink: 1 }]} numberOfLines={1}>On repeat</Text>
               {songs.length ? <Text style={s.seeAll}>{songs.length > 1 ? `All ${songs.length} songs ›` : 'See all ›'}</Text> : null}
             </Pressable>
             {songs.length ? (
@@ -322,8 +325,8 @@ export default function Timeline() {
 
         {/* More from this day, after Things to try */}
         {flashbacks.length > 1 ? (
-          <View style={{ marginTop: 14 }}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+          <View style={{ marginTop: 12 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.bleed} contentContainerStyle={[s.bleedIn, { gap: 10 }]}>
               {flashbacks.slice(1).map((f) => (
                 <PhotoCard
                   key={f.m.id}
@@ -341,8 +344,8 @@ export default function Timeline() {
 
         {/* Coming up, lower down, above Moments */}
         {suggestions.length ? (
-          <View style={{ marginTop: 18 }}>
-            <Text accessibilityRole="header" style={s.kicker}>COMING UP FOR {child.name.toUpperCase()}</Text>
+          <View style={{ marginTop: SECTION }}>
+            <Text accessibilityRole="header" style={s.kicker}>Coming up for {child.name}</Text>
             <View style={s.suggestWrap}>
               {suggestions.map((u) => (
                 <Pressable
@@ -363,7 +366,7 @@ export default function Timeline() {
         {/* Moments */}
         <Text accessibilityRole="header" style={s.h2}>Moments</Text>
         {editor && drafts.length ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginBottom: 12 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[s.bleed, { marginTop: 12 }]} contentContainerStyle={[s.bleedIn, { gap: 8 }]}>
             {drafts.map((d) => (
               <Pressable
                 key={d.id}
@@ -383,7 +386,7 @@ export default function Timeline() {
             ))}
           </ScrollView>
         ) : null}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filters}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.bleed} contentContainerStyle={[s.bleedIn, s.filters]}>
           {['All', ...CATEGORIES].map((c) => {
             const on = filter === c;
             return (
@@ -409,14 +412,13 @@ export default function Timeline() {
         {items === null ? (
           error ? null : <MomentGridSkeleton />
         ) : visible.length === 0 ? (
-          <FadeIn style={[s.empty, lift(mode)]}>
-            <Illustration name="camera" size={96} tinted={false} />
-            <Text style={s.emptyTitle}>{filter === 'All' ? 'No moments yet' : `Nothing in ${filter} yet`}</Text>
-            <Text style={[s.small, { textAlign: 'center', fontSize: 14 }]}>
-              {editor ? 'Tap the + button to add a photo or video and the story behind it.' : 'New moments will show up here when they’re added.'}
-            </Text>
-            {filter === 'All' && editor && <PrimaryButton label="Add the first one" onPress={() => router.push('/add')} style={{ marginTop: 8, alignSelf: 'stretch' }} />}
-          </FadeIn>
+          <EmptyState
+            art="camera"
+            title={filter === 'All' ? 'No moments yet' : `Nothing in ${filter} yet`}
+            text={editor ? 'Add a photo or video and the story behind it.' : 'New moments will show up here when they’re added.'}
+            action={filter === 'All' && editor ? 'Add the first one' : undefined}
+            onAction={() => router.push('/add')}
+          />
         ) : (
           <View style={s.grid}>
             {visible.map((m, i) => {
@@ -514,9 +516,12 @@ const useStyles = makeStyles((colors) => ({
   statDivided: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.line },
   statNum: { ...fonts.display, ...tabular, fontSize: 20, letterSpacing: -0.3, color: colors.ink },
   statLabel: { ...fonts.body, fontSize: 12, color: colors.muted },
-  kicker: { ...fonts.bodyBold, fontSize: 11.5, letterSpacing: 0.6, color: colors.muted, marginBottom: 8, marginLeft: 2 },
+  // One heading style for every section on Home.
+  kicker: { ...fonts.display, fontSize: 20, letterSpacing: -0.3, color: colors.ink, marginBottom: 12 },
+  bleed: { marginHorizontal: -18 },
+  bleedIn: { paddingHorizontal: 18 },
   small: { ...fonts.body, fontSize: 12.5, color: colors.muted, lineHeight: 17 },
-  h2: { ...fonts.display, fontSize: 22, letterSpacing: -0.3, color: colors.ink, marginTop: 22 },
+  h2: { ...fonts.display, fontSize: 20, letterSpacing: -0.3, color: colors.ink, marginTop: SECTION },
   filters: { gap: 8, paddingVertical: 12 },
   filter: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 36, borderRadius: radius.pill, backgroundColor: colors.paper },
   dot: { width: 8, height: 8, borderRadius: 4 },
@@ -531,7 +536,7 @@ const useStyles = makeStyles((colors) => ({
   nextText: { ...fonts.bodyBold, fontSize: 14, color: colors.ink },
   draft: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, paddingRight: 16, maxWidth: 260, borderRadius: 18, backgroundColor: colors.paper, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.line },
   draftThumb: { width: 44, height: 44, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.paperWarm },
-  kickerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, minHeight: 28 },
+  kickerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, minHeight: 28 },
   seeAll: { ...fonts.bodyBold, fontSize: 13, color: BRAND_CORAL },
   activity: { width: 190, padding: 12, borderRadius: radius.md, backgroundColor: colors.paper, gap: 3 },
   suggestWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
