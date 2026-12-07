@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { useState } from 'react';
-import { ActivityIndicator, Linking, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Linking, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { Dialog } from '../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../lib/AppContext';
@@ -9,6 +9,7 @@ import { canEdit, setChildPhoto, type Child } from '../lib/data';
 import { makeStyles } from '../lib/ThemeContext';
 import { fonts } from '../theme';
 import { CameraIcon } from './Icons';
+import { useSwipeDown } from '../lib/useSwipeDown';
 
 const ORANGE = '#F06455';
 
@@ -131,10 +132,24 @@ function PhotoView({ url, cacheKey, visible, onClose, onChange }: { url: string;
   const insets = useSafeAreaInsets();
   const pill = { paddingHorizontal: 16, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center' as const, justifyContent: 'center' as const };
   const label = { color: '#FFFFFF', ...fonts.bodyBold, fontSize: 15 };
+  // Pull down to close; while zoomed in, the photo pans instead.
+  const zoomed = useRef(false);
+  const swipe = useSwipeDown(onClose, () => !zoomed.current);
   return (
-    <Modal visible={visible} animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
-      <View style={{ flex: 1, backgroundColor: '#000' }}>
-        <ScrollView style={{ width, height }} maximumZoomScale={4} minimumZoomScale={1} centerContent showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+    <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
+      <Animated.View {...swipe.panHandlers} style={[{ flex: 1, backgroundColor: '#000' }, swipe.style]}>
+        <ScrollView
+          style={{ width, height }}
+          maximumZoomScale={4}
+          minimumZoomScale={1}
+          centerContent
+          showsVerticalScrollIndicator={false}
+          showsHorizontalScrollIndicator={false}
+          scrollEventThrottle={32}
+          onScroll={(e) => {
+            zoomed.current = (e.nativeEvent.zoomScale ?? 1) > 1.01;
+          }}
+        >
           <Image source={{ uri: url, cacheKey }} style={{ width, height }} contentFit="contain" accessibilityIgnoresInvertColors />
         </ScrollView>
         <View style={{ position: 'absolute', top: insets.top + 8, left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -147,7 +162,7 @@ function PhotoView({ url, cacheKey, visible, onClose, onChange }: { url: string;
             <Text style={label}>Done</Text>
           </Pressable>
         </View>
-      </View>
+      </Animated.View>
     </Modal>
   );
 }

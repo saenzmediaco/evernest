@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useState } from 'react';
-import { Animated, FlatList, PanResponder, Pressable, StyleSheet, Text, useWindowDimensions, View, type ListViewToken } from 'react-native';
+import { Animated, FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View, type ListViewToken } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DoubleTapHeart } from '../components/DoubleTapHeart';
 import { HeartIcon, PhotoIcon } from '../components/Icons';
@@ -13,6 +13,7 @@ import { ageLabel, formatDate } from '../lib/dates';
 import { tap, tick } from '../lib/haptics';
 import { useTheme } from '../lib/ThemeContext';
 import { viewerList } from '../lib/viewer';
+import { useSwipeDown } from '../lib/useSwipeDown';
 import { fonts } from '../theme';
 
 const INK = '#111824';
@@ -28,22 +29,8 @@ export default function Viewer() {
   // Hearts change here first, so the screen answers at once; the database catches up.
   const [hearts, setHearts] = useState<Record<string, { on: boolean; count: number }>>({});
 
-  // Pull down to close: the photo follows your finger and the viewer closes past a short distance.
-  const [drag] = useState(() => new Animated.Value(0));
-  const [pan] = useState(() =>
-    PanResponder.create({
-      onMoveShouldSetPanResponder: (_e, g) => g.dy > 12 && Math.abs(g.dy) > Math.abs(g.dx) * 1.6,
-      onPanResponderMove: (_e, g) => drag.setValue(Math.max(0, g.dy)),
-      onPanResponderRelease: (_e, g) => {
-        if (g.dy > 120 || g.vy > 1.2) {
-          Animated.timing(drag, { toValue: 900, duration: 180, useNativeDriver: true }).start(() => router.back());
-        } else {
-          Animated.spring(drag, { toValue: 0, useNativeDriver: true, bounciness: 6 }).start();
-        }
-      },
-      onPanResponderTerminate: () => Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start(),
-    }),
-  );
+  // Pull down to close, like every full-screen picture in the app.
+  const swipe = useSwipeDown(() => router.back());
 
   const heartOf = (m: Milestone) => hearts[m.id] ?? { on: !!m.hearted_by_me, count: m.heart_count ?? 0 };
 
@@ -82,10 +69,10 @@ export default function Viewer() {
 
   return (
     <Animated.View
-      {...pan.panHandlers}
+      {...swipe.panHandlers}
       accessibilityActions={[{ name: 'escape', label: 'Close' }]}
       onAccessibilityEscape={() => router.back()}
-      style={{ flex: 1, backgroundColor: INK, opacity: drag.interpolate({ inputRange: [0, 400], outputRange: [1, 0.4], extrapolate: 'clamp' }), transform: [{ translateY: drag }, { scale: drag.interpolate({ inputRange: [0, 400], outputRange: [1, 0.9], extrapolate: 'clamp' }) }] }}
+      style={[{ flex: 1, backgroundColor: INK }, swipe.style]}
     >
       <FlatList
         data={moments}

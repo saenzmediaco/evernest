@@ -1,9 +1,10 @@
+import { useSwipeDown } from '../../lib/useSwipeDown';
 import { Image } from 'expo-image';
 import { success } from '../../lib/haptics';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Dialog } from '../../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../../components/Icons';
@@ -407,9 +408,12 @@ function PhotoViewer({ urls, index, onClose }: { urls: string[]; index: number |
     setSwiped(null);
     onClose();
   };
+  // Pull down to close; while zoomed in, the photo pans instead.
+  const zoomed = useRef(false);
+  const swipe = useSwipeDown(close, () => !zoomed.current);
   return (
-    <Modal visible={index !== null} animationType="fade" onRequestClose={close} supportedOrientations={['portrait', 'landscape']}>
-      <View style={{ flex: 1, backgroundColor: '#000' }}>
+    <Modal visible={index !== null} animationType="fade" transparent onRequestClose={close} supportedOrientations={['portrait', 'landscape']}>
+      <Animated.View {...swipe.panHandlers} style={[{ flex: 1, backgroundColor: '#000' }, swipe.style]}>
         <ScrollView
           horizontal
           pagingEnabled
@@ -418,7 +422,19 @@ function PhotoViewer({ urls, index, onClose }: { urls: string[]; index: number |
           onMomentumScrollEnd={(e) => setSwiped(Math.round(e.nativeEvent.contentOffset.x / width))}
         >
           {urls.map((u) => (
-            <ScrollView key={u} style={{ width, height }} maximumZoomScale={4} minimumZoomScale={1} centerContent showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+            <ScrollView
+              key={u}
+              style={{ width, height }}
+              maximumZoomScale={4}
+              minimumZoomScale={1}
+              centerContent
+              showsVerticalScrollIndicator={false}
+              showsHorizontalScrollIndicator={false}
+              scrollEventThrottle={32}
+              onScroll={(e) => {
+                zoomed.current = (e.nativeEvent.zoomScale ?? 1) > 1.01;
+              }}
+            >
               <Image source={{ uri: u }} style={{ width, height }} contentFit="contain" />
             </ScrollView>
           ))}
@@ -429,7 +445,7 @@ function PhotoViewer({ urls, index, onClose }: { urls: string[]; index: number |
             <Text style={{ color: '#FFFFFF', ...fonts.bodyBold, fontSize: 15 }}>Done</Text>
           </Pressable>
         </View>
-      </View>
+      </Animated.View>
     </Modal>
   );
 }
