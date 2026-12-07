@@ -4,7 +4,7 @@ import { Animated, Platform, StyleSheet, Text, View, type StyleProp, type ViewSt
 import { tiltTransform, tiltX, useTilt } from '../lib/tilt';
 import { Frost } from './Frost';
 import type { Milestone } from '../lib/data';
-import { fonts, lift, radius } from '../theme';
+import { fonts, radius } from '../theme';
 import { PressableScale } from './Motion';
 import { tap } from '../lib/haptics';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
@@ -63,7 +63,7 @@ export function PhotoCard({
   // The photo is drawn a little larger than the card so it can shift inside without showing an edge.
   const photoMove = depth
     ? [
-        { scale: 1.14 },
+        { scale: 1.22 },
         ...(tilt ? [{ translateX: tiltX.interpolate({ inputRange: [-1, 1], outputRange: [7, -7] }) }] : []),
         ...(parallax ? [{ translateY: parallax }] : []),
       ]
@@ -80,7 +80,7 @@ export function PhotoCard({
         else if (href) router.push(href);
       }}
       // Flattened: the zoom Link wraps this in a Slot, which refuses a list of styles.
-      style={StyleSheet.flatten([s.card, lift(mode), { borderRadius: r }, s.fill])}
+      style={StyleSheet.flatten([s.card, softShadow(mode), { borderRadius: r, backgroundColor: cc.soft }, s.fill])}
       transformBefore={tilt ? tiltTransform() : undefined}
     >
       {photoMove ? (
@@ -136,8 +136,8 @@ export function PhotoCard({
     <View style={frame}>
       {stacked ? (
         <>
-          <View pointerEvents="none" style={[s.print, lift(mode), { borderRadius: r, transform: [{ rotate: '-3.5deg' }, { translateY: -3 }, { scale: 0.96 }] }]} />
-          <View pointerEvents="none" style={[s.print, lift(mode), { borderRadius: r, transform: [{ rotate: '2.5deg' }, { translateY: -2 }, { scale: 0.98 }] }]} />
+          <View pointerEvents="none" style={[s.print, softShadow(mode), { borderRadius: r, transform: [{ rotate: '-3.5deg' }, { translateY: -3 }, { scale: 0.96 }] }]} />
+          <View pointerEvents="none" style={[s.print, softShadow(mode), { borderRadius: r, transform: [{ rotate: '2.5deg' }, { translateY: -2 }, { scale: 0.98 }] }]} />
         </>
       ) : null}
       {zoom ? (
@@ -149,6 +149,11 @@ export function PhotoCard({
       )}
     </View>
   );
+}
+
+/** A light, short shadow for photo cards, so nothing dark shows under the photo. */
+function softShadow(mode: 'light' | 'dark') {
+  return { boxShadow: mode === 'dark' ? '0 4px 14px -6px rgba(0,0,0,0.45)' : '0 4px 14px -6px rgba(41,54,77,0.14)' };
 }
 
 const useStyles = makeStyles(() => ({

@@ -140,7 +140,7 @@ export default function Timeline() {
     transform: [{ translateY: scrollY.interpolate({ inputRange: [-200, 0, 300], outputRange: [-60, 0, 110], extrapolate: 'clamp' }) }],
   };
   // The On this day photo trails the page a little as it scrolls.
-  const otdParallax = scrollY.interpolate({ inputRange: [0, 600], outputRange: [-14, 14], extrapolate: 'clamp' });
+  const otdParallax = scrollY.interpolate({ inputRange: [0, 600], outputRange: [-10, 10], extrapolate: 'clamp' });
   const bigSize = Math.min(96, Math.round(width * 0.22));
   const pairSize = Math.min(84, Math.round(width * 0.18));
   const avatarSize = Math.min(80, Math.round(width * 0.19));
