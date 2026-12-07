@@ -6,6 +6,8 @@ import { supabase } from '../lib/supabase';
 import { fonts } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { Logo } from '../components/Logo';
+import { resetRedirectUrl } from '../lib/authLinks';
+import { PrivacySheet } from '../components/PrivacyView';
 
 type Mode = 'signIn' | 'signUp';
 
@@ -19,6 +21,7 @@ export default function SignIn() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [showPrivacy, setShowPrivacy] = useState(false);
 
   const valid = /\S+@\S+\.\S+/.test(email.trim()) && password.length >= 8;
 
@@ -51,9 +54,9 @@ export default function SignIn() {
       setError('Type your email above first, then tap "Forgot password" again.');
       return;
     }
-    const { error: e } = await supabase.auth.resetPasswordForEmail(email.trim());
+    const { error: e } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: resetRedirectUrl() });
     if (e) setError(e.message);
-    else setNotice('If that email has an account, a reset link is on its way.');
+    else setNotice('If that email has an account, a reset link is on its way. Open it on this phone.');
   }
 
   return (
@@ -104,6 +107,10 @@ export default function SignIn() {
             </Pressable>
           )}
         </View>
+        <Pressable accessibilityRole="link" onPress={() => setShowPrivacy(true)} style={{ alignSelf: 'center', padding: 12, marginTop: 'auto' }}>
+          <Text style={[s.link, { color: colors.muted }]}>Privacy policy</Text>
+        </Pressable>
+        <PrivacySheet visible={showPrivacy} onClose={() => setShowPrivacy(false)} />
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -114,6 +121,6 @@ const useStyles = makeStyles((colors) => ({
   switcher: { flexDirection: 'row', alignSelf: 'stretch', backgroundColor: colors.paperWarm, borderRadius: 24, padding: 4, marginBottom: 18 },
   switchItem: { flex: 1, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   switchOn: { backgroundColor: colors.paper },
-  switchText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.muted },
-  link: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.sage },
+  switchText: { ...fonts.bodyBold, fontSize: 14, color: colors.muted },
+  link: { ...fonts.bodyBold, fontSize: 14, color: colors.sage },
 }));

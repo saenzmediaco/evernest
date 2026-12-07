@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } fro
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Body, DateField, ErrorText, Field, PrimaryButton, SecondaryButton, Title } from '../components/ui';
 import { useApp } from '../lib/AppContext';
+import { markWelcomePending, usePlan } from '../lib/PlanContext';
 import { createChild, joinWithCode, setMyName } from '../lib/data';
 import { todayISO } from '../lib/dates';
 import { fonts } from '../theme';
@@ -18,6 +19,7 @@ export default function Setup() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { child, userId, myName, setMyNameLocal, reloadChildren, signOut } = useApp();
+  const plan = usePlan();
   const [firstTime] = useState(!child);
 
   // After the first nest is ready, go straight to its timeline.
@@ -37,6 +39,8 @@ export default function Setup() {
 
   async function go() {
     if (!userId) return;
+    // A second child needs EverNest Plus (after launch, or while previewing the free plan).
+    if (mode === 'start' && !plan.allow('child')) return;
     setBusy(true);
     setError('');
     try {
@@ -45,11 +49,15 @@ export default function Setup() {
         setMyNameLocal(yourName.trim());
       }
       const id = mode === 'start' ? (await createChild(name.trim(), birth)).id : await joinWithCode(code);
+      if (firstTime && mode === 'start' && plan.active) await markWelcomePending();
       await reloadChildren(id);
+      plan.refresh();
       if (!firstTime) router.back();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
       setBusy(false);
+      // Someone joining with a code never sees a sales screen, only the reason.
+      if (mode === 'start' && plan.handleError(e)) return;
+      setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
     }
   }
 
@@ -59,7 +67,7 @@ export default function Setup() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ flexGrow: 1, padding: 24, paddingTop: firstTime ? insets.top + 40 : 24, paddingBottom: insets.bottom + 24, gap: 16 }}
       >
-        {firstTime && <NestSymbol size={72} color={colors.ink} />}
+        {firstTime && <NestSymbol size={84} crop />}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Title style={{ flex: 1 }}>{firstTime ? 'Welcome to EverNest' : 'Add a nest'}</Title>
           {!firstTime && (
@@ -98,16 +106,16 @@ export default function Setup() {
           </>
         ) : (
           <>
-            <Body muted>Someone invited you? Type the 6-letter code from their message.</Body>
+            <Body muted>Someone invited you? Type the code from their message.</Body>
             <Field
               label="Invite code"
               value={code}
               onChangeText={(t) => setCode(t.toUpperCase())}
-              placeholder="e.g. KD8AC9"
+              placeholder="e.g. KD8AC9TX"
               autoCapitalize="characters"
               autoCorrect={false}
-              maxLength={8}
-              style={{ fontFamily: fonts.bodyBold, fontSize: 20, letterSpacing: 4 }}
+              maxLength={12}
+              style={{ ...fonts.bodyBold, fontSize: 20, letterSpacing: 4 }}
             />
           </>
         )}
@@ -121,9 +129,9 @@ export default function Setup() {
 }
 
 const useStyles = makeStyles((colors) => ({
-  cancel: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.muted },
+  cancel: { ...fonts.bodySemi, fontSize: 15, color: colors.muted },
   switcher: { flexDirection: 'row', backgroundColor: colors.paperWarm, borderRadius: 24, padding: 4 },
   switchItem: { flex: 1, minHeight: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   switchOn: { backgroundColor: colors.paper },
-  switchText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.muted, textAlign: 'center' },
+  switchText: { ...fonts.bodyBold, fontSize: 14, color: colors.muted, textAlign: 'center' },
 }));

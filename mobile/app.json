@@ -8,11 +8,14 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.saenzmedia.evernest"
+      "bundleIdentifier": "com.saenzmedia.evernest",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#1D1D1B",
+        "backgroundColor": "#FFF4E7",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -40,16 +43,81 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F6F7F3",
+          "backgroundColor": "#FFF4E7",
           "image": "./assets/splash-icon.png",
-          "imageWidth": 110,
+          "imageWidth": 150,
           "dark": {
-            "backgroundColor": "#161716",
+            "backgroundColor": "#29364D",
             "image": "./assets/splash-icon-dark.png"
           }
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-widgets",
+        {
+          "widgets": [
+            {
+              "name": "OnThisDay",
+              "displayName": "On this day",
+              "description": "A moment from this day in past months.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge"
+                ],
+                "contentMarginsDisabled": true,
+                "initialLayout": "./src/widgets/EverNestWidgets.tsx"
+              }
+            },
+            {
+              "name": "AgeCounter",
+              "displayName": "Age counter",
+              "description": "How old your little one is, with your latest photo. Also for the Lock Screen.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "accessoryRectangular",
+                  "accessoryInline"
+                ],
+                "initialLayout": "./src/widgets/EverNestWidgets.tsx"
+              }
+            },
+            {
+              "name": "QuickAdd",
+              "displayName": "Add a moment",
+              "description": "Jump straight to adding a new moment. Also for the Lock Screen.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "accessoryCircular"
+                ],
+                "initialLayout": "./src/widgets/EverNestWidgets.tsx"
+              }
+            },
+            {
+              "name": "ComingUp",
+              "displayName": "Coming up",
+              "description": "The next firsts to watch for.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ],
+                "initialLayout": "./src/widgets/EverNestWidgets.tsx"
+              }
+            }
+          ]
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "EverNest uses the microphone so you can record voice notes for your moments."
+        }
+      ]
     ],
     "scheme": "evernest"
   }

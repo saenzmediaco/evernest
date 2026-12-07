@@ -1,7 +1,7 @@
 // EverNest memory assistant: answers questions only from the family's own saved moments.
 // POST { childId, question, today?: 'YYYY-MM-DD', history?: { role: 'user' | 'assistant', content: string }[] }
 // -> { answer, moment_ids, found }
-import { Anthropic, anthropic, caller, cors, json, loadChild, loadMemories, logUsage, MODEL, memoryLine, overDailyLimit, replyText, todayISO } from '../_shared/memories.ts';
+import { Anthropic, anthropic, caller, cors, json, loadChild, beginAI, endAI, loadMemories, MODEL, memoryLine, replyText, todayISO } from '../_shared/memories.ts';
 
 // About 75,000 tokens of moments at most, which keeps each question in Haiku's lower price tier.
 const MAX_CHARS = 300_000;
@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
 
   const who = await caller(req);
   if (who instanceof Response) return who;
-  const { db, userId } = who;
+  const { db } = who;
 
   let body: { childId?: string; question?: string; today?: string; history?: { role: string; content: string }[] };
   try {
@@ -58,18 +58,22 @@ Deno.serve(async (req) => {
 
   const ai = anthropic();
   if (!ai) return json({ error: 'The AI assistant isn’t set up yet. Add the ANTHROPIC_API_KEY secret in Supabase.' }, 503);
-  if (await overDailyLimit(db, userId)) return json({ error: 'You’ve reached today’s limit for questions. Try again tomorrow.' }, 429);
 
   const child = await loadChild(db, body.childId);
   if (!child) return json({ error: 'That nest wasn’t found, or you don’t have access to it.' }, 404);
+  const started = await beginAI(db, child.id, 'ask');
+  if (started instanceof Response) return started;
+  const { usageId } = started;
 
   let memories;
   try {
     memories = await loadMemories(db, child.id);
   } catch (e) {
+    await endAI(db, usageId, null, false);
     return json({ error: e instanceof Error ? e.message : 'Could not read the memories.' }, 500);
   }
   if (memories.length === 0) {
+    await endAI(db, usageId, null, false);
     return json({ answer: `There are no saved moments for ${child.name} yet. Once you add some, I can answer questions about them.`, moment_ids: [], found: false });
   }
 
@@ -110,7 +114,7 @@ Deno.serve(async (req) => {
       output_config: { format: { type: 'json_schema', schema: SCHEMA } },
       messages: [...history, { role: 'user', content: question }],
     });
-    await logUsage(db, userId, child.id, 'ask', msg.usage);
+    await endAI(db, usageId, msg.usage);
 
     const { text, refused } = replyText(msg);
     if (refused) return json({ answer: 'I can’t help with that one. Try asking about a moment, a date or a person.', moment_ids: [], found: false });
@@ -125,6 +129,7 @@ Deno.serve(async (req) => {
     const linked = [...new Set((out.moment_ids ?? []).filter((id) => ids.has(id)))].slice(0, 30);
     return json({ answer: (out.answer ?? '').trim(), moment_ids: linked, found: !!out.found });
   } catch (e) {
+    await endAI(db, usageId, null, false);
     if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) {
       return json({ error: 'The AI key in Supabase isn’t working. Check the ANTHROPIC_API_KEY secret and billing.' }, 503);
     }

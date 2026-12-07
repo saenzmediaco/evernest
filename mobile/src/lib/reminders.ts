@@ -21,7 +21,7 @@ export async function scheduleLetterReminder(letterId: string, childName: string
   if (!perm.granted && perm.canAskAgain) perm = await Notifications.requestPermissionsAsync();
   if (!perm.granted) return false;
   const id = await Notifications.scheduleNotificationAsync({
-    content: { title: 'A letter just opened 💌', body: `A letter to ${childName} is ready to read in EverNest.`, data: { letterId } },
+    content: { title: 'A letter just opened', body: `A letter to ${childName} is ready to read in EverNest.`, data: { letterId } },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when },
   });
   await AsyncStorage.setItem(KEY(letterId), id);

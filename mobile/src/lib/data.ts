@@ -18,6 +18,14 @@ export type Child = {
   family_name?: string;
   /** Color scheme id for this nest (see themes.ts). Empty means the default. */
   theme?: string;
+  /** Profile photo in the media bucket (needs the step 7 update), and a signed link to show it. */
+  avatar_path?: string | null;
+  avatar_url?: string | null;
+  /** Sizes and interests for family (needs the step 12 update). Empty when not set. */
+  clothing_size?: string;
+  shoe_size?: string;
+  interests?: string;
+  about_updated_at?: string | null;
 };
 
 /** "The Saenz Nest", or "Mila's nest" when no family name is set. */
@@ -47,9 +55,21 @@ export type Milestone = {
   heart_count?: number;
   hearted_by_me?: boolean;
   note_count?: number;
+  /** How many more photos or videos beyond the cover. */
+  extra_count?: number;
   /** Short-lived private link to the photo or video, filled in after loading. */
   media_url?: string | null;
+  /** Voice note (step 6 database update); empty before it is run. */
+  voice_path?: string | null;
+  voice_seconds?: number | null;
+  voice_url?: string | null;
 };
+
+/** A voice note recorded on the phone, not uploaded yet. */
+export type LocalVoice = { uri: string; seconds: number };
+
+/** What to do with a moment's voice note when saving: keep it, replace it, or remove it. */
+export type VoiceChange = { kind: 'keep' } | { kind: 'new'; voice: LocalVoice } | { kind: 'remove' };
 
 /** A photo or video picked on the phone, not uploaded yet. */
 export type LocalMedia = {
@@ -60,10 +80,23 @@ export type LocalMedia = {
 };
 
 const BUCKET = 'media';
-const LINK_SECONDS = 60 * 60 * 6;
+// Links to private files last an hour, so someone removed from a nest soon loses access.
+const LINK_SECONDS = 60 * 60;
+
+/** Thrown when something needs EverNest Plus; screens show the Plus screen for its reason. */
+export class PlusRequiredError extends Error {
+  constructor(public reason: string, message: string) {
+    super(message);
+  }
+}
+
+export const isPlusError = (e: unknown): e is PlusRequiredError => e instanceof PlusRequiredError;
 
 function fail(error: { message: string } | null): void {
-  if (error) throw new Error(error.message);
+  if (!error) return;
+  const m = /PLUS_REQUIRED:(\w+)\s*(.*)/.exec(error.message);
+  if (m) throw new PlusRequiredError(m[1], m[2] || 'This is part of EverNest Plus.');
+  throw new Error(error.message);
 }
 
 // ---------- Children ----------
@@ -97,6 +130,31 @@ export async function listMyChildren(userId: string): Promise<Child[]> {
       const byId = new Map((themes ?? []).map((n) => [n.id as string, (n.theme as string) ?? '']));
       list.forEach((c) => (c.theme = byId.get(c.id) ?? ''));
     }
+    // Sizes and interests need the step 12 database update; without it the card stays hidden.
+    const { data: about, error: e5 } = await supabase.from('children').select('id, clothing_size, shoe_size, interests, about_updated_at').in('id', ids);
+    if (!e5) {
+      type About = Pick<Child, 'id' | 'clothing_size' | 'shoe_size' | 'interests' | 'about_updated_at'>;
+      const byId = new Map(((about ?? []) as About[]).map((n) => [n.id, n]));
+      list.forEach((c) => {
+        const a = byId.get(c.id);
+        c.clothing_size = a?.clothing_size ?? '';
+        c.shoe_size = a?.shoe_size ?? '';
+        c.interests = a?.interests ?? '';
+        c.about_updated_at = a?.about_updated_at ?? null;
+      });
+    }
+    // Profile photo needs the step 7 database update; without it no photo shows.
+    const { data: photos, error: e4 } = await supabase.from('children').select('id, avatar_path').in('id', ids);
+    if (!e4) {
+      const byId = new Map((photos ?? []).map((n) => [n.id as string, (n.avatar_path as string | null) ?? null]));
+      list.forEach((c) => (c.avatar_path = byId.get(c.id) ?? null));
+      const paths = list.map((c) => c.avatar_path).filter((p): p is string => !!p);
+      if (paths.length) {
+        const { data: links } = await supabase.storage.from(BUCKET).createSignedUrls(paths, LINK_SECONDS);
+        const urls = new Map((links ?? []).map((d) => [d.path, d.signedUrl]));
+        list.forEach((c) => (c.avatar_url = c.avatar_path ? urls.get(c.avatar_path) ?? null : null));
+      }
+    }
   }
   return list;
 }
@@ -113,6 +171,29 @@ export async function setChildTheme(childId: string, theme: string): Promise<voi
   fail(error);
 }
 
+const PHOTO_SETUP = 'Profile photos need one more database step: run supabase/007_child_photo.sql in Supabase (SQL Editor > New query > Run).';
+
+/** Sets (uri) or removes (null) the child's profile photo. The photo is shrunk to 600px first. */
+export async function setChildPhoto(child: Child, uri: string | null): Promise<void> {
+  let path: string | null = null;
+  if (uri) {
+    const { ImageManipulator, SaveFormat } = await import('expo-image-manipulator');
+    const image = await ImageManipulator.manipulate(uri).resize({ width: 600 }).renderAsync();
+    const small = await image.saveAsync({ compress: 0.85, format: SaveFormat.JPEG });
+    path = `${child.id}/avatar-${randomName()}.jpg`;
+    const body = await (await fetch(small.uri)).arrayBuffer();
+    const { error: upError } = await supabase.storage.from(BUCKET).upload(path, body, { contentType: 'image/jpeg', upsert: false });
+    fail(upError);
+  }
+  const { error } = await supabase.from('children').update({ avatar_path: path }).eq('id', child.id);
+  if (error) {
+    await removeMedia(path);
+    if (/avatar_path/.test(error.message)) throw new Error(PHOTO_SETUP);
+    fail(error);
+  }
+  await removeMedia(child.avatar_path);
+}
+
 export async function updateChild(child: Child, name: string, birthDate: string, familyName?: string): Promise<Child> {
   const changesFamily = familyName !== undefined && familyName !== (child.family_name ?? '');
   const { data, error } = await supabase
@@ -124,6 +205,29 @@ export async function updateChild(child: Child, name: string, birthDate: string,
   if (error && /family_name/.test(error.message)) throw new Error('Family name needs the step 4 database update. Run 004_letters_sharing.sql in Supabase.');
   fail(error);
   return { ...(data as Omit<Child, 'role'>), role: child.role, family_name: changesFamily ? familyName : child.family_name };
+}
+
+/** Interests are saved as one line, separated by commas. */
+export function splitInterests(s: string | undefined): string[] {
+  return (s ?? '')
+    .split(/[,\n]/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
+
+const ABOUT_SETUP = 'Sizes and interests need one more database step: run supabase/012_about.sql in Supabase (SQL Editor > New query > Run).';
+
+/** Saves the child's clothing size, shoe size and interests (parents and co-parents only). */
+export async function setChildAbout(childId: string, about: { clothing_size: string; shoe_size: string; interests: string }): Promise<void> {
+  const clean = {
+    clothing_size: about.clothing_size.trim().slice(0, 40),
+    shoe_size: about.shoe_size.trim().slice(0, 40),
+    interests: splitInterests(about.interests).join(', ').slice(0, 600),
+    about_updated_at: new Date().toISOString(),
+  };
+  const { error } = await supabase.from('children').update(clean).eq('id', childId);
+  if (error && /clothing_size|shoe_size|interests|about_updated_at/.test(error.message)) throw new Error(ABOUT_SETUP);
+  fail(error);
 }
 
 // ---------- People and sharing ----------
@@ -194,33 +298,41 @@ export async function cancelInvite(id: string): Promise<void> {
 
 /** Returns the joined child's id. */
 export async function joinWithCode(code: string): Promise<string> {
-  const { data, error } = await supabase.rpc('join_with_code', { invite_code: code });
+  // Database step 11. Wrong codes come back as { error } so the try is still counted.
+  const { data, error } = await supabase.rpc('join_nest', { invite_code: code });
   fail(error);
-  return data as string;
+  const out = (data ?? {}) as { child_id?: string; error?: string };
+  if (!out.child_id) throw new Error(out.error ?? 'That code didn’t work. Check it and try again.');
+  return out.child_id;
 }
 
 // ---------- Milestones ----------
 
-type RawMilestone = Milestone & { milestone_hearts?: { user_id: string }[]; milestone_notes?: { id: string }[] };
+type RawMilestone = Milestone & { milestone_hearts?: { user_id: string }[]; milestone_notes?: { id: string }[]; milestone_media?: { id: string }[] };
 
 function withCounts(rows: RawMilestone[], userId: string | undefined): Milestone[] {
-  return rows.map(({ milestone_hearts, milestone_notes, ...m }) => ({
+  return rows.map(({ milestone_hearts, milestone_notes, milestone_media, ...m }) => ({
     ...m,
+    extra_count: milestone_media?.length ?? 0,
     heart_count: milestone_hearts?.length ?? 0,
     hearted_by_me: !!userId && !!milestone_hearts?.some((h) => h.user_id === userId),
     note_count: milestone_notes?.length ?? 0,
   }));
 }
 
-const MILESTONE_SELECT = '*, milestone_hearts(user_id), milestone_notes(id)';
+const MILESTONE_SELECT = '*, milestone_hearts(user_id), milestone_notes(id), milestone_media(id)';
 
 async function withMediaLinks(rows: Milestone[]): Promise<Milestone[]> {
-  const paths = rows.map((r) => r.media_path).filter((p): p is string => !!p);
+  const paths = rows.flatMap((r) => [r.media_path, r.voice_path]).filter((p): p is string => !!p);
   if (paths.length === 0) return rows;
   const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(paths, LINK_SECONDS);
   fail(error);
   const byPath = new Map((data ?? []).map((d) => [d.path, d.signedUrl]));
-  return rows.map((r) => ({ ...r, media_url: r.media_path ? byPath.get(r.media_path) ?? null : null }));
+  return rows.map((r) => ({
+    ...r,
+    media_url: r.media_path ? byPath.get(r.media_path) ?? null : null,
+    voice_url: r.voice_path ? byPath.get(r.voice_path) ?? null : null,
+  }));
 }
 
 export async function listMilestones(childId: string, userId?: string): Promise<Milestone[]> {
@@ -311,7 +423,21 @@ async function uploadMedia(childId: string, media: LocalMedia): Promise<string> 
   return path;
 }
 
-async function removeMedia(path: string | null): Promise<void> {
+async function uploadVoice(childId: string, voice: LocalVoice): Promise<string> {
+  const path = `${childId}/${randomName()}.m4a`;
+  const body = await (await fetch(voice.uri)).arrayBuffer();
+  const { error } = await supabase.storage.from(BUCKET).upload(path, body, { contentType: 'audio/mp4', upsert: false });
+  if (error) throw new Error(error.message);
+  return path;
+}
+
+function voiceMissing(message: string) {
+  return /voice_(path|seconds)/.test(message);
+}
+
+const VOICE_SETUP = 'Voice notes need one more database step: run supabase/006_voice.sql in Supabase (SQL Editor > New query > Run).';
+
+async function removeMedia(path: string | null | undefined): Promise<void> {
   if (!path) return;
   // A leftover file is harmless, so a failure here is not shown to the user.
   await supabase.storage.from(BUCKET).remove([path]);
@@ -326,8 +452,20 @@ export type MilestoneInput = {
   place: string;
 };
 
-export async function createMilestone(childId: string, input: MilestoneInput, media: LocalMedia | null): Promise<Milestone> {
+export async function createMilestone(
+  childId: string,
+  input: MilestoneInput,
+  media: LocalMedia | null,
+  voice: LocalVoice | null = null,
+): Promise<Milestone> {
   const mediaPath = media ? await uploadMedia(childId, media) : null;
+  let voicePath: string | null = null;
+  try {
+    voicePath = voice ? await uploadVoice(childId, voice) : null;
+  } catch (e) {
+    await removeMedia(mediaPath);
+    throw e;
+  }
   const { data, error } = await supabase
     .from('milestones')
     .insert({
@@ -341,11 +479,15 @@ export async function createMilestone(childId: string, input: MilestoneInput, me
       ...(input.place ? { place: input.place } : {}),
       media_path: mediaPath,
       media_type: media?.type ?? null,
+      // Only sent when used, so saving still works before the step 6 database update.
+      ...(voicePath ? { voice_path: voicePath, voice_seconds: Math.round(voice!.seconds) } : {}),
     })
     .select('*')
     .single();
   if (error) {
     await removeMedia(mediaPath);
+    await removeMedia(voicePath);
+    fail(voiceMissing(error.message) ? { message: VOICE_SETUP } : error);
     throw new Error(error.message);
   }
   return data as Milestone;
@@ -360,7 +502,17 @@ export async function updateMilestone(
   input: MilestoneInput,
   media: LocalMedia | null,
   removeExisting: boolean,
+  voiceChange: VoiceChange = { kind: 'keep' },
 ): Promise<Milestone> {
+  let voicePath = existing.voice_path ?? null;
+  let voiceSeconds = existing.voice_seconds ?? null;
+  if (voiceChange.kind === 'new') {
+    voicePath = await uploadVoice(existing.child_id, voiceChange.voice);
+    voiceSeconds = Math.round(voiceChange.voice.seconds);
+  } else if (voiceChange.kind === 'remove') {
+    voicePath = null;
+    voiceSeconds = null;
+  }
   let mediaPath = existing.media_path;
   let mediaType = existing.media_type;
   if (media) {
@@ -381,15 +533,19 @@ export async function updateMilestone(
       ...(input.place || existing.place ? { place: input.place } : {}),
       media_path: mediaPath,
       media_type: mediaType,
+      ...(voiceChange.kind !== 'keep' ? { voice_path: voicePath, voice_seconds: voiceSeconds } : {}),
     })
     .eq('id', existing.id)
     .select('*')
     .single();
   if (error) {
     if (media) await removeMedia(mediaPath);
+    if (voiceChange.kind === 'new') await removeMedia(voicePath);
+    fail(voiceMissing(error.message) ? { message: VOICE_SETUP } : error);
     throw new Error(error.message);
   }
   if (mediaPath !== existing.media_path) await removeMedia(existing.media_path);
+  if (voicePath !== (existing.voice_path ?? null)) await removeMedia(existing.voice_path);
   return data as Milestone;
 }
 
@@ -398,6 +554,7 @@ export async function deleteMilestone(m: Milestone): Promise<void> {
   const { error } = await supabase.from('milestones').delete().eq('id', m.id);
   fail(error);
   await removeMedia(m.media_path);
+  await removeMedia(m.voice_path);
   for (const x of extras) await removeMedia(x.media_path);
 }
 
@@ -430,7 +587,7 @@ export async function addExtraMedia(m: Pick<Milestone, 'id' | 'child_id'>, files
       .insert({ milestone_id: m.id, child_id: m.child_id, media_path: path, media_type: files[i].type, position: startAt + i });
     if (error) {
       await removeMedia(path);
-      throw new Error(error.message);
+      fail(error);
     }
   }
 }
@@ -604,14 +761,27 @@ async function callFunction<T>(name: string, body: Record<string, unknown>): Pro
     const ctx = (error as { context?: Response }).context;
     let message = '';
     try {
-      message = ctx ? ((await ctx.json()) as { error?: string }).error ?? '' : '';
-    } catch {
+      const body = ctx ? ((await ctx.json()) as { error?: string; plus?: string }) : {};
+      message = body.error ?? '';
+      if (body.plus) throw new PlusRequiredError(body.plus, message || 'This is part of EverNest Plus.');
+    } catch (e) {
+      if (e instanceof PlusRequiredError) throw e;
       // Not JSON: fall through to the general message.
     }
     if (!message && /not found|404/i.test(error.message)) message = 'The AI assistant isn’t installed on the server yet.';
     throw new Error(message || 'Couldn’t reach the assistant. Check your connection and try again.');
   }
   return data as T;
+}
+
+/** Permanently deletes the signed-in account (see supabase/functions/delete-account). */
+export async function deleteAccount(): Promise<void> {
+  try {
+    await callFunction<{ ok: boolean }>('delete-account', {});
+  } catch (e) {
+    const m = e instanceof Error ? e.message : '';
+    throw new Error(/assistant/.test(m) ? 'Couldn’t reach EverNest to delete your account. Check your connection and try again.' : m);
+  }
 }
 
 export type AskTurn = { role: 'user' | 'assistant'; content: string };
@@ -793,4 +963,138 @@ export async function deleteLetter(l: Letter): Promise<void> {
   const { error } = await supabase.from('future_letters').delete().eq('id', l.id);
   fail(error);
   if (l.photo_paths.length) await supabase.storage.from(LETTERS).remove(l.photo_paths);
+}
+
+// ---------- EverNest Plus ----------
+
+export type PlanLimits = {
+  children: number;
+  videos: number;
+  video_seconds: number;
+  family: number;
+  story_month: number;
+  ask: number;
+  recaps: number;
+  letters: number;
+  themes: number;
+  /** Voice notes on moments: 0 means they're part of Plus only. */
+  voice: number;
+};
+
+export type PlanUsage = { children: number; videos: number; family: number; letters: number; story_month: number; recaps: number };
+
+export type PlanInfo = {
+  /** False until the paywall is switched on at launch: everyone has Plus until then. */
+  live: boolean;
+  /** This person, or this nest's parents, have Plus. */
+  plus: boolean;
+  /** This person pays themselves (or has lifetime). */
+  own: boolean;
+  source: string | null;
+  expires_at: string | null;
+  will_renew: boolean | null;
+  limits: PlanLimits;
+  usage: PlanUsage;
+};
+
+export const FREE_LIMITS: PlanLimits = { children: 1, videos: 10, video_seconds: 60, family: 5, story_month: 5, ask: 0, recaps: 1, letters: 1, themes: 3, voice: 0 };
+
+/** The plan, free limits and usage for this nest. Null until the step 8 database update is run. */
+export async function getPlan(childId: string | null): Promise<PlanInfo | null> {
+  const { data, error } = await supabase.rpc('my_plan', { cid: childId });
+  if (error || !data) return null;
+  const p = data as PlanInfo;
+  return { ...p, limits: { ...FREE_LIMITS, ...(p.limits ?? {}) } };
+}
+
+// ---------- Songs on repeat ----------
+
+export type Song = {
+  id: string;
+  child_id: string;
+  created_by: string | null;
+  title: string;
+  artist: string;
+  heard_on: string;
+  note: string;
+  artwork_url: string | null;
+  preview_url: string | null;
+  link_url: string | null;
+  created_at: string;
+};
+
+export type SongInput = Pick<Song, 'title' | 'artist' | 'heard_on' | 'note' | 'artwork_url' | 'preview_url' | 'link_url'>;
+
+/** Newest first, so the song on repeat right now is at the top. */
+export async function listSongs(childId: string): Promise<Song[]> {
+  const { data, error } = await supabase
+    .from('songs')
+    .select('*')
+    .eq('child_id', childId)
+    .order('heard_on', { ascending: false })
+    .order('created_at', { ascending: false });
+  fail(error);
+  return (data ?? []) as Song[];
+}
+
+export async function getSong(id: string): Promise<Song | null> {
+  const { data, error } = await supabase.from('songs').select('*').eq('id', id).maybeSingle();
+  fail(error);
+  return (data as Song) ?? null;
+}
+
+export async function saveSong(childId: string, existingId: string | null, input: SongInput): Promise<Song> {
+  const { data, error } = existingId
+    ? await supabase.from('songs').update(input).eq('id', existingId).select('*').single()
+    : await supabase.from('songs').insert({ child_id: childId, ...input }).select('*').single();
+  fail(error);
+  return data as Song;
+}
+
+export async function deleteSong(id: string): Promise<void> {
+  const { error } = await supabase.from('songs').delete().eq('id', id);
+  fail(error);
+}
+
+/** Something family did on this nest's moments: a heart or a note. Newest first. */
+export type ActivityItem = {
+  kind: 'heart' | 'note';
+  key: string;
+  user_id: string;
+  name: string;
+  milestone_id: string;
+  title: string;
+  body?: string;
+  created_at: string;
+};
+
+/** Recent hearts and notes on this child's moments from everyone but me (newest first). */
+export async function listActivity(childId: string, userId: string | undefined, limit = 60): Promise<ActivityItem[]> {
+  const [hearts, notes] = await Promise.all([
+    supabase
+      .from('milestone_hearts')
+      .select('milestone_id, user_id, created_at, milestones!inner(child_id, title)')
+      .eq('milestones.child_id', childId)
+      .order('created_at', { ascending: false })
+      .limit(limit),
+    supabase
+      .from('milestone_notes')
+      .select('id, milestone_id, user_id, body, created_at, milestones!inner(child_id, title)')
+      .eq('milestones.child_id', childId)
+      .order('created_at', { ascending: false })
+      .limit(limit),
+  ]);
+  fail(hearts.error);
+  fail(notes.error);
+  type Row = { id?: string; milestone_id: string; user_id: string; body?: string; created_at: string; milestones: { title: string } | { title: string }[] | null };
+  const titleOf = (r: Row) => (Array.isArray(r.milestones) ? r.milestones[0]?.title : r.milestones?.title) ?? 'a moment';
+  const rows: Omit<ActivityItem, 'name'>[] = [
+    ...((hearts.data ?? []) as Row[]).map((r) => ({ kind: 'heart' as const, key: `h-${r.milestone_id}-${r.user_id}`, user_id: r.user_id, milestone_id: r.milestone_id, title: titleOf(r), created_at: r.created_at })),
+    ...((notes.data ?? []) as Row[]).map((r) => ({ kind: 'note' as const, key: `n-${r.id}`, user_id: r.user_id, milestone_id: r.milestone_id, title: titleOf(r), body: r.body, created_at: r.created_at })),
+  ]
+    .filter((r) => r.user_id !== userId)
+    .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+    .slice(0, limit);
+  const names = await namesFor(rows.map((r) => r.user_id));
+  return rows.map((r) => ({ ...r, name: names.get(r.user_id) ?? 'Family' }));
 }

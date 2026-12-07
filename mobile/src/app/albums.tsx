@@ -1,7 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { EmptyState } from '../components/EmptyState';
+import { ListSkeleton } from '../components/Skeleton';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../components/Icons';
 import { MediaThumb } from '../components/MediaThumb';
@@ -9,7 +11,7 @@ import { ErrorText, PrimaryButton } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import { type Album, addToAlbum, canEdit, createAlbum, listAlbums, listMilestones, type Milestone } from '../lib/data';
 import { type Suggestion, suggestAlbums } from '../lib/organize';
-import { fonts } from '../theme';
+import { fonts, lift } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 
 const dismissKey = (childId: string) => `evernest.dismissedSuggestions.${childId}`;
@@ -133,13 +135,14 @@ export default function Albums() {
         )}
 
         <ErrorText>{error}</ErrorText>
-        {albums === null ? <ActivityIndicator color={colors.sage} style={{ marginTop: 30 }} /> : null}
+        {albums === null ? <View style={{ marginTop: 30 }}><ListSkeleton /></View> : null}
 
         {albums && albums.length === 0 && !error ? (
-          <View style={s.empty}>
-            <Text style={s.emptyTitle}>No albums yet</Text>
-            <Text style={s.hint}>{editor ? 'Make one above, or approve a suggestion below.' : 'Albums the parents make will show up here.'}</Text>
-          </View>
+          <EmptyState
+            art="blocks"
+            title="No albums yet"
+            text={editor ? 'Make one above, or approve a suggestion below.' : 'Albums the parents make will show up here.'}
+          />
         ) : null}
 
         <View style={s.grid}>
@@ -230,25 +233,25 @@ export default function Albums() {
   );
 }
 
-const useStyles = makeStyles((colors) => ({
+const useStyles = makeStyles((colors, mode) => ({
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
-  h1: { fontFamily: fonts.display, fontSize: 28, color: colors.ink },
-  h2: { fontFamily: fonts.display, fontSize: 22, color: colors.ink },
+  h1: { ...fonts.display, fontSize: 28, color: colors.ink },
+  h2: { ...fonts.display, fontSize: 22, color: colors.ink },
   newRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  input: { flex: 1, minHeight: 48, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, fontFamily: fonts.body, fontSize: 15, color: colors.ink },
+  input: { flex: 1, minHeight: 48, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, ...fonts.body, fontSize: 15, color: colors.ink },
   make: { minHeight: 48, paddingHorizontal: 20, borderRadius: 24, backgroundColor: colors.sage, alignItems: 'center', justifyContent: 'center' },
-  makeText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.onSage },
+  makeText: { ...fonts.bodyBold, fontSize: 15, color: colors.onSage },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  card: { width: '47.5%', padding: 8, borderRadius: 22, backgroundColor: colors.paper, gap: 4 },
+  card: { ...lift(mode), width: '47.5%', padding: 8, borderRadius: 22, backgroundColor: colors.paper, gap: 4 },
   cover: { width: '100%', aspectRatio: 1, borderRadius: 16 },
-  cardTitle: { fontFamily: fonts.heading, fontSize: 17, color: colors.ink },
-  hint: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, textAlign: 'center', lineHeight: 20 },
-  hint2: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
-  empty: { alignItems: 'center', padding: 20, gap: 4, borderRadius: 22, backgroundColor: colors.paper },
-  emptyTitle: { fontFamily: fonts.display, fontSize: 20, color: colors.ink },
+  cardTitle: { ...fonts.heading, fontSize: 17, color: colors.ink },
+  hint: { ...fonts.body, fontSize: 14, color: colors.muted, textAlign: 'center', lineHeight: 20 },
+  hint2: { ...fonts.body, fontSize: 13, color: colors.muted },
+  empty: { ...lift(mode), alignItems: 'center', padding: 20, gap: 4, borderRadius: 22, backgroundColor: colors.paper },
+  emptyTitle: { ...fonts.display, fontSize: 20, color: colors.ink },
   suggest: { padding: 14, gap: 8, borderRadius: 22, backgroundColor: colors.paper, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.sage },
   mini: { width: 54, height: 54, borderRadius: 14, overflow: 'hidden' },
   ghost: { minHeight: 46, paddingHorizontal: 14, borderRadius: 23, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
-  ghostText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink },
+  ghostText: { ...fonts.bodyBold, fontSize: 14, color: colors.ink },
 }));

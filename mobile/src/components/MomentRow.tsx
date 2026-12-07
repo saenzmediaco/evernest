@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import type { Milestone } from '../lib/data';
 import { ageLabel, formatDate } from '../lib/dates';
-import { fonts } from '../theme';
+import { fonts, lift } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { MediaThumb } from './MediaThumb';
 
@@ -36,10 +36,10 @@ export function MomentRow({ m, birth, right }: { m: Milestone; birth?: string | 
   );
 }
 
-const useStyles = makeStyles((colors) => ({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 22, backgroundColor: colors.paper },
+const useStyles = makeStyles((colors, mode) => ({
+  row: { ...lift(mode), flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 22, backgroundColor: colors.paper },
   thumb: { width: 68, height: 68, borderRadius: 16 },
-  kicker: { fontFamily: fonts.bodyBold, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 },
-  title: { fontFamily: fonts.heading, fontSize: 17, color: colors.ink },
-  meta: { fontFamily: fonts.body, fontSize: 12, color: colors.muted },
+  kicker: { ...fonts.bodyBold, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 },
+  title: { ...fonts.heading, fontSize: 17, color: colors.ink },
+  meta: { ...fonts.body, fontSize: 12, color: colors.muted },
 }));

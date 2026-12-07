@@ -1,17 +1,20 @@
 import { Image } from 'expo-image';
+import { ListSkeleton } from '../../components/Skeleton';
 import * as Print from 'expo-print';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Dialog } from '../../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../../components/Icons';
 import { MomentRow } from '../../components/MomentRow';
 import { ErrorText, PrimaryButton } from '../../components/ui';
 import { useApp } from '../../lib/AppContext';
+import { usePlan } from '../../lib/PlanContext';
 import { canEdit, getMilestonesByIds, getRecap, makeRecap, type Milestone, type Recap, saveRecap } from '../../lib/data';
 import { formatDate, monthName } from '../../lib/dates';
-import { fonts } from '../../theme';
+import { fonts, lift } from '../../theme';
 import { makeStyles, useTheme } from '../../lib/ThemeContext';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -23,6 +26,7 @@ export default function RecapScreen() {
   const insets = useSafeAreaInsets();
   const { month } = useLocalSearchParams<{ month: string }>();
   const { child, userId } = useApp();
+  const plan = usePlan();
   const editor = canEdit(child?.role);
   const [recap, setRecap] = useState<Recap | null | undefined>(undefined);
   const [moments, setMoments] = useState<Milestone[]>([]);
@@ -60,11 +64,14 @@ export default function RecapScreen() {
 
   async function write() {
     if (!child) return;
+    if (!plan.allow('recap')) return;
     setWriting(true);
     setError('');
     try {
       await show(await makeRecap(child.id, month));
+      plan.refresh();
     } catch (e) {
+      if (plan.handleError(e)) return;
       setError(e instanceof Error ? e.message : 'Could not write the recap.');
     } finally {
       setWriting(false);
@@ -72,7 +79,7 @@ export default function RecapScreen() {
   }
 
   function rewrite() {
-    Alert.alert('Write it again?', 'A new story replaces this one, including your edits.', [
+    Dialog.alert('Write it again?', 'A new story replaces this one, including your edits.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Write again', onPress: write },
     ]);
@@ -137,7 +144,7 @@ export default function RecapScreen() {
           <Text style={s.kicker}>{child.name} · {monthName(month)}</Text>
         </View>
 
-        {recap === undefined ? <ActivityIndicator color={colors.sage} style={{ marginTop: 40 }} /> : null}
+        {recap === undefined ? <View style={{ marginTop: 40 }}><ListSkeleton /></View> : null}
 
         {recap === null && (
           <View style={s.empty}>
@@ -238,21 +245,21 @@ export default function RecapScreen() {
   );
 }
 
-const useStyles = makeStyles((colors) => ({
+const useStyles = makeStyles((colors, mode) => ({
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
-  kicker: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.sage, textTransform: 'uppercase', letterSpacing: 0.5 },
-  h1: { fontFamily: fonts.display, fontSize: 30, lineHeight: 34, color: colors.ink },
+  kicker: { ...fonts.bodyBold, fontSize: 13, color: colors.sage, textTransform: 'uppercase', letterSpacing: 0.5 },
+  h1: { ...fonts.display, fontSize: 30, lineHeight: 34, color: colors.ink },
   editable: { borderRadius: 16, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: colors.paper },
-  story: { fontFamily: fonts.body, fontSize: 16, lineHeight: 25, color: colors.ink },
-  hint: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, lineHeight: 20 },
-  empty: { gap: 10, padding: 18, borderRadius: 24, backgroundColor: colors.paper },
-  section: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 8 },
+  story: { ...fonts.body, fontSize: 16, lineHeight: 25, color: colors.ink },
+  hint: { ...fonts.body, fontSize: 14, color: colors.muted, lineHeight: 20 },
+  empty: { ...lift(mode), gap: 10, padding: 18, borderRadius: 24, backgroundColor: colors.paper },
+  section: { ...fonts.bodyBold, fontSize: 13, color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 8 },
   photos: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 6 },
   photo: { width: '47%', aspectRatio: 1, borderRadius: 18, overflow: 'hidden', borderWidth: 5, borderColor: '#fff', backgroundColor: colors.sageSoft },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   action: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: colors.paperWarm, justifyContent: 'center' },
-  actionText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink },
-  shareRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 22, backgroundColor: colors.paper, marginTop: 6 },
-  shareTitle: { fontFamily: fonts.heading, fontSize: 16, color: colors.ink },
+  actionText: { ...fonts.bodyBold, fontSize: 14, color: colors.ink },
+  shareRow: { ...lift(mode), flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 22, backgroundColor: colors.paper, marginTop: 6 },
+  shareTitle: { ...fonts.heading, fontSize: 16, color: colors.ink },
 }));

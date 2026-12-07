@@ -27,7 +27,7 @@ export default function StoryGenerator({
     const res = await fetch('/api/generate-story', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ childName, notes }),
+      body: JSON.stringify({ childId, childName, notes }),
     });
 
     const data = await res.json();

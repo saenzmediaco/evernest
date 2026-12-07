@@ -1,18 +1,26 @@
 import { Image } from 'expo-image';
+import { success } from '../lib/haptics';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { VoiceRecorder } from '../components/Voice';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Dialog } from '../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CameraIcon, PlayIcon } from '../components/Icons';
-import { Chip, DateField, ErrorText, Field, Label, PrimaryButton } from '../components/ui';
+import { CameraIcon, PenIcon, PlayIcon } from '../components/Icons';
+import { Chip, DateField, ErrorText, Field, Label, PrimaryButton, SecondaryButton } from '../components/ui';
+import { deleteMomentDraft, getMomentDraft, newDraftId, saveMomentDraft } from '../lib/drafts';
 import { useApp } from '../lib/AppContext';
+import { usePlan } from '../lib/PlanContext';
 import {
   addExtraMedia,
   addPerson,
   CATEGORIES,
   createMilestone,
+  type LocalVoice,
+  type VoiceChange,
   draftStory,
+  isPlusError,
   type Audience,
   type ExtraMedia,
   getMilestone,
@@ -49,7 +57,7 @@ export default function AddMilestone() {
   const { colors, toneFor } = useTheme();
   const insets = useSafeAreaInsets();
   const { child } = useApp();
-  const params = useLocalSearchParams<{ id?: string; title?: string; category?: string }>();
+  const params = useLocalSearchParams<{ id?: string; title?: string; category?: string; draft?: string }>();
   const editingId = typeof params.id === 'string' ? params.id : undefined;
 
   const [existing, setExisting] = useState<Milestone | null>(null);
@@ -61,6 +69,9 @@ export default function AddMilestone() {
   const [audience, setAudience] = useState<Audience>('family');
   const [media, setMedia] = useState<(LocalMedia & { duration?: number | null }) | null>(null);
   const [removeExisting, setRemoveExisting] = useState(false);
+  const plan = usePlan();
+  const [voice, setVoice] = useState<LocalVoice | null>(null);
+  const [removeVoice, setRemoveVoice] = useState(false);
   const [place, setPlace] = useState('');
   const [extras, setExtras] = useState<LocalMedia[]>([]);
   const [savedExtras, setSavedExtras] = useState<ExtraMedia[]>([]);
@@ -77,6 +88,28 @@ export default function AddMilestone() {
   const [progress, setProgress] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [draftId] = useState(() => (typeof params.draft === 'string' && params.draft ? params.draft : newDraftId()));
+  const [fromDraft, setFromDraft] = useState(false);
+
+  // Reopen a saved draft of a new moment.
+  useEffect(() => {
+    if (editingId || typeof params.draft !== 'string' || !params.draft) return;
+    getMomentDraft(params.draft).then((d) => {
+      if (!d) return;
+      setTitle(d.title);
+      setCategory(d.category);
+      setDate(d.date);
+      setStory(d.story);
+      setAudience(d.audience as Audience);
+      setPlace(d.place);
+      setMedia(d.media);
+      setExtras(d.extras);
+      setVoice(d.voice);
+      setPicked(d.people);
+      setViewerIds(d.viewers);
+      setFromDraft(true);
+    });
+  }, [editingId, params.draft]);
 
   // People in this nest, for tagging. If the step 2 database update hasn't run yet, the extras stay hidden.
   useEffect(() => {
@@ -126,28 +159,47 @@ export default function AddMilestone() {
       .finally(() => setLoadingExisting(false));
   }, [editingId]);
 
+  const hasExistingMedia = !!existing?.media_path && !removeExisting;
+
+  /** Free plan: checks new videos against the video limits before anything is added. */
+  function videosAllowed(list: { type?: string | null; duration?: number | null }[]): boolean {
+    const added = list.filter((a) => a.type === 'video' || a.type === 'pairedVideo');
+    if (!added.length) return true;
+    const longest = Math.max(...added.map((a) => (a.duration ?? 0) / 1000));
+    if (!plan.allow('video_long', { videoSeconds: longest })) return false;
+    const pending = (media?.type === 'video' ? 1 : 0) + extras.filter((x) => x.type === 'video').length;
+    return plan.allow('video', { adding: pending + added.length });
+  }
+
   function applyAsset(result: ImagePicker.ImagePickerResult) {
     if (result.canceled || !result.assets?.length) return;
     const a = result.assets[0];
+    if (!videosAllowed([a])) return;
     if (a.fileSize && a.fileSize > MAX_BYTES) {
       setError('That video is over 50 MB. Try a shorter clip.');
       return;
     }
     setError('');
-    setMedia({
+    const picked = {
       uri: a.uri,
-      type: a.type === 'video' || a.type === 'pairedVideo' ? 'video' : 'photo',
+      type: (a.type === 'video' || a.type === 'pairedVideo' ? 'video' : 'photo') as LocalMedia['type'],
       mimeType: a.mimeType,
       fileName: a.fileName,
       duration: a.duration,
-    });
+    };
+    // The first photo is the cover; later ones are added after it.
+    if ((media || hasExistingMedia) && stepTwoReady) {
+      setExtras((list) => [...list, picked]);
+      return;
+    }
+    setMedia(picked);
     setRemoveExisting(false);
   }
 
   async function fromCamera() {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert('Camera is off for EverNest', 'To take photos here, allow camera access for EverNest (or Expo Go) in your phone\'s Settings.');
+      Dialog.alert('Camera is off for EverNest', 'To take photos here, allow camera access for EverNest (or Expo Go) in your phone\'s Settings.');
       return;
     }
     applyAsset(await ImagePicker.launchCameraAsync(PICKER_OPTIONS));
@@ -157,30 +209,23 @@ export default function AddMilestone() {
     applyAsset(await ImagePicker.launchImageLibraryAsync(PICKER_OPTIONS));
   }
 
-  const hasExistingMedia = !!existing?.media_path && !removeExisting;
-
   function chooseMedia() {
-    const buttons: Parameters<typeof Alert.alert>[2] = [
+    Dialog.alert('Add photos or videos', undefined, [
       { text: 'Take a photo or video', onPress: fromCamera },
-      { text: 'Choose from my phone', onPress: fromLibrary },
-    ];
-    if (media || hasExistingMedia) {
-      buttons.push({
-        text: 'Remove',
-        style: 'destructive',
-        onPress: () => {
-          setMedia(null);
-          if (existing?.media_path) setRemoveExisting(true);
-        },
-      });
-    }
-    buttons.push({ text: 'Cancel', style: 'cancel' });
-    Alert.alert('Add a photo or video', undefined, buttons);
+      { text: 'Choose from my phone', onPress: stepTwoReady ? addMorePhotos : fromLibrary },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  }
+
+  function removeCover() {
+    setMedia(null);
+    if (existing?.media_path) setRemoveExisting(true);
   }
 
   async function addMorePhotos() {
     const result = await ImagePicker.launchImageLibraryAsync({ ...PICKER_OPTIONS, allowsMultipleSelection: true, selectionLimit: 30 });
     if (result.canceled || !result.assets?.length) return;
+    if (!videosAllowed(result.assets)) return;
     const tooBig = result.assets.filter((a) => a.fileSize && a.fileSize > MAX_BYTES).length;
     const ok = result.assets
       .filter((a) => !(a.fileSize && a.fileSize > MAX_BYTES))
@@ -223,6 +268,7 @@ export default function AddMilestone() {
 
   async function helpWrite() {
     if (!child || drafting) return;
+    if (!plan.allow('story')) return;
     setDrafting(true);
     setError('');
     try {
@@ -230,7 +276,9 @@ export default function AddMilestone() {
       const draft = await draftStory(child.id, { title: title.trim(), category, happenedOn: date, place: place.trim(), people: names, notes: story.trim() });
       setBeforeDraft(story);
       setStory(draft);
+      plan.refresh();
     } catch (e) {
+      if (plan.handleError(e)) return;
       setError(e instanceof Error ? e.message : 'Couldn’t write a draft. Please try again.');
     } finally {
       setDrafting(false);
@@ -248,7 +296,10 @@ export default function AddMilestone() {
     const input = { title: title.trim(), category, happenedOn: date, story: story.trim(), audience, place: place.trim() };
     try {
       setProgress(media ? `Uploading your ${media.type}…` : 'Saving…');
-      const saved = existing ? await updateMilestone(existing, input, media, removeExisting) : await createMilestone(child.id, input, media);
+      const voiceChange: VoiceChange = voice ? { kind: 'new', voice } : removeVoice ? { kind: 'remove' } : { kind: 'keep' };
+      const saved = existing
+        ? await updateMilestone(existing, input, media, removeExisting, voiceChange)
+        : await createMilestone(child.id, input, media, voice);
       if (stepTwoReady) {
         try {
           for (const id of dropExtras) {
@@ -263,15 +314,66 @@ export default function AddMilestone() {
           if (chosenReady && (audience === 'some' || viewers.length)) await setViewers(saved.id, audience === 'some' ? viewers : []);
         } catch (e) {
           // The moment itself is saved; don't let a retry make a second copy.
-          Alert.alert('Saved, with one problem', `${e instanceof Error ? e.message : 'Some photos or people did not save.'} You can add them again with Edit.`);
+          Dialog.alert('Saved, with one problem', `${e instanceof Error ? e.message : 'Some photos or people did not save.'} You can add them again with Edit.`);
         }
       }
+      if (!existing) await deleteMomentDraft(draftId).catch(() => {});
+      plan.refresh();
+      success();
       router.back();
     } catch (e) {
+      if (isPlusError(e)) {
+        // Over a free limit: keep the moment safe as a draft first, then show what Plus adds.
+        if (!existing && child) {
+          await saveMomentDraft({ id: draftId, childId: child.id, title: title.trim(), category, date, story, audience, place: place.trim(), media, extras, voice, people: picked, viewers }).catch(() => {});
+          router.back();
+        }
+        setBusy(false);
+        setProgress('');
+        plan.handleError(e);
+        return;
+      }
       setError(e instanceof Error ? e.message : 'Could not save. Please try again.');
       setBusy(false);
       setProgress('');
     }
+  }
+
+  async function saveDraft() {
+    if (!child) return;
+    try {
+      await saveMomentDraft({ id: draftId, childId: child.id, title: title.trim(), category, date, story, audience, place: place.trim(), media, extras, voice, people: picked, viewers });
+      router.back();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Couldn’t save the draft.');
+    }
+  }
+
+  function cancel() {
+    const started = !!(title.trim() || story.trim() || media || extras.length || voice || place.trim());
+    if (existing || !started) {
+      router.back();
+      return;
+    }
+    Dialog.alert('Save as a draft?', 'You can finish this moment later. Drafts stay on this phone until you save them.', [
+      { text: 'Save draft', onPress: saveDraft },
+      { text: fromDraft ? 'Don’t save changes' : 'Discard', style: 'destructive', onPress: () => router.back() },
+      { text: 'Keep editing', style: 'cancel' },
+    ]);
+  }
+
+  function discardDraft() {
+    Dialog.alert('Delete this draft?', 'It can’t be brought back.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          await deleteMomentDraft(draftId).catch(() => {});
+          router.back();
+        },
+      },
+    ]);
   }
 
   if (!child) return null;
@@ -294,40 +396,32 @@ export default function AddMilestone() {
         contentContainerStyle={{ padding: 20, paddingTop: Platform.OS === 'ios' ? 20 : insets.top + 16, paddingBottom: insets.bottom + 28 }}
       >
         <View style={s.head}>
-          <Text accessibilityRole="header" style={s.h1}>{existing ? 'Edit milestone' : 'New milestone'}</Text>
-          <Pressable accessibilityRole="button" onPress={() => router.back()} style={s.cancel} disabled={busy}>
+          <Text accessibilityRole="header" style={s.h1}>{existing ? 'Edit milestone' : fromDraft ? 'Draft moment' : 'New milestone'}</Text>
+          <Pressable accessibilityRole="button" onPress={cancel} style={s.cancel} disabled={busy}>
             <Text style={s.cancelText}>Cancel</Text>
           </Pressable>
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={hasAny ? 'Change or remove the photo or video' : 'Add a photo or video'}
-          onPress={chooseMedia}
-          disabled={busy}
-          style={[s.media, hasAny && { borderStyle: 'solid', borderColor: colors.sage, backgroundColor: toneFor(existing?.id ?? 'new') }]}
-        >
-          {previewUri ? (
-            <Image source={{ uri: previewUri }} style={StyleSheet.absoluteFill} contentFit="cover" />
-          ) : showsVideo ? (
-            <View style={s.play}>
-              <PlayIcon size={26} />
-            </View>
-          ) : (
-            <>
-              <CameraIcon />
-              <Text style={s.mediaLabel}>Add a photo or video</Text>
-              <Text style={s.mediaSub}>From your phone or take one now</Text>
-            </>
-          )}
-          {hasAny && (
+        {/* Chosen photos and videos: the first is the cover */}
+        {hasAny ? (
+          <View style={[s.media, { backgroundColor: toneFor(existing?.id ?? 'new') }]}>
+            {previewUri ? (
+              <Image source={{ uri: previewUri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+            ) : showsVideo ? (
+              <View style={s.play}>
+                <PlayIcon size={26} />
+              </View>
+            ) : null}
             <View style={s.changePill}>
-              <Text style={s.changeText}>{showsVideo ? `Video${media?.duration ? ` · ${Math.round(media.duration / 1000)}s` : ''} · Change` : 'Change'}</Text>
+              <Text style={s.changeText}>{showsVideo ? `Cover video${media?.duration ? ` · ${Math.round(media.duration / 1000)}s` : ''}` : 'Cover photo'}</Text>
             </View>
-          )}
-        </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Remove the cover photo or video" onPress={removeCover} disabled={busy} hitSlop={8} style={s.coverX}>
+              <Text style={s.thumbXText}>×</Text>
+            </Pressable>
+          </View>
+        ) : null}
 
-        {stepTwoReady && (
+        {stepTwoReady && (savedExtras.some((x) => !dropExtras.includes(x.id)) || extras.length > 0) ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.extras}>
             {savedExtras
               .filter((x) => !dropExtras.includes(x.id))
@@ -337,11 +431,37 @@ export default function AddMilestone() {
             {extras.map((x, i) => (
               <Thumb key={x.uri + i} uri={x.type === 'photo' ? x.uri : null} video={x.type === 'video'} onRemove={() => setExtras((l) => l.filter((_, j) => j !== i))} disabled={busy} />
             ))}
-            <Pressable accessibilityRole="button" accessibilityLabel="Add more photos or videos" onPress={addMorePhotos} disabled={busy} style={s.addMore}>
-              <Text style={s.addMoreText}>+ More photos</Text>
-            </Pressable>
           </ScrollView>
-        )}
+        ) : null}
+
+        {/* One button for photos and videos, matching the voice note button */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={hasAny ? 'Add more photos or videos' : 'Add photos or videos'}
+          onPress={chooseMedia}
+          disabled={busy}
+          style={({ pressed }) => [s.addRow, { marginTop: hasAny ? 12 : 16 }, pressed && { opacity: 0.8 }]}
+        >
+          <View style={s.addCircle}>
+            <CameraIcon size={22} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={s.addTitle}>{hasAny ? 'Add more photos or videos' : 'Add photos or videos'}</Text>
+            <Text style={s.addHint}>Take one now or choose from your phone</Text>
+          </View>
+        </Pressable>
+
+        <View style={{ marginTop: 12 }}>
+          <VoiceRecorder
+            value={voice}
+            onChange={setVoice}
+            existingUrl={removeVoice ? null : existing?.voice_url}
+            existingSeconds={existing?.voice_seconds}
+            onRemoveExisting={() => setRemoveVoice(true)}
+            canStart={() => plan.allow('voice')}
+            plusTag={plan.active && !plan.plus}
+          />
+        </View>
 
         <Label style={{ marginTop: 20, marginBottom: 8 }}>What happened?</Label>
         <View style={s.wrap}>
@@ -405,7 +525,7 @@ export default function AddMilestone() {
               disabled={drafting || busy || story.trim().length < 3}
               style={[s.helpBtn, (drafting || story.trim().length < 3) && { opacity: 0.5 }]}
             >
-              {drafting ? <ActivityIndicator size="small" color={colors.sage} /> : <Text style={s.helpSpark}>✦</Text>}
+              {drafting ? <ActivityIndicator size="small" color={colors.sage} /> : <PenIcon size={16} color={colors.sageDark} />}
               <Text style={s.helpText}>{drafting ? 'Writing…' : 'Help me write it'}</Text>
             </Pressable>
             {beforeDraft !== null && !drafting ? (
@@ -475,6 +595,10 @@ export default function AddMilestone() {
           busy={busy}
           style={{ marginTop: 22 }}
         />
+        {!existing && !busy ? (
+          <SecondaryButton label="Save as draft" onPress={() => (title.trim() || story.trim() || media || voice ? saveDraft() : setError('Add something first.'))} style={{ marginTop: 8 }} />
+        ) : null}
+        {!existing && fromDraft && !busy ? <SecondaryButton label="Delete draft" color={colors.muted} onPress={discardDraft} /> : null}
         {busy && progress ? <Text style={[s.mediaSub, { textAlign: 'center', marginTop: 10 }]}>{progress} Keep the app open.</Text> : null}
       </ScrollView>
     </KeyboardAvoidingView>
@@ -497,41 +621,40 @@ const useStyles = makeStyles((colors) => ({
   extras: { gap: 8, paddingTop: 10, alignItems: 'center' },
   thumb: { width: 72, height: 72, borderRadius: 18, overflow: 'hidden', backgroundColor: colors.sageSoft, alignItems: 'center', justifyContent: 'center' },
   thumbX: { position: 'absolute', top: 4, right: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(59,53,48,.7)', alignItems: 'center', justifyContent: 'center' },
-  thumbXText: { color: '#fff', fontSize: 16, lineHeight: 18, fontFamily: fonts.bodyBold },
-  addMore: { height: 72, paddingHorizontal: 16, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.sage, alignItems: 'center', justifyContent: 'center' },
-  addMoreText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.sage },
-  personInput: { flex: 1, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, fontFamily: fonts.body, fontSize: 15, color: colors.ink },
+  thumbXText: { color: '#fff', fontSize: 16, lineHeight: 18, ...fonts.bodyBold },
+  addRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line },
+  addCircle: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.peach, alignItems: 'center', justifyContent: 'center' },
+  addTitle: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },
+  addHint: { ...fonts.body, fontSize: 12.5, color: colors.muted, marginTop: 1 },
+  coverX: { position: 'absolute', top: 10, right: 10, width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(59,53,48,.7)', alignItems: 'center', justifyContent: 'center' },
+  personInput: { flex: 1, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, ...fonts.body, fontSize: 15, color: colors.ink },
   personAdd: { minHeight: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: colors.sage, alignItems: 'center', justifyContent: 'center' },
-  personAddText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.onSage },
+  personAddText: { ...fonts.bodyBold, fontSize: 15, color: colors.onSage },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  h1: { fontFamily: fonts.display, fontSize: 24, color: colors.ink },
+  h1: { ...fonts.display, fontSize: 24, color: colors.ink },
   cancel: { height: 44, paddingHorizontal: 12, justifyContent: 'center' },
-  cancelText: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.muted },
+  cancelText: { ...fonts.bodySemi, fontSize: 15, color: colors.muted },
   media: {
     marginTop: 16,
     height: 190,
     borderRadius: 24,
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    borderColor: colors.dashed,
     backgroundColor: colors.paper,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     overflow: 'hidden',
   },
-  mediaLabel: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink },
-  mediaSub: { fontFamily: fonts.body, fontSize: 12, color: colors.muted },
+  mediaSub: { ...fonts.body, fontSize: 12, color: colors.muted },
   play: { width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(59,53,48,.55)', alignItems: 'center', justifyContent: 'center', paddingLeft: 3 },
   changePill: { position: 'absolute', bottom: 10, right: 10, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: 'rgba(255,255,255,.92)' },
-  changeText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.ink },
+  changeText: { ...fonts.bodyBold, fontSize: 13, color: colors.ink },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   choice: { flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center' },
   helpRow: { flexDirection: 'row', gap: 8, marginTop: -4 },
   helpBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 42, paddingHorizontal: 16, borderRadius: 21, backgroundColor: colors.sageSoft },
-  helpSpark: { fontFamily: fonts.display, fontSize: 16, color: colors.sage },
-  helpText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.sageDark },
+  helpSpark: { ...fonts.display, fontSize: 16, color: colors.sage },
+  helpText: { ...fonts.bodyBold, fontSize: 14, color: colors.sageDark },
   undoBtn: { minHeight: 42, paddingHorizontal: 14, borderRadius: 21, borderWidth: 1.5, borderColor: colors.line, justifyContent: 'center' },
-  undoText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.muted },
-  choiceText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
+  undoText: { ...fonts.bodyBold, fontSize: 14, color: colors.muted },
+  choiceText: { ...fonts.bodySemi, fontSize: 14, color: colors.ink },
 }));

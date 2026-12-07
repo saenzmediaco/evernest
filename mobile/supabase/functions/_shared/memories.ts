@@ -35,19 +35,36 @@ export function anthropic(): Anthropic | null {
   return key ? new Anthropic({ apiKey: key }) : null;
 }
 
-/** Simple fair-use cap per person per day. Set AI_DAILY_LIMIT in Supabase secrets to change it. */
-export async function overDailyLimit(db: SupabaseClient, userId: string): Promise<boolean> {
-  const limit = Number(Deno.env.get('AI_DAILY_LIMIT') ?? '100');
-  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  const { count, error } = await db.from('ai_usage').select('id', { count: 'exact', head: true }).eq('user_id', userId).gte('created_at', since);
-  if (error) return false; // usage table missing: don't block, just don't count
-  return (count ?? 0) >= limit;
+const PLUS_MESSAGES: Record<string, string> = {
+  ask: 'Asking about memories is part of EverNest Plus.',
+  story: 'You’ve used this month’s free story help. EverNest Plus makes it unlimited.',
+  recap: 'Your free recap is used. EverNest Plus writes one every month.',
+};
+
+/**
+ * Checks the daily limit and the person's plan, and counts the request before Claude is asked
+ * (database step 11: start_ai). Returns the usage id, or the reply to send instead.
+ * If the check itself fails, the request is blocked rather than let through.
+ * Set the daily limit with ai_daily_limit in the app_config table.
+ */
+export async function beginAI(db: SupabaseClient, childId: string, feature: 'ask' | 'story' | 'recap'): Promise<{ usageId: number } | Response> {
+  const { data, error } = await db.rpc('start_ai', { cid: childId, feature });
+  if (error || !data) {
+    console.error('start_ai failed', error?.code ?? '', error?.message ?? '');
+    return json({ error: 'AI isn’t available right now. Please try again later.' }, 503);
+  }
+  const out = data as { id?: number; plus?: string; error?: string };
+  if (out.plus) return json({ error: PLUS_MESSAGES[feature] ?? 'This is part of EverNest Plus.', plus: out.plus }, 402);
+  if (out.error === 'daily') return json({ error: 'You’ve reached today’s AI limit. Try again tomorrow.' }, 429);
+  if (out.error === 'access') return json({ error: 'That nest wasn’t found, or you don’t have access to it.' }, 404);
+  if (out.error || typeof out.id !== 'number') return json({ error: 'Please sign in again.' }, 401);
+  return { usageId: out.id };
 }
 
-export async function logUsage(db: SupabaseClient, userId: string, childId: string, feature: string, usage: { input_tokens?: number; output_tokens?: number }) {
+/** Records what a request used. charged = false when Claude was never asked, so it doesn't count. */
+export async function endAI(db: SupabaseClient, usageId: number, usage: { input_tokens?: number; output_tokens?: number } | null, charged = true) {
   await db
-    .from('ai_usage')
-    .insert({ user_id: userId, child_id: childId, feature, input_tokens: usage.input_tokens ?? 0, output_tokens: usage.output_tokens ?? 0 })
+    .rpc('finish_ai', { usage_id: usageId, in_tokens: usage?.input_tokens ?? 0, out_tokens: usage?.output_tokens ?? 0, charged })
     .then(() => {}, () => {});
 }
 

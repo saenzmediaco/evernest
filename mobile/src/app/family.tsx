@@ -1,11 +1,15 @@
+import { ScreenIn } from '../components/Motion';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { Dialog } from '../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BottomBar } from '../components/BottomBar';
+import { BottomBar, useBottomBarSpace } from '../components/BottomBar';
 import { GearIcon } from '../components/Icons';
+import { AboutCard } from '../components/AboutCard';
 import { Body, ErrorText, Field, PrimaryButton, Title } from '../components/ui';
 import { useApp } from '../lib/AppContext';
+import { usePlan } from '../lib/PlanContext';
 import {
   cancelInvite,
   canEdit,
@@ -19,7 +23,7 @@ import {
   type Role,
 } from '../lib/data';
 import { formatDate } from '../lib/dates';
-import { fonts } from '../theme';
+import { fonts, lift } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 
 const ROLE_LABEL: Record<Role, string> = {
@@ -33,7 +37,9 @@ export default function Family() {
   const s = useStyles();
   const { colors, toneFor } = useTheme();
   const insets = useSafeAreaInsets();
+  const barSpace = useBottomBarSpace();
   const { child, userId, myName, reloadChildren } = useApp();
+  const plan = usePlan();
   const editor = canEdit(child?.role);
   const owner = child?.role === 'owner';
 
@@ -74,6 +80,7 @@ export default function Family() {
   }
 
   async function makeInvite() {
+    if (inviteRole === 'family' && !plan.allow('family')) return;
     setInviting(true);
     setError('');
     try {
@@ -82,6 +89,7 @@ export default function Family() {
       setInvites((list) => [inv, ...list]);
       shareInvite(inv);
     } catch (e) {
+      if (plan.handleError(e)) return;
       setError(e instanceof Error ? e.message : 'Could not create the invite.');
     } finally {
       setInviting(false);
@@ -89,7 +97,7 @@ export default function Family() {
   }
 
   function confirmCancelInvite(inv: Invite) {
-    Alert.alert('Cancel this invite?', `The code ${inv.code} will stop working.`, [
+    Dialog.alert('Cancel this invite?', `The code ${inv.code} will stop working.`, [
       { text: 'Keep it', style: 'cancel' },
       {
         text: 'Cancel invite',
@@ -108,7 +116,7 @@ export default function Family() {
 
   function confirmRemove(mem: Member) {
     const leaving = mem.user_id === userId;
-    Alert.alert(
+    Dialog.alert(
       leaving ? `Leave ${nestTitle(child!)}?` : `Remove ${mem.name}?`,
       leaving ? 'You won’t see these milestones anymore unless you’re invited again.' : 'They won’t see these milestones anymore. You can invite them again later.',
       [
@@ -132,8 +140,9 @@ export default function Family() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
+      <ScreenIn>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: 32, gap: 14 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: barSpace, gap: 14 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text style={s.small}>Sharing</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')} style={s.gear}>
@@ -145,6 +154,8 @@ export default function Family() {
             Only people in this nest can see {child.name}’s milestones. Co-parents can add and edit; family can view, heart and leave notes.
           </Body>
           <ErrorText>{error}</ErrorText>
+
+          <AboutCard child={child} />
 
           <View style={{ gap: 10 }}>
             {members.map((mem) => {
@@ -172,7 +183,7 @@ export default function Family() {
           {editor && (
             <View style={s.card}>
               <Text style={s.h2}>Invite someone</Text>
-              <Body muted>You’ll get a 6-letter code to send by text, WhatsApp or email. It works once and lasts 14 days.</Body>
+              <Body muted>You’ll get an 8-letter code to send by text, WhatsApp or email. It works once and lasts 3 days.</Body>
               <Field label="Who is it for? (just for you)" value={inviteFor} onChangeText={setInviteFor} placeholder="e.g. Aunt Lena" maxLength={60} />
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 {(owner ? (['coparent', 'family'] as const) : (['family'] as const)).map((r) => (
@@ -218,34 +229,35 @@ export default function Family() {
           </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
+      </ScreenIn>
       <BottomBar active="family" />
     </View>
   );
 }
 
-const useStyles = makeStyles((colors) => ({
-  small: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, lineHeight: 18 },
-  label: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.muted },
-  h2: { fontFamily: fonts.display, fontSize: 19, color: colors.ink },
-  card: { padding: 18, borderRadius: 24, backgroundColor: colors.paper, gap: 12 },
-  member: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 22, backgroundColor: colors.paper },
+const useStyles = makeStyles((colors, mode) => ({
+  small: { ...fonts.body, fontSize: 13, color: colors.muted, lineHeight: 18 },
+  label: { ...fonts.bodyBold, fontSize: 13, color: colors.muted },
+  h2: { ...fonts.display, fontSize: 19, color: colors.ink },
+  card: { ...lift(mode), padding: 18, borderRadius: 24, backgroundColor: colors.paper, gap: 12 },
+  member: { ...lift(mode), flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 22, backgroundColor: colors.paper },
   avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.ink },
-  memberName: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink },
+  avatarText: { ...fonts.bodyBold, fontSize: 16, color: colors.ink },
+  memberName: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },
   textBtn: { minHeight: 44, paddingHorizontal: 8, justifyContent: 'center' },
-  removeText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.danger },
-  shareText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.sage },
+  removeText: { ...fonts.bodyBold, fontSize: 13, color: colors.danger },
+  shareText: { ...fonts.bodyBold, fontSize: 13, color: colors.sage },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   swatch: { width: '31%', flexGrow: 1, padding: 10, gap: 8, borderRadius: 16, borderWidth: 2 },
   dot: { width: 14, height: 14, borderRadius: 7 },
-  swatchName: { fontFamily: fonts.bodyBold, fontSize: 13 },
-  phoneLabel: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink, marginTop: 4 },
+  swatchName: { ...fonts.bodyBold, fontSize: 13 },
+  phoneLabel: { ...fonts.bodyBold, fontSize: 14, color: colors.ink, marginTop: 4 },
   choice: { flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center' },
-  choiceText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
+  choiceText: { ...fonts.bodySemi, fontSize: 14, color: colors.ink },
   invite: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 12, borderRadius: 18, backgroundColor: colors.paperWarm },
   gear: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
   settingsLink: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, borderRadius: 22, backgroundColor: colors.paperWarm },
-  settingsText: { flex: 1, fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
-  settingsArrow: { fontFamily: fonts.display, fontSize: 24, color: colors.sage },
-  code: { fontFamily: fonts.bodyBold, fontSize: 20, letterSpacing: 3, color: colors.ink },
+  settingsText: { flex: 1, ...fonts.bodySemi, fontSize: 14, color: colors.ink },
+  settingsArrow: { ...fonts.display, fontSize: 24, color: colors.sage },
+  code: { ...fonts.bodyBold, fontSize: 20, letterSpacing: 3, color: colors.ink },
 }));

@@ -15,6 +15,9 @@ export const supabase = createClient(isConfigured ? url : 'https://example.supab
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
+    // Email links carry a one-time code that only works on the phone that asked for it,
+    // so a link can't be intercepted by another app or used to sign someone into a stranger's account.
+    flowType: 'pkce',
   },
 });
 

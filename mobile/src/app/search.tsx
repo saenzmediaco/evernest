@@ -1,14 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { EmptyState } from '../components/EmptyState';
+import { ListSkeleton } from '../components/Skeleton';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BackIcon } from '../components/Icons';
+import { BackIcon, SearchIcon } from '../components/Icons';
 import { MomentRow } from '../components/MomentRow';
 import { ErrorText } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import { type Album, CATEGORIES, listAlbums, listPeople, type Milestone, type Person, searchMemories, type SearchFilters } from '../lib/data';
 import { toISODate } from '../lib/dates';
-import { fonts } from '../theme';
+import { fonts, raised } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 
 type When = 'any' | 'month' | '3months' | 'year' | 'lastyear';
@@ -30,7 +32,13 @@ function range(when: When): { from: string | null; to: string | null } {
   return { from: null, to: null };
 }
 
-/** Find any moment by words, time, kind, person or album. */
+/** A sentence that reads like a question goes to Ask; plain words stay a search. */
+function looksLikeQuestion(text: string) {
+  const t = text.trim().toLowerCase();
+  return t.endsWith('?') || /^(who|what|when|where|why|how|which|did|does|do|is|was|has|have|can|tell|write|show|find me|summarize|list)\b/.test(t);
+}
+
+/** Search or ask: find any moment by words, time, kind, person or album, or ask a question about them. */
 export default function Search() {
   const s = useStyles();
   const { colors, categoryColor } = useTheme();
@@ -82,6 +90,7 @@ export default function Search() {
 
   if (!child) return null;
   const shown = anything ? results : null;
+  const askIt = (question: string) => question.trim() && router.push({ pathname: '/ask', params: { q: question.trim() } });
 
   const header = (
     <View style={{ gap: 12, paddingBottom: 8 }}>
@@ -89,19 +98,39 @@ export default function Search() {
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={s.back}>
           <BackIcon />
         </Pressable>
-        <Text accessibilityRole="header" style={s.h1}>Search</Text>
+        <Text accessibilityRole="header" style={s.h1}>Search or ask</Text>
       </View>
       <TextInput
         accessibilityLabel="Search words"
         value={q}
         onChangeText={setQ}
-        placeholder="Try “Grandma”, “beach”, “first tooth”"
+        placeholder="Search, or ask a question"
         placeholderTextColor={colors.muted}
         returnKeyType="search"
+        onSubmitEditing={() => looksLikeQuestion(q) && askIt(q)}
         autoFocus={!params.person && !params.album}
         clearButtonMode="while-editing"
         style={s.input}
       />
+      {q.trim() ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`Ask: ${q.trim()}`} onPress={() => askIt(q)} style={({ pressed }) => [s.askRow, pressed && { opacity: 0.8 }]}>
+          <View style={s.askCircle}>
+            <SearchIcon size={16} color="#FFFFFF" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={s.askTitle} numberOfLines={2}>Ask “{q.trim()}”</Text>
+            <Text style={s.askHint}>Get an answer written from {child.name}’s memories</Text>
+          </View>
+        </Pressable>
+      ) : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }} keyboardShouldPersistTaps="handled">
+          {[`When did ${child.name} first crawl?`, 'What happened last summer?', `Write a short story about ${child.name}’s first year`].map((ex) => (
+            <Pressable key={ex} accessibilityRole="button" onPress={() => askIt(ex)} style={s.example}>
+              <Text style={s.exampleText}>{ex}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
       <Row label="When">
         {WHEN.map(([k, label]) => (
           <Pill key={k} label={label} on={when === k} onPress={() => setWhen(k)} />
@@ -144,14 +173,11 @@ export default function Search() {
         ListHeaderComponent={header}
         ListEmptyComponent={
           busy ? (
-            <ActivityIndicator color={colors.sage} style={{ marginTop: 30 }} />
+            <View style={{ marginTop: 30 }}><ListSkeleton /></View>
           ) : !anything ? (
-            <Text style={s.hint}>Search the stories, places, people, family notes and albums. Or pick a filter above.</Text>
+            <Text style={s.hint}>Type to search stories, places, people, family notes and albums, or ask a question like the ones above.</Text>
           ) : shown && !error ? (
-            <View style={s.empty}>
-              <Text style={s.emptyTitle}>Nothing found</Text>
-              <Text style={s.hint}>Try fewer words, or clear a filter.</Text>
-            </View>
+            <EmptyState art="peekaboo" title="Nothing found" text="Try fewer words, or clear a filter." />
           ) : undefined
         }
         renderItem={({ item }) => <MomentRow m={item} birth={child.birthdate} />}
@@ -187,16 +213,23 @@ function Pill({ label, on, onPress, color }: { label: string; on: boolean; onPre
   );
 }
 
-const useStyles = makeStyles((colors) => ({
+const useStyles = makeStyles((colors, mode) => ({
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
-  h1: { fontFamily: fonts.display, fontSize: 28, color: colors.ink },
-  input: { minHeight: 50, paddingHorizontal: 18, borderRadius: 25, borderWidth: 2, borderColor: colors.sage, backgroundColor: colors.paper, fontFamily: fonts.body, fontSize: 16, color: colors.ink },
-  rowLabel: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.muted },
+  h1: { ...fonts.display, fontSize: 28, color: colors.ink },
+  input: { minHeight: 50, paddingHorizontal: 18, borderRadius: 25, borderWidth: 2, borderColor: colors.sage, backgroundColor: colors.paper, ...fonts.body, fontSize: 16, color: colors.ink },
+  askRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line },
+  askCircle: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.sage, ...raised(colors.sage, mode), alignItems: 'center', justifyContent: 'center' },
+  askSpark: { fontSize: 18, color: '#FFFFFF' },
+  askTitle: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },
+  askHint: { ...fonts.body, fontSize: 12.5, color: colors.muted, marginTop: 1 },
+  example: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line, justifyContent: 'center' },
+  exampleText: { ...fonts.bodySemi, fontSize: 13.5, color: colors.ink },
+  rowLabel: { ...fonts.bodyBold, fontSize: 12, color: colors.muted },
   pill: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 2, borderColor: 'transparent', backgroundColor: colors.paperWarm, justifyContent: 'center' },
-  pillText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink },
-  count: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.muted },
-  hint: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, textAlign: 'center', marginTop: 20, lineHeight: 20 },
+  pillText: { ...fonts.bodyBold, fontSize: 14, color: colors.ink },
+  count: { ...fonts.bodySemi, fontSize: 13, color: colors.muted },
+  hint: { ...fonts.body, fontSize: 14, color: colors.muted, textAlign: 'center', marginTop: 20, lineHeight: 20 },
   empty: { alignItems: 'center', padding: 20, gap: 4 },
-  emptyTitle: { fontFamily: fonts.display, fontSize: 20, color: colors.ink },
+  emptyTitle: { ...fonts.display, fontSize: 20, color: colors.ink },
 }));

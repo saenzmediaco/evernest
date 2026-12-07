@@ -8,7 +8,7 @@ It uses the same Supabase project as the EverNest website in this repository, so
 - Create an account, start a nest for your child (or several children), and switch between them.
 - Add, edit and delete milestones with a photo or video, a date, a kind, a story, and who can see it (whole family or just parents).
 - Timeline with filters and "Coming up" suggestions, and a Scrapbook view with polaroids in chapters by year.
-- Invite a co-parent (can add and edit) or family (can view, heart and leave notes) with a 6-letter code you share by text or email. Remove people or cancel invites any time.
+- Invite a co-parent (can add and edit) or family (can view, heart and leave notes) with an 8-letter code you share by text or email. Remove people or cancel invites any time.
 
 **Step 2 update (more photos per moment, people, places, albums, search):** in the Supabase SQL Editor, run [`supabase/002_photos_people_albums_search.sql`](supabase/002_photos_people_albums_search.sql) the same way. It only adds new things, and the app keeps working before you run it (the new parts just stay hidden).
 
@@ -77,7 +77,7 @@ If the phone can't connect (common on work or public Wi-Fi), stop the app with C
 - Supabase handles sign-in (email and password), the database and file storage.
 - Photos and videos go to a **private** storage bucket called `media`, in a folder per child. The app shows them through links that expire after a few hours.
 - Access rules are enforced in the database (row level security), not only in the app: only members of a child's nest can see its milestones and files, family members can't see milestones marked "just parents", and only parents can add or edit.
-- Invites are single-use codes that expire after 14 days (`create_invite` and `join_with_code` database functions). Only the parent who started a nest can invite a co-parent or remove people.
+- Invites are single-use codes that expire after 3 days, with at most 5 wrong tries an hour per account (`create_invite` and `join_nest` database functions, step 11). Only the parent who started a nest can invite a co-parent or remove people.
 - The website's `children` table is reused as is. The phone app adds `child_members`, `milestones`, `profiles`, `child_invites`, `milestone_hearts` and `milestone_notes`.
 
 Useful commands, from the `mobile` folder:
@@ -88,6 +88,55 @@ npx tsc --noEmit      # check types
 npx eslint src        # lint
 ```
 
-### Publishing to the app stores (later)
+### Publishing to TestFlight and the App Store
 
-Testing in Expo Go is free. To put EverNest in the App Store and Google Play you'll need an Apple Developer account ($99 a year) and a Google Play developer account ($25 once), then build with [EAS](https://docs.expo.dev/build/introduction/): `npx eas-cli@latest build`.
+You need an Apple Developer account ($99 a year, from developer.apple.com/programs). Then, once:
+
+1. **Let reset emails open the app.** In Supabase, go to Authentication → URL Configuration → Redirect URLs and add `evernest://**`, `exp://**` and `exps://**`.
+2. **Turn on in-app account deletion.** From this `mobile` folder: `npx supabase functions deploy delete-account --use-api --yes`.
+3. **Connect the project to Expo's build service.** `npx eas-cli@latest login`, then `npx eas-cli@latest init`.
+4. **Give the cloud build your Supabase address and public key** (the `.env` file isn't uploaded):
+   `npx eas-cli@latest env:create --environment production --environment preview --name EXPO_PUBLIC_SUPABASE_URL --value https://YOUR-PROJECT.supabase.co --visibility plaintext`
+   and the same for `EXPO_PUBLIC_SUPABASE_ANON_KEY` (and `EXPO_PUBLIC_SUPPORT_EMAIL`).
+5. **Build and send to TestFlight.** `npx eas-cli@latest build --platform ios --profile production --auto-submit`. It asks you to sign in to Apple the first time and handles certificates for you. About 20 minutes later the build appears in TestFlight, where you can invite testers.
+
+The privacy policy is in the app (Settings → Privacy policy) and on the website at `/privacy`; App Store Connect asks for that web address.
+
+### Home screen widgets (iPhone)
+
+Four widgets live in `src/widgets/EverNestWidgets.tsx` (built with `expo-widgets`): **On this day**, **Age counter**, **Add a moment** (also on the Lock Screen) and **Coming up**. Home refreshes them every time it loads (`src/lib/widgetSync.ts`), saving small copies of photos in the shared widget folder. Signing out clears them.
+
+- They don't run in Expo Go. Expo Go keeps working; the widget code simply switches itself off there.
+- They need a real build (`eas build --profile preview` or TestFlight). The widget extension and its App Group (`group.com.saenzmedia.evernest`) are added automatically; EAS sets up the Apple side the first time you build with your Apple Developer account.
+- Widget layouts run in Apple's widget extension: inside a `'widget'` function only use `@expo/ui/swift-ui` views and props, nothing defined elsewhere in the file.
+- To add one: touch and hold the iPhone home screen, tap **Edit → Add Widget**, and search for EverNest.
+
+### Voice notes
+
+Each moment can have a voice note (recorded in the app with `expo-audio`, saved as `.m4a` in the private `media` bucket). Run `supabase/006_voice.sql` once in Supabase (SQL Editor > New query > Run) to add the `voice_path` and `voice_seconds` columns and let family members who can see a moment play its voice note. Until then, saving without a voice note works as before.
+
+### Child profile photo
+
+Parents can tap the round bubble next to the age on Home to add, change or remove the child's photo (shrunk to 600px, saved in the private `media` bucket). Run `supabase/007_child_photo.sql` once in Supabase (SQL Editor > New query > Run) to add the `avatar_path` column and let everyone in the nest see it. Until then the bubble shows the child's first letter.
+
+### EverNest Plus (the paid plan)
+
+Run `supabase/008_plans.sql` once in Supabase (SQL Editor > New query > Run). It adds the free plan limits (`app_config`), who has Plus (`subscriptions`), and database checks for the limits. Nothing changes for anyone yet: until `paywall_live` in `app_config` is set to `true` at App Store launch, everyone has Plus.
+
+- Free plan limits live in the `free_limits` row of `app_config` (children, videos, video_seconds, family, story_month, ask, recaps, letters, themes). Edit a number in Supabase's Table Editor and it applies straight away, no app update.
+- Plus belongs to a nest's parents: if either parent has it, both do, and the nest's family shares it. Family members never see the Plus screen.
+- Settings > EverNest Plus has "Preview the free plan" (only before launch): it makes the app act like a free account on your phone so you can try the limits and the Plus screen. The database is not changed.
+- The AI functions (`ask`, `story`, `recap`) ask the database `ai_allowed` before running. Redeploy them after running 008.
+- Purchases are not connected yet: that comes with RevenueCat and a TestFlight build. The Plus screen shows the planned prices ($4.99 a month, $39.99 a year with 7 days free, $99.99 lifetime for the first 500 families).
+
+### Security (step 11)
+
+Run `supabase/011_security.sql` once in Supabase (SQL Editor > New query > Run), after 008 to 010, then redeploy the `ask`, `story` and `recap` functions (they need it: AI stays off until it's run). It:
+
+- Makes invite codes 8 characters from a secure random source, valid 3 days and once only, with at most 5 wrong tries an hour per account (`join_nest` replaces `join_with_code`).
+- Stops anyone changing who started a nest from the app, so only that parent can delete it. The old website rule on `children` is removed.
+- Counts each AI request before it runs (`start_ai` / `finish_ai`), with a daily limit of `ai_daily_limit` (30) per person. The website's story generator uses the same check and needs sign-in.
+- Allows only photo, video and sound uploads, gives each nest a storage allowance (`storage_gb`), checks that a moment's file is in its own nest's folder and really is the kind of file it says, and checks themes against `free_themes`.
+- Limits a nest to `max_coparents` (2) co-parents, and lets one subscription cover at most `plus_partners` (3) other parents.
+
+Sign-in links from email use the code flow (PKCE): a reset link only works on the phone that asked for it. Links to private photos last 1 hour. The video length limit (`video_seconds`) is still checked only in the app, because the server can't measure a video's length without a video service.
