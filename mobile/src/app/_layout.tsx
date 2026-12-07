@@ -138,6 +138,7 @@ function Routes({ fontsLoaded }: { fontsLoaded: boolean }) {
         <Stack.Screen name="ask" />
         <Stack.Screen name="recaps" />
         <Stack.Screen name="activities" />
+        <Stack.Screen name="about" />
         <Stack.Screen name="recap/[month]" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="letters" />

@@ -301,6 +301,7 @@ function ChildDetails() {
           }
         }}
       />
+      <SecondaryButton label="Sizes and interests" onPress={() => router.push('/about')} />
     </View>
   );
 }

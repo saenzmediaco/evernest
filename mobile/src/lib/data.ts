@@ -21,6 +21,11 @@ export type Child = {
   /** Profile photo in the media bucket (needs the step 7 update), and a signed link to show it. */
   avatar_path?: string | null;
   avatar_url?: string | null;
+  /** Sizes and interests for family (needs the step 12 update). Empty when not set. */
+  clothing_size?: string;
+  shoe_size?: string;
+  interests?: string;
+  about_updated_at?: string | null;
 };
 
 /** "The Saenz Nest", or "Mila's nest" when no family name is set. */
@@ -125,6 +130,19 @@ export async function listMyChildren(userId: string): Promise<Child[]> {
       const byId = new Map((themes ?? []).map((n) => [n.id as string, (n.theme as string) ?? '']));
       list.forEach((c) => (c.theme = byId.get(c.id) ?? ''));
     }
+    // Sizes and interests need the step 12 database update; without it the card stays hidden.
+    const { data: about, error: e5 } = await supabase.from('children').select('id, clothing_size, shoe_size, interests, about_updated_at').in('id', ids);
+    if (!e5) {
+      type About = Pick<Child, 'id' | 'clothing_size' | 'shoe_size' | 'interests' | 'about_updated_at'>;
+      const byId = new Map(((about ?? []) as About[]).map((n) => [n.id, n]));
+      list.forEach((c) => {
+        const a = byId.get(c.id);
+        c.clothing_size = a?.clothing_size ?? '';
+        c.shoe_size = a?.shoe_size ?? '';
+        c.interests = a?.interests ?? '';
+        c.about_updated_at = a?.about_updated_at ?? null;
+      });
+    }
     // Profile photo needs the step 7 database update; without it no photo shows.
     const { data: photos, error: e4 } = await supabase.from('children').select('id, avatar_path').in('id', ids);
     if (!e4) {
@@ -187,6 +205,29 @@ export async function updateChild(child: Child, name: string, birthDate: string,
   if (error && /family_name/.test(error.message)) throw new Error('Family name needs the step 4 database update. Run 004_letters_sharing.sql in Supabase.');
   fail(error);
   return { ...(data as Omit<Child, 'role'>), role: child.role, family_name: changesFamily ? familyName : child.family_name };
+}
+
+/** Interests are saved as one line, separated by commas. */
+export function splitInterests(s: string | undefined): string[] {
+  return (s ?? '')
+    .split(/[,\n]/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
+
+const ABOUT_SETUP = 'Sizes and interests need one more database step: run supabase/012_about.sql in Supabase (SQL Editor > New query > Run).';
+
+/** Saves the child's clothing size, shoe size and interests (parents and co-parents only). */
+export async function setChildAbout(childId: string, about: { clothing_size: string; shoe_size: string; interests: string }): Promise<void> {
+  const clean = {
+    clothing_size: about.clothing_size.trim().slice(0, 40),
+    shoe_size: about.shoe_size.trim().slice(0, 40),
+    interests: splitInterests(about.interests).join(', ').slice(0, 600),
+    about_updated_at: new Date().toISOString(),
+  };
+  const { error } = await supabase.from('children').update(clean).eq('id', childId);
+  if (error && /clothing_size|shoe_size|interests|about_updated_at/.test(error.message)) throw new Error(ABOUT_SETUP);
+  fail(error);
 }
 
 // ---------- People and sharing ----------
