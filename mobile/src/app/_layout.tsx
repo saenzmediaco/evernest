@@ -127,6 +127,8 @@ function Routes({ fontsLoaded }: { fontsLoaded: boolean }) {
         <Stack.Screen name="family" options={{ animation: 'none' }} />
         <Stack.Screen name="add" options={{ presentation: 'modal' }} />
         <Stack.Screen name="milestone/[id]" />
+        <Stack.Screen name="viewer" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+        <Stack.Screen name="activity" />
         <Stack.Screen name="search" />
         <Stack.Screen name="ask" />
         <Stack.Screen name="recaps" />

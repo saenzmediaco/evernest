@@ -1011,3 +1011,46 @@ export async function deleteSong(id: string): Promise<void> {
   const { error } = await supabase.from('songs').delete().eq('id', id);
   fail(error);
 }
+
+/** Something family did on this nest's moments: a heart or a note. Newest first. */
+export type ActivityItem = {
+  kind: 'heart' | 'note';
+  key: string;
+  user_id: string;
+  name: string;
+  milestone_id: string;
+  title: string;
+  body?: string;
+  created_at: string;
+};
+
+/** Recent hearts and notes on this child's moments from everyone but me (newest first). */
+export async function listActivity(childId: string, userId: string | undefined, limit = 60): Promise<ActivityItem[]> {
+  const [hearts, notes] = await Promise.all([
+    supabase
+      .from('milestone_hearts')
+      .select('milestone_id, user_id, created_at, milestones!inner(child_id, title)')
+      .eq('milestones.child_id', childId)
+      .order('created_at', { ascending: false })
+      .limit(limit),
+    supabase
+      .from('milestone_notes')
+      .select('id, milestone_id, user_id, body, created_at, milestones!inner(child_id, title)')
+      .eq('milestones.child_id', childId)
+      .order('created_at', { ascending: false })
+      .limit(limit),
+  ]);
+  fail(hearts.error);
+  fail(notes.error);
+  type Row = { id?: string; milestone_id: string; user_id: string; body?: string; created_at: string; milestones: { title: string } | { title: string }[] | null };
+  const titleOf = (r: Row) => (Array.isArray(r.milestones) ? r.milestones[0]?.title : r.milestones?.title) ?? 'a moment';
+  const rows: Omit<ActivityItem, 'name'>[] = [
+    ...((hearts.data ?? []) as Row[]).map((r) => ({ kind: 'heart' as const, key: `h-${r.milestone_id}-${r.user_id}`, user_id: r.user_id, milestone_id: r.milestone_id, title: titleOf(r), created_at: r.created_at })),
+    ...((notes.data ?? []) as Row[]).map((r) => ({ kind: 'note' as const, key: `n-${r.id}`, user_id: r.user_id, milestone_id: r.milestone_id, title: titleOf(r), body: r.body, created_at: r.created_at })),
+  ]
+    .filter((r) => r.user_id !== userId)
+    .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+    .slice(0, limit);
+  const names = await namesFor(rows.map((r) => r.user_id));
+  return rows.map((r) => ({ ...r, name: names.get(r.user_id) ?? 'Family' }));
+}

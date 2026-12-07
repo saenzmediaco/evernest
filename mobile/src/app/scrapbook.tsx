@@ -1,7 +1,10 @@
 import { router, useFocusEffect } from 'expo-router';
 import { MomentGridSkeleton } from '../components/Skeleton';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { MediaThumb } from '../components/MediaThumb';
+import { openViewer } from '../lib/viewer';
+import { tick } from '../lib/haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar, useBottomBarSpace } from '../components/BottomBar';
 import { PhotoCard } from '../components/PhotoCard';
@@ -30,6 +33,11 @@ export default function Scrapbook() {
   const { child, userId } = useApp();
   const [items, setItems] = useState<Milestone[] | null>(null);
   const [error, setError] = useState('');
+  // Grid: every moment as small squares, three across, newest first. Chapters: the scrapbook by year.
+  const [view, setView] = useState<'grid' | 'chapters'>('grid');
+  const { width } = useWindowDimensions();
+  const cell = Math.floor((width - 4) / 3);
+  const newest = useMemo(() => [...(items ?? [])].sort((a, b) => (a.happened_on < b.happened_on ? 1 : -1)), [items]);
 
   useFocusEffect(
     useCallback(() => {
@@ -66,7 +74,40 @@ export default function Scrapbook() {
             </Pressable>
           </View>
         </View>
+        {items?.length ? (
+          <View style={s.segment} accessibilityRole="tablist">
+            {(['grid', 'chapters'] as const).map((v) => (
+              <Pressable
+                key={v}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: view === v }}
+                onPress={() => {
+                  if (view !== v) tick();
+                  setView(v);
+                }}
+                style={[s.segmentItem, view === v && s.segmentOn]}
+              >
+                <Text style={[s.segmentText, view === v && s.segmentTextOn]}>{v === 'grid' ? 'Grid' : 'Chapters'}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
         <ErrorText>{error}</ErrorText>
+        {view === 'grid' && newest.length ? (
+          <View style={[s.photoGrid, { marginHorizontal: -20 }]}>
+            {newest.map((m, i) => (
+              <Pressable
+                key={m.id}
+                accessibilityRole="button"
+                accessibilityLabel={`${m.title}, ${formatDate(m.happened_on)}`}
+                onPress={() => openViewer(newest, i)}
+                style={({ pressed }) => [{ width: cell, height: cell }, pressed && { opacity: 0.85 }]}
+              >
+                <MediaThumb m={m} style={{ width: '100%', height: '100%' }} iconSize={22} />
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
         {items === null && !error ? <View style={{ marginTop: 40 }}><MomentGridSkeleton /></View> : null}
         {items?.length === 0 ? (
           <View style={{ marginTop: 12, gap: 8 }}>
@@ -75,7 +116,7 @@ export default function Scrapbook() {
             <Text style={s.hand}>The first page is waiting for its first memory.</Text>
           </View>
         ) : null}
-        {chapters.map(([year, list], ci) => (
+        {view === 'chapters' && chapters.map(([year, list], ci) => (
           <View key={year} style={{ marginTop: ci === 0 ? 4 : 36 }}>
             <Text accessibilityRole="header" style={s.h1}>
               {child.birthdate ? chapterTitle(year, child.name) : `${child.name}’s scrapbook`}
@@ -94,7 +135,7 @@ export default function Scrapbook() {
                     titleSize={14}
                     style={s.tile}
                     accessibilityLabel={`${m.title}, ${formatDate(m.happened_on)}`}
-                    onPress={() => router.push({ pathname: '/milestone/[id]', params: { id: m.id } })}
+                    onPress={() => openViewer(list, list.indexOf(m))}
                   />
                 );
               })}
@@ -109,6 +150,12 @@ export default function Scrapbook() {
 
 const useStyles = makeStyles((colors) => ({
   pageTitle: { ...fonts.display, fontSize: 32, letterSpacing: -0.6, color: colors.ink },
+  segment: { flexDirection: 'row', alignSelf: 'flex-start', padding: 3, borderRadius: 20, backgroundColor: colors.paperWarm, marginTop: 14, marginBottom: 14 },
+  segmentItem: { minHeight: 34, paddingHorizontal: 16, borderRadius: 17, justifyContent: 'center' },
+  segmentOn: { backgroundColor: colors.paper, boxShadow: '0 1px 3px rgba(41,54,77,0.12)' },
+  segmentText: { ...fonts.bodySemi, fontSize: 14, color: colors.muted },
+  segmentTextOn: { ...fonts.bodyBold, color: colors.ink },
+  photoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
   recapPill: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: colors.paper, justifyContent: 'center' },
   recapText: { ...fonts.bodyBold, fontSize: 13.5, color: colors.ink },
   small: { ...fonts.body, fontSize: 13, color: colors.muted },

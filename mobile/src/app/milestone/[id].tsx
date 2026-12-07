@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { VoicePlayer } from '../../components/Voice';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Animated, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Animated, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { Dialog } from '../../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon, HeartIcon, PhotoIcon } from '../../components/Icons';
@@ -34,14 +34,15 @@ import {
 import { ageLabel, formatDate } from '../../lib/dates';
 import { fonts, lift, radius } from '../../theme';
 import { Skeleton } from '../../components/Skeleton';
-import { success, tap } from '../../lib/haptics';
+import { DoubleTapHeart } from '../../components/DoubleTapHeart';
+import { success, tap, tick } from '../../lib/haptics';
 import { makeStyles, useTheme } from '../../lib/ThemeContext';
 
 export default function MilestoneDetail() {
   const s = useStyles();
   const { colors, categoryColor, mode } = useTheme();
   const insets = useSafeAreaInsets();
-  const { height: screenH } = useWindowDimensions();
+  const { height: screenH, width: screenW } = useWindowDimensions();
   const [scrollY] = useState(() => new Animated.Value(0));
   const { id } = useLocalSearchParams<{ id: string }>();
   const { child, userId } = useApp();
@@ -54,7 +55,8 @@ export default function MilestoneDetail() {
   const [extras, setExtras] = useState<ExtraMedia[]>([]);
   const [people, setPeople] = useState<Person[]>([]);
   const [albums, setAlbums] = useState<Album[]>([]);
-  const [shown, setShown] = useState<{ uri: string; type: 'photo' | 'video'; key: string } | null>(null);
+  // Which of the moment's photos is showing, when it has more than one.
+  const [slide, setSlide] = useState(0);
 
   const load = useCallback(() => {
     Promise.all([getMilestone(id, userId ?? undefined), listNotes(id)])
@@ -228,7 +230,12 @@ export default function MilestoneDetail() {
   }
 
   const by = m.created_by && m.created_by === userId ? 'you' : 'a parent';
-  const cover = shown ?? (m.media_url && m.media_type ? { uri: m.media_url, type: m.media_type, key: m.media_path ?? 'cover' } : null);
+  // The moment's photos and videos, first one first. Swipe through them when there are several.
+  const slides = [
+    ...(m.media_url && m.media_type ? [{ key: m.media_path ?? 'cover', uri: m.media_url, type: m.media_type }] : []),
+    ...extras.filter((x) => x.media_url).map((x) => ({ key: x.media_path, uri: x.media_url!, type: x.media_type })),
+  ];
+  const cover = slides[0] ?? null;
   // Photos come first: a big full-bleed photo with the title on it, and the story in a sheet below.
   const photoHero = cover?.type === 'photo';
   const heroH = cover ? Math.round(screenH * (photoHero ? 0.62 : 0.5)) : 240 + insets.top;
@@ -240,15 +247,36 @@ export default function MilestoneDetail() {
       { scale: scrollY.interpolate({ inputRange: [-200, 0], outputRange: [1 + 200 / heroH, 1], extrapolateRight: 'clamp' }) },
     ],
   };
-  const media = cover ? (
-    cover.type === 'video' ? (
-      <VideoBlock key={cover.key} uri={cover.uri} />
+  const one = (x: (typeof slides)[number], i: number) =>
+    x.type === 'video' ? (
+      <VideoBlock key={x.key} uri={x.uri} />
     ) : (
-      <Image source={{ uri: cover.uri, cacheKey: cover.key }} style={StyleSheet.absoluteFill} contentFit="cover" transition={250} accessibilityLabel={`Photo: ${m.title}`} />
-    )
-  ) : (
-    <PhotoIcon size={64} />
-  );
+      <Image key={x.key} source={{ uri: x.uri, cacheKey: x.key }} style={StyleSheet.absoluteFill} contentFit="cover" transition={250} accessibilityLabel={`Photo ${i + 1} of ${slides.length}: ${m.title}`} />
+    );
+  const media =
+    slides.length > 1 ? (
+      <FlatList
+        data={slides}
+        keyExtractor={(x) => x.key}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        style={StyleSheet.absoluteFill}
+        onMomentumScrollEnd={(e) => {
+          const i = Math.round(e.nativeEvent.contentOffset.x / screenW);
+          if (i !== slide) tick();
+          setSlide(i);
+        }}
+        renderItem={({ item, index }) => <View style={{ width: screenW, height: heroH }}>{one(item, index)}</View>}
+      />
+    ) : cover ? (
+      one(cover, 0)
+    ) : (
+      <PhotoIcon size={64} />
+    );
+  const heartOn = () => {
+    if (!m.hearted_by_me) toggleHeart();
+  };
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.cream }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Animated.ScrollView
@@ -258,13 +286,15 @@ export default function MilestoneDetail() {
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
       >
         <Animated.View style={[s.hero, { backgroundColor: categoryColor(m.category).soft, height: heroH }, heroMotion]}>
-          {Platform.OS === 'ios' ? (
-            <Link.AppleZoomTarget>
+          <DoubleTapHeart onHeart={heartOn} style={StyleSheet.absoluteFill}>
+            {Platform.OS === 'ios' ? (
+              <Link.AppleZoomTarget>
+                <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>{media}</View>
+              </Link.AppleZoomTarget>
+            ) : (
               <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>{media}</View>
-            </Link.AppleZoomTarget>
-          ) : (
-            media
-          )}
+            )}
+          </DoubleTapHeart>
           {photoHero ? (
             <>
               <LinearGradient
@@ -279,35 +309,17 @@ export default function MilestoneDetail() {
               </View>
             </>
           ) : null}
+          {slides.length > 1 ? (
+            <View pointerEvents="none" style={s.dots} accessibilityLabel={`Photo ${slide + 1} of ${slides.length}`}>
+              {slides.map((x, i) => (
+                <View key={x.key} style={[s.dotSmall, i === slide && s.dotOn]} />
+              ))}
+            </View>
+          ) : null}
         </Animated.View>
 
         <View style={s.sheet}>
           <View style={s.grab} />
-        {extras.length > 0 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.strip}>
-            {[
-              ...(m.media_url && m.media_type ? [{ key: m.media_path ?? 'cover', uri: m.media_url, type: m.media_type }] : []),
-              ...extras.filter((x) => x.media_url).map((x) => ({ key: x.media_path, uri: x.media_url!, type: x.media_type })),
-            ].map((x, i) => {
-              const on = shown ? shown.key === x.key : i === 0;
-              return (
-                <Pressable
-                  key={x.key}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Show ${x.type} ${i + 1}`}
-                  onPress={() => {
-                    tap();
-                    setShown(x);
-                  }}
-                  style={[s.stripThumb, on && { borderColor: colors.sage }]}
-                >
-                  {x.type === 'photo' ? <Image source={{ uri: x.uri, cacheKey: x.key }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <Text style={s.stripVideo}>Video</Text>}
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        )}
-
         <View style={{ paddingHorizontal: 20, paddingTop: 12, gap: 6 }}>
           {photoHero ? null : (
             <>
@@ -440,7 +452,10 @@ function VideoBlock({ uri }: { uri: string }) {
 const useStyles = makeStyles((colors) => ({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: colors.cream },
   hero: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  heroCaption: { position: 'absolute', left: 20, right: 20, bottom: 44, gap: 4 },
+  heroCaption: { position: 'absolute', left: 20, right: 20, bottom: 56, gap: 4 },
+  dots: { position: 'absolute', bottom: 38, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 6 },
+  dotSmall: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.5)' },
+  dotOn: { width: 18, backgroundColor: '#FFFFFF' },
   heroKicker: { ...fonts.bodySemi, fontSize: 13, color: 'rgba(255,255,255,0.9)' },
   heroTitle: { ...fonts.display, fontSize: 34, lineHeight: 38, letterSpacing: -0.6, color: '#FFFFFF' },
   sheet: { marginTop: -28, paddingTop: 10, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.cream },

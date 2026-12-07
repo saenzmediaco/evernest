@@ -13,7 +13,7 @@ import { Image } from 'expo-image';
 import { ErrorText, PrimaryButton } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import { openPlus, takeWelcomePending, usePlan } from '../lib/PlanContext';
-import { canEdit, CATEGORIES, nestTitle, listMilestones, listSongs, type Milestone, type Song } from '../lib/data';
+import { canEdit, CATEGORIES, nestTitle, listActivity, listAlbums, listMilestones, listSongs, type Album, type Milestone, type Song } from '../lib/data';
 import { SongCard } from '../components/SongCard';
 import { songAge } from '../lib/songs';
 import { ageParts, formatDate, todayISO } from '../lib/dates';
@@ -28,6 +28,10 @@ import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { NestSymbol } from '../components/Logo';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ChildAvatar } from '../components/ChildAvatar';
+import { HighlightCircle, NewRing } from '../components/NewRing';
+import { MediaThumb } from '../components/MediaThumb';
+import { openViewer } from '../lib/viewer';
+import { lastSeen, markSeen } from '../lib/seen';
 
 import { Illustration } from '../components/Illustration';
 
@@ -49,9 +53,28 @@ export default function Timeline() {
   // Songs on repeat: null until loaded, or when the step 9 database update hasn't been run (then the section stays hidden).
   const [songs, setSongs] = useState<Song[] | null>(null);
 
+  // Highlights come from albums (step 2 database update); hidden when that hasn't run.
+  const [albums, setAlbums] = useState<Album[] | null>(null);
+  // When this phone last looked at the nest's moments, for the ring around the child's photo.
+  const [seenAt, setSeenAt] = useState<string | null>(null);
+  const [activityNew, setActivityNew] = useState(false);
+
   const load = useCallback(async () => {
     if (!child) return;
     listSongs(child.id).then(setSongs).catch(() => setSongs(null));
+    listAlbums(child.id).then(setAlbums).catch(() => setAlbums(null));
+    lastSeen('moments', child.id).then((v) => {
+      if (v) return setSeenAt(v);
+      // First visit on this phone: start counting new moments from now.
+      const now = new Date().toISOString();
+      markSeen('moments', child.id, now);
+      setSeenAt(now);
+    });
+    if (canEdit(child.role)) {
+      Promise.all([listActivity(child.id, userId ?? undefined, 1), lastSeen('activity', child.id)])
+        .then(([a, seen]) => setActivityNew(!!a[0] && (!seen || a[0].created_at > seen)))
+        .catch(() => setActivityNew(false));
+    }
     try {
       setError('');
       setItems(await listMilestones(child.id, userId ?? undefined));
@@ -78,6 +101,25 @@ export default function Timeline() {
   }, [paywallOn, plus, editor]);
 
   const all = useMemo(() => items ?? [], [items]);
+  // New moments from someone else since this phone last looked. The first visit only sets the starting point.
+  const fresh = useMemo(
+    () => (seenAt ? all.filter((m) => m.created_by !== userId && m.created_at > seenAt).sort((a, b) => (a.created_at < b.created_at ? -1 : 1)) : []),
+    [all, seenAt, userId],
+  );
+  function openFresh() {
+    if (!child || !fresh.length) return;
+    openViewer(fresh, 0, 'New');
+    const now = new Date().toISOString();
+    markSeen('moments', child.id, now);
+    setSeenAt(now);
+  }
+  const highlights = useMemo(() => {
+    const byId = new Map(all.map((m) => [m.id, m]));
+    return (albums ?? [])
+      .map((a) => ({ a, items: (a.item_ids ?? []).map((id) => byId.get(id)).filter((m): m is Milestone => !!m) }))
+      .filter((h) => h.items.length > 0);
+  }, [albums, all]);
+
   const visible = useMemo(() => all.filter((m) => filter === 'All' || m.category === filter), [all, filter]);
   const suggestions = useMemo(
     () => (editor && child?.birthdate ? comingUp(child.birthdate, all.map((m) => m.title)) : []),
@@ -142,7 +184,9 @@ export default function Timeline() {
           <View accessibilityLabel={`${age.big} ${age.unit} with ${child.name}`}>
             <View style={s.heroPairs}>
               <View style={{ alignSelf: 'center' }}>
-                <ChildAvatar child={child} size={avatarSize} />
+                <NewRing size={avatarSize} active={fresh.length > 0} onPress={openFresh} label={`${fresh.length} new ${fresh.length === 1 ? 'moment' : 'moments'}. Tap to see.`}>
+                  <ChildAvatar child={child} size={avatarSize} />
+                </NewRing>
               </View>
               {[
                 { n: age.big, u: age.unit.split(', ')[0] },
@@ -169,7 +213,9 @@ export default function Timeline() {
         ) : (
         <View style={s.hero}>
           <View style={{ alignSelf: 'center' }}>
-            <ChildAvatar child={child} size={avatarSize} />
+            <NewRing size={avatarSize} active={fresh.length > 0} onPress={openFresh} label={`${fresh.length} new ${fresh.length === 1 ? 'moment' : 'moments'}. Tap to see.`}>
+                  <ChildAvatar child={child} size={avatarSize} />
+                </NewRing>
           </View>
           {age ? (
             <>
@@ -211,6 +257,23 @@ export default function Timeline() {
             <Text style={s.statLabel}>{songs?.length === 1 ? 'song' : 'songs'}</Text>
           </View>
         </View>
+
+        {/* Highlights: albums as saved circles */}
+        {albums !== null && (highlights.length || editor) ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingTop: 16, paddingBottom: 2 }}>
+            {highlights.map(({ a, items: list }) => {
+              const cover = list.find((m) => m.media_type === 'photo' && m.media_url) ?? list[0];
+              return (
+                <HighlightCircle key={a.id} label={a.title} accessibilityLabel={`${a.title}, ${list.length} ${list.length === 1 ? 'moment' : 'moments'}`} onPress={() => openViewer(list, 0, a.title)}>
+                  <MediaThumb m={cover} style={{ width: '100%', height: '100%' }} iconSize={20} />
+                </HighlightCircle>
+              );
+            })}
+            <HighlightCircle label={highlights.length ? 'All albums' : 'New'} accessibilityLabel={highlights.length ? 'All albums' : 'Make a highlight from an album'} onPress={() => router.push('/albums')}>
+              <Text style={s.highlightPlus}>{highlights.length ? '…' : '+'}</Text>
+            </HighlightCircle>
+          </ScrollView>
+        ) : null}
 
         {/* On this day, like the widget */}
         {flashbacks.length ? (
@@ -430,11 +493,21 @@ export default function Timeline() {
           </Glass>
         </Pressable>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Albums" onPress={() => router.push('/albums')}>
-            <Glass interactive style={s.pill}>
-              <Text style={s.pillText}>Albums</Text>
-            </Glass>
-          </Pressable>
+          {editor ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={activityNew ? 'Activity, new hearts or notes' : 'Activity'}
+              onPress={() => {
+                setActivityNew(false);
+                router.push('/activity');
+              }}
+            >
+              <Glass interactive style={s.gear}>
+                <HeartIcon size={18} color={colors.ink} />
+                {activityNew ? <View style={s.newDot} /> : null}
+              </Glass>
+            </Pressable>
+          ) : null}
           <Pressable accessibilityRole="button" accessibilityLabel="Search or ask about memories" onPress={() => router.push('/search')}>
             <Glass interactive style={s.gear}>
               <SearchIcon size={18} />
@@ -457,6 +530,8 @@ const useStyles = makeStyles((colors) => ({
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, minHeight: 40, borderRadius: 20 },
   pillText: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },
   gear: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  newDot: { position: 'absolute', top: 8, right: 8, width: 9, height: 9, borderRadius: 5, backgroundColor: BRAND_CORAL, borderWidth: 1.5, borderColor: colors.cream },
+  highlightPlus: { ...fonts.display, fontSize: 26, color: colors.muted },
   hero: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
   bigNum: { ...fonts.display, ...tabular, color: colors.ink, letterSpacing: -2, paddingRight: 4, includeFontPadding: false },
   heroPairs: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },

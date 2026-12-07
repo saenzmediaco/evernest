@@ -1,0 +1,183 @@
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
+import { useVideoPlayer, VideoView } from 'expo-video';
+import { useCallback, useState } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View, type ListViewToken } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DoubleTapHeart } from '../components/DoubleTapHeart';
+import { HeartIcon, PhotoIcon } from '../components/Icons';
+import { useApp } from '../lib/AppContext';
+import { setHeart, type Milestone } from '../lib/data';
+import { ageLabel, formatDate } from '../lib/dates';
+import { tap, tick } from '../lib/haptics';
+import { useTheme } from '../lib/ThemeContext';
+import { viewerList } from '../lib/viewer';
+import { fonts } from '../theme';
+
+const INK = '#111824';
+
+/** Full-screen moments: swipe left and right between them, double-tap a photo to give it a heart. */
+export default function Viewer() {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const { child, userId } = useApp();
+  const { categoryColor } = useTheme();
+  const [{ moments, start, title }] = useState(viewerList);
+  const [index, setIndex] = useState(start);
+  // Hearts change here first, so the screen answers at once; the database catches up.
+  const [hearts, setHearts] = useState<Record<string, { on: boolean; count: number }>>({});
+
+  const heartOf = (m: Milestone) => hearts[m.id] ?? { on: !!m.hearted_by_me, count: m.heart_count ?? 0 };
+
+  async function give(m: Milestone, on: boolean) {
+    if (!userId) return;
+    const was = heartOf(m);
+    if (was.on === on) return;
+    setHearts((h) => ({ ...h, [m.id]: { on, count: was.count + (on ? 1 : -1) } }));
+    try {
+      await setHeart(m.id, userId, on);
+    } catch {
+      setHearts((h) => ({ ...h, [m.id]: was }));
+    }
+  }
+
+  const onViewable = useCallback(({ viewableItems }: { viewableItems: ListViewToken[] }) => {
+    const i = viewableItems[0]?.index;
+    if (typeof i === 'number') {
+      setIndex((old) => {
+        if (old !== i) tick();
+        return i;
+      });
+    }
+  }, []);
+
+  if (!moments.length) {
+    return (
+      <View style={[s.page, { width, height, alignItems: 'center', justifyContent: 'center' }]}>
+        <Text style={s.title}>Nothing to show</Text>
+        <Pressable accessibilityRole="button" onPress={() => router.back()} style={[s.close, { position: 'relative', marginTop: 20 }]}>
+          <Text style={s.closeText}>Close</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor: INK }}>
+      <FlatList
+        data={moments}
+        keyExtractor={(m) => m.id}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        initialScrollIndex={start}
+        getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
+        onViewableItemsChanged={onViewable}
+        viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
+        windowSize={3}
+        renderItem={({ item: m, index: i }) => {
+          const h = heartOf(m);
+          const cc = categoryColor(m.category);
+          return (
+            <View style={[s.page, { width, height }]}>
+              <DoubleTapHeart onHeart={() => give(m, true)} style={StyleSheet.absoluteFill} accessibilityLabel={`${m.title}. ${formatDate(m.happened_on)}`}>
+                {m.media_type === 'video' && m.media_url ? (
+                  i === index ? <ViewerVideo uri={m.media_url} /> : null
+                ) : m.media_type === 'photo' && m.media_url ? (
+                  <Image source={{ uri: m.media_url, cacheKey: m.media_path ?? undefined }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+                ) : (
+                  <View style={[StyleSheet.absoluteFill, { backgroundColor: cc.soft, alignItems: 'center', justifyContent: 'center' }]}>
+                    <PhotoIcon size={72} />
+                  </View>
+                )}
+              </DoubleTapHeart>
+              <LinearGradient pointerEvents="none" colors={['rgba(17,24,36,0.55)', 'rgba(17,24,36,0)']} style={[s.fadeTop, { height: insets.top + 90 }]} />
+              <LinearGradient pointerEvents="none" colors={['rgba(17,24,36,0)', 'rgba(17,24,36,0.82)']} style={[s.fadeBottom, { height: 320 + insets.bottom }]} />
+              <View pointerEvents="box-none" style={[s.caption, { bottom: insets.bottom + 22 }]}>
+                <View style={s.kickerRow}>
+                  <View style={[s.dot, { backgroundColor: cc.fill }]} />
+                  <Text style={s.kicker}>
+                    {m.category} · {formatDate(m.happened_on)}
+                    {child?.birthdate ? ` · ${ageLabel(child.birthdate, m.happened_on)} old` : ''}
+                  </Text>
+                </View>
+                <Text accessibilityRole="header" style={s.title} numberOfLines={3}>{m.title}</Text>
+                {m.story ? <Text style={s.story} numberOfLines={3}>{m.story}</Text> : null}
+                <View style={s.actions}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={h.on ? 'Remove your heart' : 'Give this a heart'}
+                    accessibilityState={{ selected: h.on }}
+                    onPress={() => {
+                      tap();
+                      give(m, !h.on);
+                    }}
+                    style={s.action}
+                  >
+                    <HeartIcon size={22} filled={h.on} color={h.on ? '#F06455' : '#FFFFFF'} />
+                    <Text style={s.actionText}>{h.count ? h.count : 'Heart'}</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.push({ pathname: '/milestone/[id]', params: { id: m.id } })}
+                    style={[s.action, s.open]}
+                  >
+                    <Text style={[s.actionText, { color: INK }]}>{m.note_count ? `Story and ${m.note_count} ${m.note_count === 1 ? 'note' : 'notes'}` : 'See the story'}</Text>
+                  </Pressable>
+                </View>
+              </View>
+            </View>
+          );
+        }}
+      />
+      <View pointerEvents="box-none" style={[s.top, { top: insets.top + 8 }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => router.back()} style={s.close}>
+          <Text style={s.closeText}>Close</Text>
+        </Pressable>
+        <Text style={s.count} accessibilityLabel={`Moment ${index + 1} of ${moments.length}`}>
+          {title ? `${title} · ` : ''}
+          {index + 1} of {moments.length}
+        </Text>
+      </View>
+      {/* Thin progress line, one segment per moment when there are only a few */}
+      {moments.length <= 12 ? (
+        <View pointerEvents="none" style={[s.bars, { top: insets.top + 2 }]}>
+          {moments.map((m, i) => (
+            <View key={m.id} style={[s.bar, { backgroundColor: i <= index ? '#FFFFFF' : 'rgba(255,255,255,0.35)' }]} />
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function ViewerVideo({ uri }: { uri: string }) {
+  const player = useVideoPlayer(uri, (p) => {
+    p.loop = true;
+    p.play();
+  });
+  return <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false} />;
+}
+
+const s = StyleSheet.create({
+  page: { backgroundColor: INK, overflow: 'hidden' },
+  fadeTop: { position: 'absolute', top: 0, left: 0, right: 0 },
+  fadeBottom: { position: 'absolute', bottom: 0, left: 0, right: 0 },
+  caption: { position: 'absolute', left: 20, right: 20, gap: 6 },
+  kickerRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  kicker: { ...fonts.bodySemi, fontSize: 13, color: 'rgba(255,255,255,0.88)', flexShrink: 1 },
+  title: { ...fonts.display, fontSize: 30, lineHeight: 34, letterSpacing: -0.5, color: '#FFFFFF' },
+  story: { ...fonts.body, fontSize: 15, lineHeight: 21, color: 'rgba(255,255,255,0.9)' },
+  actions: { flexDirection: 'row', gap: 10, marginTop: 10 },
+  action: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.16)' },
+  open: { backgroundColor: '#FFFFFF' },
+  actionText: { ...fonts.bodyBold, fontSize: 15, color: '#FFFFFF' },
+  top: { position: 'absolute', left: 14, right: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  close: { minHeight: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: 'rgba(17,24,36,0.45)', justifyContent: 'center' },
+  closeText: { ...fonts.bodyBold, fontSize: 15, color: '#FFFFFF' },
+  count: { ...fonts.bodySemi, fontSize: 13, color: 'rgba(255,255,255,0.9)' },
+  bars: { position: 'absolute', left: 14, right: 14, flexDirection: 'row', gap: 4 },
+  bar: { flex: 1, height: 2.5, borderRadius: 2 },
+});
