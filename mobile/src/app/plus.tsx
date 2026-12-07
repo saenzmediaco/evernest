@@ -4,8 +4,6 @@ import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { Dialog } from '../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NestSymbol } from '../components/Logo';
-import { MemberCard, memberStatus } from '../components/MemberCard';
-import { nestTitle } from '../lib/data';
 import { PrivacySheet } from '../components/PrivacyView';
 import { useApp } from '../lib/AppContext';
 import { type PlusReason, usePlan } from '../lib/PlanContext';
@@ -103,8 +101,6 @@ export default function Plus() {
           <Text accessibilityRole="header" style={s.h1}>{hasPlus ? 'You have EverNest Plus' : title}</Text>
           <Text style={s.sub}>{hasPlus ? 'Thank you for keeping your family’s memories with us.' : sub}</Text>
         </View>
-
-        {child ? <MemberCard nest={nestTitle(child)} status={hasPlus ? memberStatus(plan.info) : 'Plus'} /> : null}
 
         <View style={s.card}>
           {BENEFITS.map(([b, d], i) => (

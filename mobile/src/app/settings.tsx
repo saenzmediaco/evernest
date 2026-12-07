@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../components/Icons';
 import { Body, DateField, Field, PrimaryButton, SecondaryButton, Title } from '../components/ui';
 import { useApp } from '../lib/AppContext';
-import { canEdit, deleteAccount, nestTitle, setChildTheme, setMyName, updateChild } from '../lib/data';
+import { canEdit, deleteAccount, setChildTheme, setMyName, updateChild } from '../lib/data';
 import { todayISO } from '../lib/dates';
 import { makeStyles, useTheme, type Appearance } from '../lib/ThemeContext';
 import { fonts, lift } from '../theme';
@@ -14,7 +14,6 @@ import { categoryColorsFor, SCHEMES } from '../themes';
 import { Logo } from '../components/Logo';
 import { PrivacySheet } from '../components/PrivacyView';
 import { openPlus, usePlan } from '../lib/PlanContext';
-import { MemberCard, memberStatus } from '../components/MemberCard';
 
 /** Settings: this child's colors and details, this phone's light or dark, and your account. */
 export default function Settings() {
@@ -154,11 +153,8 @@ function PlusCard() {
               : 'Active.'
             : 'Included through your co-parent.'
         : 'Free plan. Plus adds video, more children, recaps and Ask.';
-  const { child } = useApp();
-  const member = plan.plus && !plan.previewFree;
   return (
     <View style={s.card}>
-      {member && child ? <MemberCard nest={nestTitle(child)} status={memberStatus(plan.info)} style={{ marginBottom: 4 }} /> : null}
       <Text style={s.h2}>EverNest Plus</Text>
       <Body muted>{status}</Body>
       {plan.plus && plan.active && plan.info?.own ? (
