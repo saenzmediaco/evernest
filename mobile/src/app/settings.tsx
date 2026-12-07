@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { Dialog } from '../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BackIcon } from '../components/Icons';
+import { BackIcon, LockIcon } from '../components/Icons';
 import { Body, DateField, Field, PrimaryButton, SecondaryButton, Title } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import { canEdit, deleteAccount, setChildTheme, setMyName, updateChild } from '../lib/data';
@@ -227,8 +227,15 @@ function Colors() {
                 <View style={[s.dot, { backgroundColor: cats.Growth.fill }]} />
                 <View style={[s.dot, { backgroundColor: cats.Other.fill }]} />
               </View>
-              <Text style={[s.swatchName, { color: p.ink }]} numberOfLines={1}>{saving === sc.id ? 'Saving…' : sc.name}</Text>
-              {locked && editor ? <Text style={[s.plusTag, { color: p.muted }]}>Plus</Text> : null}
+              <Text style={[s.swatchName, { color: p.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                {saving === sc.id ? 'Saving…' : sc.name}
+              </Text>
+              {/* Plus themes get a small lock in the corner, so every tile stays the same size */}
+              {locked && editor ? (
+                <View style={s.lock} accessibilityLabel="Plus">
+                  <LockIcon size={12} color={p.muted} />
+                </View>
+              ) : null}
             </Pressable>
           );
         })}
@@ -335,13 +342,13 @@ const useStyles = makeStyles((colors, mode) => ({
   footLink: { ...fonts.bodyBold, fontSize: 14, color: colors.muted },
   card: { ...lift(mode), padding: 18, borderRadius: 24, backgroundColor: colors.paper, gap: 12 },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  swatch: { width: '31%', flexGrow: 1, padding: 10, gap: 8, borderRadius: 16, borderWidth: 2 },
+  swatch: { width: '31.8%', height: 74, padding: 10, gap: 8, borderRadius: 16, borderWidth: 2, justifyContent: 'center' },
+  lock: { position: 'absolute', top: 8, right: 8 },
   dot: { width: 14, height: 14, borderRadius: 7 },
   swatchName: { ...fonts.bodyBold, fontSize: 13 },
   phoneLabel: { ...fonts.bodyBold, fontSize: 14, color: colors.ink, marginTop: 4 },
   choice: { flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center' },
   previewRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 4 },
   previewHint: { ...fonts.body, fontSize: 12, color: colors.muted, lineHeight: 16 },
-  plusTag: { ...fonts.bodyBold, fontSize: 11 },
   choiceText: { ...fonts.bodySemi, fontSize: 14, color: colors.ink },
 }));
