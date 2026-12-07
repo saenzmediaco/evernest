@@ -2,7 +2,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Platform, Pressable, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { formatDate, fromISODate, toISODate } from '../lib/dates';
-import { fonts, radius } from '../theme';
+import { fonts, radius, raised } from '../theme';
 import { PressableScale } from './Motion';
 import { tap, tick } from '../lib/haptics';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
@@ -41,7 +41,7 @@ export function PrimaryButton({
   style?: StyleProp<ViewStyle>;
 }) {
   const s = useStyles();
-  const { colors } = useTheme();
+  const { colors, mode } = useTheme();
   const off = disabled || busy;
   return (
     <PressableScale
@@ -55,7 +55,7 @@ export function PrimaryButton({
               onPress();
             }
       }
-      style={({ pressed }) => [s.primary, { backgroundColor: off ? colors.sageDisabled : pressed ? colors.sageDark : colors.sage }, style]}
+      style={({ pressed }) => [s.primary, !off && raised(colors.sage, mode), { backgroundColor: off ? colors.sageDisabled : pressed ? colors.sageDark : colors.sage }, style]}
     >
       {busy ? <ActivityIndicator color={colors.onSage} /> : <Text style={s.primaryText}>{label}</Text>}
     </PressableScale>

@@ -50,6 +50,8 @@ export type Milestone = {
   heart_count?: number;
   hearted_by_me?: boolean;
   note_count?: number;
+  /** How many more photos or videos beyond the cover. */
+  extra_count?: number;
   /** Short-lived private link to the photo or video, filled in after loading. */
   media_url?: string | null;
   /** Voice note (step 6 database update); empty before it is run. */
@@ -265,18 +267,19 @@ export async function joinWithCode(code: string): Promise<string> {
 
 // ---------- Milestones ----------
 
-type RawMilestone = Milestone & { milestone_hearts?: { user_id: string }[]; milestone_notes?: { id: string }[] };
+type RawMilestone = Milestone & { milestone_hearts?: { user_id: string }[]; milestone_notes?: { id: string }[]; milestone_media?: { id: string }[] };
 
 function withCounts(rows: RawMilestone[], userId: string | undefined): Milestone[] {
-  return rows.map(({ milestone_hearts, milestone_notes, ...m }) => ({
+  return rows.map(({ milestone_hearts, milestone_notes, milestone_media, ...m }) => ({
     ...m,
+    extra_count: milestone_media?.length ?? 0,
     heart_count: milestone_hearts?.length ?? 0,
     hearted_by_me: !!userId && !!milestone_hearts?.some((h) => h.user_id === userId),
     note_count: milestone_notes?.length ?? 0,
   }));
 }
 
-const MILESTONE_SELECT = '*, milestone_hearts(user_id), milestone_notes(id)';
+const MILESTONE_SELECT = '*, milestone_hearts(user_id), milestone_notes(id), milestone_media(id)';
 
 async function withMediaLinks(rows: Milestone[]): Promise<Milestone[]> {
   const paths = rows.flatMap((r) => [r.media_path, r.voice_path]).filter((p): p is string => !!p);

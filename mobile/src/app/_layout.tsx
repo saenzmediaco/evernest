@@ -122,7 +122,7 @@ function Routes({ fontsLoaded }: { fontsLoaded: boolean }) {
 
   const signedIn = !!session;
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.cream } }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.cream }, fullScreenGestureEnabled: true }}>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="sign-in" />
       </Stack.Protected>

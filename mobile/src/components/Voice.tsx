@@ -11,7 +11,7 @@ import { useEffect, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { Dialog } from '../lib/dialog';
 import type { LocalVoice } from '../lib/data';
-import { fonts } from '../theme';
+import { fonts, raised } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { MicIcon, PauseIcon, PlayIcon } from './Icons';
 
@@ -167,7 +167,7 @@ export function VoiceRecorder({
   );
 }
 
-const useStyles = makeStyles((colors) => ({
+const useStyles = makeStyles((colors, mode) => ({
   recBox: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line },
   recording: { backgroundColor: colors.sage, borderColor: colors.sage },
   micCircle: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.peach, alignItems: 'center', justifyContent: 'center' },
@@ -178,7 +178,7 @@ const useStyles = makeStyles((colors) => ({
   plusTag: { paddingHorizontal: 8, height: 20, borderRadius: 10, backgroundColor: colors.peach, justifyContent: 'center' },
   plusTagText: { ...fonts.bodyBold, fontSize: 11, color: '#C4532B' },
   player: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line },
-  playBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.sage, alignItems: 'center', justifyContent: 'center' },
+  playBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.sage, ...raised(colors.sage, mode), alignItems: 'center', justifyContent: 'center' },
   playIcon: { color: '#FFFFFF', fontSize: 16, marginLeft: 2 },
   playerLabel: { ...fonts.bodyBold, fontSize: 13, color: colors.ink },
   track: { height: 4, borderRadius: 2, backgroundColor: colors.lineSoft, overflow: 'hidden' },

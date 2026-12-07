@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, type GestureResponderEvent } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, type GestureResponderEvent, type TransformsStyle } from 'react-native';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-type ScaleProps = ComponentProps<typeof Pressable> & { scaleTo?: number };
+type ScaleProps = ComponentProps<typeof Pressable> & {
+  scaleTo?: number;
+  /** Extra animated transforms applied before the press scale, such as a tilt. */
+  transformBefore?: Animated.WithAnimatedValue<TransformsStyle['transform']>;
+};
 
 /**
- * A Pressable that gives a soft spring when pressed: it dips a little and bounces back.
+ * A Pressable that gives a soft spring when pressed: it sinks a little into the page and bounces back.
  * Works as a drop-in for Pressable (style may be a function of `pressed`).
  */
-export function PressableScale({ scaleTo = 0.97, onPressIn, onPressOut, style, ...rest }: ScaleProps) {
+export function PressableScale({ scaleTo = 0.97, transformBefore, onPressIn, onPressOut, style, ...rest }: ScaleProps) {
   const [scale] = useState(() => new Animated.Value(1));
   const [pressed, setPressed] = useState(false);
   const spring = (to: number) => Animated.spring(scale, { toValue: to, useNativeDriver: true, speed: 40, bounciness: to === 1 ? 8 : 0 }).start();
@@ -28,7 +32,17 @@ export function PressableScale({ scaleTo = 0.97, onPressIn, onPressOut, style, .
         spring(1);
         onPressOut?.(e);
       }}
-      style={[resolved, { transform: [{ scale }] }]}
+      style={[
+        resolved,
+        {
+          // While pressed it also drops 1.5pt, as if pushed into the page.
+          transform: [
+            ...((transformBefore as object[] | undefined) ?? []),
+            { translateY: scale.interpolate({ inputRange: [scaleTo, 1], outputRange: [1.5, 0], extrapolate: 'clamp' }) },
+            { scale },
+          ] as never,
+        },
+      ]}
     />
   );
 }
@@ -69,5 +83,36 @@ export function FadeIn({ children, delay = 0, style }: { children: React.ReactNo
   }, [a, delay]);
   return (
     <Animated.View style={[style, { opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>{children}</Animated.View>
+  );
+}
+
+/**
+ * A screen's content settles into place when it opens: it fades in while growing from just under
+ * full size, so switching tabs feels layered instead of a flat swap. Off with Reduce Motion.
+ */
+export function ScreenIn({ children, style }: { children: React.ReactNode; style?: ComponentProps<typeof Animated.View>['style'] }) {
+  const [a] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    let live = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => false)
+      .then((reduce) => {
+        if (!live) return;
+        if (reduce) return a.setValue(1);
+        Animated.spring(a, { toValue: 1, useNativeDriver: true, speed: 14, bounciness: 3 }).start();
+      });
+    return () => {
+      live = false;
+    };
+  }, [a]);
+  return (
+    <Animated.View
+      style={[
+        { flex: 1, opacity: a.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1], extrapolate: 'clamp' }), transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.975, 1] }) }, { translateY: a.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] },
+        style,
+      ]}
+    >
+      {children}
+    </Animated.View>
   );
 }

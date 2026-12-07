@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../lib/AppContext';
 import { canEdit } from '../lib/data';
-import { fonts } from '../theme';
+import { fonts, raised } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { schemeById } from '../themes';
 import { Glass, useGlassAvailable } from './Glass';
@@ -61,13 +61,13 @@ export function BottomBar({ active, ask }: { active: Tab; ask?: string }) {
     <View pointerEvents="box-none" style={[s.wrap, { paddingBottom: pad }]}>
       {ask ? (
         <Pressable accessibilityRole="button" accessibilityLabel={ask} onPress={() => router.push('/search')}>
-          <Glass interactive fallback={colors.paper} style={s.ask}>
+          <Glass frost interactive fallback={colors.paper} style={s.ask}>
             <Text style={s.askText} numberOfLines={1}>{ask}</Text>
           </Glass>
         </Pressable>
       ) : null}
       <View style={s.row}>
-        <Glass fallback={colors.paper} style={s.bar}>
+        <Glass frost fallback={colors.paper} style={s.bar}>
           {TABS.map(({ key, label, href }) => {
             const on = key === active;
             return (
@@ -102,7 +102,7 @@ export function BottomBar({ active, ask }: { active: Tab; ask?: string }) {
             tap();
             router.push('/add');
           }}>
-            <Glass interactive tint={colors.coral} fallback={colors.coral} style={s.add}>
+            <Glass interactive tint={colors.coral} fallback={colors.coral} style={[s.add, !glass && raised(colors.coral, mode)]}>
               <Text style={s.plus}>+</Text>
             </Glass>
           </Pressable>

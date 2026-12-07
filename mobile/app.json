@@ -28,6 +28,12 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "EverNest uses the phone's motion to give photos a gentle 3D tilt. Nothing is recorded."
+        }
+      ],
       "expo-video",
       "expo-image",
       "expo-font",

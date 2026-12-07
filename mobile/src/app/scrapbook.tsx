@@ -1,3 +1,4 @@
+import { ScreenIn } from '../components/Motion';
 import { router, useFocusEffect } from 'expo-router';
 import { EmptyState } from '../components/EmptyState';
 import { canEdit } from '../lib/data';
@@ -63,6 +64,7 @@ export default function Scrapbook() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
+      <ScreenIn>
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: barSpace }}>
         <Text accessibilityRole="header" style={s.pageTitle}>Memories</Text>
         {/* Albums, letters and recaps on their own row under the title */}
@@ -150,6 +152,7 @@ export default function Scrapbook() {
           </View>
         ))}
       </ScrollView>
+      </ScreenIn>
       <BottomBar active="scrapbook" />
     </View>
   );

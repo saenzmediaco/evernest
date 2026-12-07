@@ -1,6 +1,7 @@
 import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Platform, View, type ColorValue, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
+import { BlurView } from 'expo-blur';
+import { AccessibilityInfo, Platform, StyleSheet, View, type ColorValue, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 import { useTheme } from '../lib/ThemeContext';
 
 /** True on iPhones with iOS 26+ where Apple's Liquid Glass can be drawn. Checked once. */
@@ -35,11 +36,19 @@ export function useGlassAvailable() {
   return GLASS_OK && !reduce;
 }
 
+/** True where a frosted blur can be drawn behind a surface (iPhone, Reduce Transparency off). */
+export function useFrostAvailable() {
+  const reduce = useReduceTransparency();
+  return Platform.OS === 'ios' && !reduce;
+}
+
 type Props = ViewProps & {
   style?: StyleProp<ViewStyle>;
   /** Reacts to touch (Apple's bouncy glass). Use for buttons. */
   interactive?: boolean;
   tint?: ColorValue;
+  /** Use frosted blur before iOS 26 even with a custom fallback color. */
+  frost?: boolean;
   /** Background used where glass isn't available (older iPhones, Android, Reduce Transparency). */
   fallback?: ColorValue;
 };
@@ -48,9 +57,10 @@ type Props = ViewProps & {
  * A floating Liquid Glass surface. On iOS 26+ it is Apple's real glass; elsewhere it is a
  * solid rounded card with a soft shadow, so the layout is the same everywhere.
  */
-export function Glass({ style, interactive, tint, fallback, children, ...rest }: Props) {
+export function Glass({ style, interactive, tint, fallback, frost, children, ...rest }: Props) {
   const { colors, mode } = useTheme();
   const glass = useGlassAvailable();
+  const frostOk = useFrostAvailable();
   if (glass) {
     return (
       <GlassView
@@ -63,6 +73,20 @@ export function Glass({ style, interactive, tint, fallback, children, ...rest }:
       >
         {children}
       </GlassView>
+    );
+  }
+  // Before iOS 26: frosted glass (blurs what's behind it) for plain surfaces; brand-colored buttons stay solid.
+  if (frostOk && (frost || fallback === undefined || fallback === colors.paper)) {
+    const flat = StyleSheet.flatten(style) ?? {};
+    return (
+      <View style={[{ boxShadow: mode === 'dark' ? '0 0 0 0.5px rgba(255,255,255,0.1), 0 8px 20px -8px rgba(0,0,0,0.6)' : '0 0 0 0.5px rgba(41,54,77,0.08), 0 8px 20px -8px rgba(41,54,77,0.28)' }, style]} {...rest}>
+        <BlurView
+          intensity={60}
+          tint={mode === 'dark' ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight'}
+          style={[StyleSheet.absoluteFill, { borderRadius: flat.borderRadius ?? 0, overflow: 'hidden' }]}
+        />
+        {children}
+      </View>
     );
   }
   return (

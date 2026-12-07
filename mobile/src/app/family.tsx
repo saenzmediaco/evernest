@@ -1,3 +1,4 @@
+import { ScreenIn } from '../components/Motion';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
@@ -138,6 +139,7 @@ export default function Family() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
+      <ScreenIn>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: barSpace, gap: 14 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -224,6 +226,7 @@ export default function Family() {
           </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
+      </ScreenIn>
       <BottomBar active="family" />
     </View>
   );

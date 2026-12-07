@@ -10,7 +10,7 @@ import { ErrorText } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import { type Album, CATEGORIES, listAlbums, listPeople, type Milestone, type Person, searchMemories, type SearchFilters } from '../lib/data';
 import { toISODate } from '../lib/dates';
-import { fonts } from '../theme';
+import { fonts, raised } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 
 type When = 'any' | 'month' | '3months' | 'year' | 'lastyear';
@@ -213,13 +213,13 @@ function Pill({ label, on, onPress, color }: { label: string; on: boolean; onPre
   );
 }
 
-const useStyles = makeStyles((colors) => ({
+const useStyles = makeStyles((colors, mode) => ({
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
   h1: { ...fonts.display, fontSize: 28, color: colors.ink },
   input: { minHeight: 50, paddingHorizontal: 18, borderRadius: 25, borderWidth: 2, borderColor: colors.sage, backgroundColor: colors.paper, ...fonts.body, fontSize: 16, color: colors.ink },
   askRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line },
-  askCircle: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.sage, alignItems: 'center', justifyContent: 'center' },
+  askCircle: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.sage, ...raised(colors.sage, mode), alignItems: 'center', justifyContent: 'center' },
   askSpark: { fontSize: 18, color: '#FFFFFF' },
   askTitle: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },
   askHint: { ...fonts.body, fontSize: 12.5, color: colors.muted, marginTop: 1 },

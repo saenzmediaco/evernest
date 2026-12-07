@@ -64,13 +64,30 @@ export const tabular = { fontVariant: ['tabular-nums'] as ('tabular-nums')[] };
  * Spread into a style: `{ ...lift(mode) }`.
  */
 export function lift(mode: 'light' | 'dark', strength: 'low' | 'high' = 'low') {
+  // Three layers: a hairline contact edge, a tight shadow right under the card, and a wide soft one so it floats.
   if (mode === 'dark') {
-    return { boxShadow: strength === 'high' ? '0 0 0 0.5px rgba(255,255,255,0.08), 0 14px 32px -10px rgba(0,0,0,0.6)' : '0 0 0 0.5px rgba(255,255,255,0.07), 0 6px 18px -8px rgba(0,0,0,0.5)' };
+    return {
+      boxShadow:
+        strength === 'high'
+          ? '0 0 0 0.5px rgba(255,255,255,0.09), 0 2px 4px rgba(0,0,0,0.35), 0 22px 44px -12px rgba(0,0,0,0.7)'
+          : '0 0 0 0.5px rgba(255,255,255,0.07), 0 1px 3px rgba(0,0,0,0.3), 0 12px 28px -10px rgba(0,0,0,0.6)',
+    };
   }
   return {
     boxShadow:
       strength === 'high'
-        ? '0 0 0 0.5px rgba(41,54,77,0.06), 0 2px 4px rgba(41,54,77,0.06), 0 16px 36px -10px rgba(41,54,77,0.26)'
-        : '0 0 0 0.5px rgba(41,54,77,0.06), 0 1px 2px rgba(41,54,77,0.06), 0 8px 22px -8px rgba(41,54,77,0.18)',
+        ? '0 0 0 0.5px rgba(41,54,77,0.07), 0 2px 5px rgba(41,54,77,0.08), 0 10px 20px -6px rgba(41,54,77,0.14), 0 28px 52px -16px rgba(41,54,77,0.32)'
+        : '0 0 0 0.5px rgba(41,54,77,0.06), 0 1px 3px rgba(41,54,77,0.07), 0 6px 14px -6px rgba(41,54,77,0.12), 0 18px 36px -14px rgba(41,54,77,0.24)',
+  };
+}
+
+/**
+ * A raised, pressable look for solid buttons: a light top edge and a slightly darker bottom edge
+ * on the inside, plus a soft shadow in the button's own color underneath.
+ */
+export function raised(color: string, mode: 'light' | 'dark' = 'light') {
+  const glow = /^#[0-9a-fA-F]{6}$/.test(color) ? `${color}${mode === 'dark' ? '66' : '59'}` : 'rgba(41,54,77,0.25)';
+  return {
+    boxShadow: `inset 0 1px 0 rgba(255,255,255,0.38), inset 0 -2px 0 rgba(0,0,0,0.12), 0 2px 3px rgba(41,54,77,0.12), 0 10px 20px -8px ${glow}`,
   };
 }
