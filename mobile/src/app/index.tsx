@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { EmptyState } from '../components/EmptyState';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Animated, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Dialog } from '../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar, useBottomBarSpace } from '../components/BottomBar';
@@ -58,7 +58,6 @@ export default function Timeline() {
   const [seenAt, setSeenAt] = useState<string | null>(null);
   const [activityNew, setActivityNew] = useState(false);
 
-  const [scrollY] = useState(() => new Animated.Value(0));
   const load = useCallback(async () => {
     if (!child) return;
     listSongs(child.id).then(setSongs).catch(() => setSongs(null));
@@ -135,12 +134,6 @@ export default function Timeline() {
   const birth = child.birthdate;
   const age = birth ? ageParts(birth, todayISO()) : null;
   // Big age number scales with the screen so two or three digits never get cut off.
-  const heroMove = {
-    opacity: scrollY.interpolate({ inputRange: [0, 220], outputRange: [1, 0.25], extrapolate: 'clamp' }),
-    transform: [{ translateY: scrollY.interpolate({ inputRange: [-200, 0, 300], outputRange: [-60, 0, 110], extrapolate: 'clamp' }) }],
-  };
-  // The On this day photo trails the page a little as it scrolls.
-  const otdParallax = scrollY.interpolate({ inputRange: [0, 600], outputRange: [-10, 10], extrapolate: 'clamp' });
   const bigSize = Math.min(96, Math.round(width * 0.22));
   const pairSize = Math.min(84, Math.round(width * 0.18));
   const avatarSize = Math.min(80, Math.round(width * 0.19));
@@ -163,9 +156,7 @@ export default function Timeline() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
       <ScreenIn>
-      <Animated.ScrollView
-        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
-        scrollEventThrottle={16}
+      <ScrollView
         contentContainerStyle={{ padding: 18, paddingTop: insets.top + 64, paddingBottom: barSpace }}
         refreshControl={
           <RefreshControl
@@ -196,8 +187,7 @@ export default function Timeline() {
             <Rect x="0" y="0" width={width} height={460} fill="url(#glowB)" />
           </Svg>
         </View>
-        {/* The age drifts up a little slower than the page and fades, for depth */}
-        <Animated.View style={heroMove}>
+        <View>
         {/* Big age, as before (not a widget card) */}
           {age && age.unit.includes(', ') ? (
             // From the first birthday: years and months side by side, both numbers the same big size.
@@ -259,7 +249,7 @@ export default function Timeline() {
             )}
           </View>
           )}
-        </Animated.View>
+        </View>
 
         <View style={[s.stats, lift(mode)]}>
           <View style={s.stat}>
@@ -288,8 +278,6 @@ export default function Timeline() {
               label={flashbacks[0].label}
               titleSize={20}
               style={{ height: 180 }}
-              tilt
-              parallax={otdParallax}
               accessibilityLabel={`On this day, ${flashbacks[0].label}: ${flashbacks[0].m.title}`}
               href={{ pathname: '/milestone/[id]', params: { id: flashbacks[0].m.id } }}
             />
@@ -365,7 +353,6 @@ export default function Timeline() {
                   label={f.label}
                   titleSize={13}
                   style={{ width: 132, height: 132, borderRadius: 18 }}
-                  tilt
                   accessibilityLabel={`${f.label}: ${f.m.title}`}
                   href={{ pathname: '/milestone/[id]', params: { id: f.m.id } }}
                 />
@@ -465,7 +452,6 @@ export default function Timeline() {
                   titleSize={big ? 19 : 14}
                   badge={m.audience !== 'family' ? (m.audience === 'some' ? 'Chosen' : 'Parents') : undefined}
                   style={big ? s.tileBig : s.tile}
-                  tilt
                   accessibilityLabel={`${m.title}, ${m.category}, ${formatDate(m.happened_on)}`}
                   href={{ pathname: '/milestone/[id]', params: { id: m.id } }}
                 />
@@ -481,7 +467,7 @@ export default function Timeline() {
             )}
           </View>
         )}
-      </Animated.ScrollView>
+      </ScrollView>
       </ScreenIn>
       <BottomBar active="timeline" />
       {/* Soft fade under the floating buttons so scrolled content doesn't show through behind them */}

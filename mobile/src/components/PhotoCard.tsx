@@ -1,7 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Link, router, type Href } from 'expo-router';
-import { Animated, Platform, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { tiltTransform, tiltX, useTilt } from '../lib/tilt';
+import { Platform, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Frost } from './Frost';
 import type { Milestone } from '../lib/data';
 import { fonts, radius } from '../theme';
@@ -26,8 +25,6 @@ export function PhotoCard({
   accessibilityLabel,
   badge,
   href,
-  tilt,
-  parallax,
 }: {
   m: Milestone;
   label?: string;
@@ -44,10 +41,6 @@ export function PhotoCard({
   badge?: string;
   /** Open this screen with the iPhone's zoom transition: the photo grows into the moment (iOS 18 and later). */
   href?: Href;
-  /** Leans slightly as the phone tilts, with the photo shifting inside like a window. */
-  tilt?: boolean;
-  /** Moves the photo up or down inside the card (points) as the page scrolls, so it trails the page a little. */
-  parallax?: Animated.AnimatedInterpolation<number>;
 }) {
   const s = useStyles();
   const { categoryColor, mode } = useTheme();
@@ -55,19 +48,9 @@ export function PhotoCard({
   const hasPhoto = m.media_type === 'photo' && !!m.media_url;
   const light = !hasPhoto && m.media_type !== 'video';
   const zoom = !!href && Platform.OS === 'ios';
-  useTilt(!!tilt);
   const flat = StyleSheet.flatten(style) ?? {};
   const r = typeof flat.borderRadius === 'number' ? flat.borderRadius : radius.lg;
   const stacked = (m.extra_count ?? 0) > 0;
-  const depth = !!tilt || !!parallax;
-  // The photo is drawn a little larger than the card so it can shift inside without showing an edge.
-  const photoMove = depth
-    ? [
-        { scale: 1.22 },
-        ...(tilt ? [{ translateX: tiltX.interpolate({ inputRange: [-1, 1], outputRange: [7, -7] }) }] : []),
-        ...(parallax ? [{ translateY: parallax }] : []),
-      ]
-    : null;
   const card = (
     <PressableScale
       accessibilityRole="button"
@@ -81,15 +64,8 @@ export function PhotoCard({
       }}
       // Flattened: the zoom Link wraps this in a Slot, which refuses a list of styles.
       style={StyleSheet.flatten([s.card, softShadow(mode), { borderRadius: r, backgroundColor: cc.soft }, s.fill])}
-      transformBefore={tilt ? tiltTransform() : undefined}
     >
-      {photoMove ? (
-        <Animated.View style={[StyleSheet.absoluteFill, { transform: photoMove as never }]}>
-          <MediaThumb m={m} toneOverride={cc.soft} style={StyleSheet.absoluteFill} iconSize={26} />
-        </Animated.View>
-      ) : (
-        <MediaThumb m={m} toneOverride={cc.soft} style={StyleSheet.absoluteFill} iconSize={26} />
-      )}
+      <MediaThumb m={m} toneOverride={cc.soft} style={StyleSheet.absoluteFill} iconSize={26} />
       {light ? null : (
         // A soft dark fade at the bottom for the title, and at the top too when there is a small label there.
         <LinearGradient

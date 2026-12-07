@@ -1,48 +1,20 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, type GestureResponderEvent, type TransformsStyle } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text } from 'react-native';
 
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-type ScaleProps = ComponentProps<typeof Pressable> & {
-  scaleTo?: number;
-  /** Extra animated transforms applied before the press scale, such as a tilt. */
-  transformBefore?: Animated.WithAnimatedValue<TransformsStyle['transform']>;
-};
 
 /**
- * A Pressable that gives a soft spring when pressed: it sinks a little into the page and bounces back.
+ * A Pressable with a quiet press: it dims slightly while held, with no movement.
  * Works as a drop-in for Pressable (style may be a function of `pressed`).
  */
-export function PressableScale({ scaleTo = 0.97, transformBefore, onPressIn, onPressOut, style, ...rest }: ScaleProps) {
-  const [scale] = useState(() => new Animated.Value(1));
-  const [pressed, setPressed] = useState(false);
-  const spring = (to: number) => Animated.spring(scale, { toValue: to, useNativeDriver: true, speed: 40, bounciness: to === 1 ? 8 : 0 }).start();
-  // Animated components can't take a style function, so work out the style here and hand over a plain one.
-  const resolved = StyleSheet.flatten(typeof style === 'function' ? style({ pressed }) : style) ?? {};
+export function PressableScale({ scaleTo: _scaleTo, style, ...rest }: ComponentProps<typeof Pressable> & { scaleTo?: number }) {
   return (
-    <AnimatedPressable
+    <Pressable
       {...rest}
-      onPressIn={(e: GestureResponderEvent) => {
-        setPressed(true);
-        spring(scaleTo);
-        onPressIn?.(e);
+      style={(state) => {
+        const resolved = StyleSheet.flatten(typeof style === 'function' ? style(state) : style) ?? {};
+        return state.pressed ? { ...resolved, opacity: (resolved.opacity ?? 1) * 0.88 } : resolved;
       }}
-      onPressOut={(e: GestureResponderEvent) => {
-        setPressed(false);
-        spring(1);
-        onPressOut?.(e);
-      }}
-      style={[
-        resolved,
-        {
-          // While pressed it also drops 1.5pt, as if pushed into the page.
-          transform: [
-            ...((transformBefore as object[] | undefined) ?? []),
-            { translateY: scale.interpolate({ inputRange: [scaleTo, 1], outputRange: [1.5, 0], extrapolate: 'clamp' }) },
-            { scale },
-          ] as never,
-        },
-      ]}
     />
   );
 }

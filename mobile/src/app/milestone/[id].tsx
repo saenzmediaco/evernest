@@ -240,13 +240,8 @@ export default function MilestoneDetail() {
   const photoHero = cover?.type === 'photo';
   const heroH = cover ? Math.round(screenH * (photoHero ? 0.62 : 0.5)) : 240 + insets.top;
   const kicker = `${m.category}${child?.birthdate ? ` · ${ageLabel(child.birthdate, m.happened_on)} old` : ''}`;
-  // Pull down to stretch the photo; scroll up and it drifts slower than the page.
-  const heroMotion = {
-    transform: [
-      { translateY: scrollY.interpolate({ inputRange: [-200, 0, heroH], outputRange: [-100, 0, heroH * 0.35], extrapolate: 'clamp' }) },
-      { scale: scrollY.interpolate({ inputRange: [-200, 0], outputRange: [1 + 200 / heroH, 1], extrapolateRight: 'clamp' }) },
-    ],
-  };
+  // The photo scrolls with the page (no drift or stretch: Gigi preferred it still).
+  const heroMotion = {};
   const one = (x: (typeof slides)[number], i: number) =>
     x.type === 'video' ? (
       <VideoBlock key={x.key} uri={x.uri} />
