@@ -14,7 +14,7 @@ import { Image } from 'expo-image';
 import { ErrorText } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import { openPlus, takeWelcomePending, usePlan } from '../lib/PlanContext';
-import { canEdit, splitInterests, CATEGORIES, nestTitle, listActivity, listMilestones, listSongs, type Milestone, type Song } from '../lib/data';
+import { canEdit, CATEGORIES, nestTitle, listActivity, listMilestones, listSongs, type Milestone, type Song } from '../lib/data';
 import { SongCard } from '../components/SongCard';
 import { songAge } from '../lib/songs';
 import { ageParts, formatDate, todayISO } from '../lib/dates';
@@ -268,39 +268,6 @@ export default function Timeline() {
             <Text style={s.statLabel}>{songs?.length === 1 ? 'song' : 'songs'}</Text>
           </View>
         </View>
-
-        {/* Sizes and interests, for family picking gifts */}
-        {child.clothing_size !== undefined && (editor || child.clothing_size || child.shoe_size || child.interests) ? (
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel={`About ${child.name}: sizes and interests`}
-            onPress={() => router.push('/about')}
-            style={[s.about, lift(mode)]}
-          >
-            {child.clothing_size || child.shoe_size || child.interests ? (
-              <>
-                <View style={s.aboutCols}>
-                  <View style={s.aboutCol}>
-                    <Text style={s.statLabel}>Clothes</Text>
-                    <Text style={s.aboutValue} numberOfLines={1}>{child.clothing_size || '—'}</Text>
-                  </View>
-                  <View style={[s.aboutCol, s.statDivided]}>
-                    <Text style={s.statLabel}>Shoes</Text>
-                    <Text style={s.aboutValue} numberOfLines={1}>{child.shoe_size || '—'}</Text>
-                  </View>
-                </View>
-                {child.interests ? (
-                  <Text style={s.aboutLoves} numberOfLines={2}>
-                    <Text style={s.aboutLovesLabel}>Loves </Text>
-                    {splitInterests(child.interests).join(' · ')}
-                  </Text>
-                ) : null}
-              </>
-            ) : (
-              <Text style={s.aboutEmpty}>Add {child.name}’s sizes and interests so family know what fits and what they love.</Text>
-            )}
-          </PressableScale>
-        ) : null}
 
         {/* On this day, like the widget */}
         {flashbacks.length ? (
@@ -564,13 +531,6 @@ const useStyles = makeStyles((colors) => ({
   heroPair: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, flexShrink: 1 },
   heroLabel: { ...fonts.bodyBold, fontSize: 16, color: colors.muted },
   heroName: { ...fonts.display, fontSize: 26, lineHeight: 30, color: colors.ink },
-  about: { marginTop: 10, padding: 14, gap: 10, borderRadius: radius.md, backgroundColor: colors.paper },
-  aboutCols: { flexDirection: 'row' },
-  aboutCol: { flex: 1, gap: 2, paddingHorizontal: 10 },
-  aboutValue: { ...fonts.display, fontSize: 18, color: colors.ink },
-  aboutLoves: { ...fonts.body, fontSize: 14, lineHeight: 20, color: colors.ink, paddingHorizontal: 10 },
-  aboutLovesLabel: { ...fonts.bodyBold, color: colors.sage },
-  aboutEmpty: { ...fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted },
   glow: { position: 'absolute', left: -18, height: 460 },
   stats: { flexDirection: 'row', marginTop: 12, marginBottom: 4, paddingVertical: 12, borderRadius: radius.md, backgroundColor: colors.sageSoft },
   stat: { flex: 1, paddingHorizontal: 16, gap: 1 },

@@ -6,6 +6,7 @@ import { Dialog } from '../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar, useBottomBarSpace } from '../components/BottomBar';
 import { GearIcon } from '../components/Icons';
+import { AboutCard } from '../components/AboutCard';
 import { Body, ErrorText, Field, PrimaryButton, Title } from '../components/ui';
 import { useApp } from '../lib/AppContext';
 import { usePlan } from '../lib/PlanContext';
@@ -153,6 +154,8 @@ export default function Family() {
             Only people in this nest can see {child.name}’s milestones. Co-parents can add and edit; family can view, heart and leave notes.
           </Body>
           <ErrorText>{error}</ErrorText>
+
+          <AboutCard child={child} />
 
           <View style={{ gap: 10 }}>
             {members.map((mem) => {
