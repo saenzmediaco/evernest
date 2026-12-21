@@ -2,13 +2,13 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { useCallback, useState } from 'react';
-import { Animated, FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View, type ListViewToken } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Animated, FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View, type ListViewToken } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DoubleTapHeart } from '../components/DoubleTapHeart';
 import { HeartIcon, PhotoIcon } from '../components/Icons';
 import { useApp } from '../lib/AppContext';
-import { setHeart, type Milestone } from '../lib/data';
+import { listChildExtraMedia, setHeart, type ExtraMedia, type Milestone } from '../lib/data';
 import { ageLabel, formatDate } from '../lib/dates';
 import { tap, tick } from '../lib/haptics';
 import { useTheme } from '../lib/ThemeContext';
@@ -18,6 +18,18 @@ import { fonts } from '../theme';
 
 const INK = '#111824';
 
+/** One screen of the viewer: a single photo or video of a moment (or the moment itself when it has none). */
+type Page = { key: string; m: Milestone; path: string | null; uri: string | null; type: Milestone['media_type']; n: number; of: number };
+
+function pagesOf(m: Milestone, extras: ExtraMedia[]): Page[] {
+  const files = [
+    ...(m.media_url && m.media_type ? [{ path: m.media_path, uri: m.media_url, type: m.media_type }] : []),
+    ...extras.filter((x) => x.media_url).map((x) => ({ path: x.media_path, uri: x.media_url!, type: x.media_type })),
+  ];
+  if (!files.length) return [{ key: m.id, m, path: null, uri: null, type: null, n: 1, of: 1 }];
+  return files.map((f, i) => ({ key: `${m.id}-${i}`, m, ...f, n: i + 1, of: files.length }));
+}
+
 /** Full-screen moments: swipe left and right between them, double-tap a photo to give it a heart. */
 export default function Viewer() {
   const { width, height } = useWindowDimensions();
@@ -25,7 +37,28 @@ export default function Viewer() {
   const { child, userId } = useApp();
   const { categoryColor } = useTheme();
   const [{ moments, start }] = useState(viewerList);
-  const [index, setIndex] = useState(start);
+  // Moments with more than one photo or video get a screen for each. Loaded before the list shows, so nothing shifts under your finger.
+  const extrasFrom = moments.find((m) => (m.extra_count ?? 0) > 0)?.child_id ?? null;
+  const [extras, setExtras] = useState<ExtraMedia[] | null>(extrasFrom ? null : []);
+  useEffect(() => {
+    if (!extrasFrom) return;
+    let active = true;
+    listChildExtraMedia(extrasFrom)
+      .catch(() => [] as ExtraMedia[])
+      .then((x) => active && setExtras(x));
+    return () => {
+      active = false;
+    };
+  }, [extrasFrom]);
+  const pages = useMemo(() => {
+    const byMoment = new Map<string, ExtraMedia[]>();
+    for (const x of extras ?? []) byMoment.set(x.milestone_id, [...(byMoment.get(x.milestone_id) ?? []), x]);
+    return moments.flatMap((m) => pagesOf(m, byMoment.get(m.id) ?? []));
+  }, [moments, extras]);
+  const first = Math.max(0, pages.findIndex((p) => p.m.id === moments[start]?.id));
+  // Which screen is showing; null until the first swipe settles.
+  const [seen, setSeen] = useState<number | null>(null);
+  const index = seen ?? first;
   // Hearts change here first, so the screen answers at once; the database catches up.
   const [hearts, setHearts] = useState<Record<string, { on: boolean; count: number }>>({});
 
@@ -49,8 +82,8 @@ export default function Viewer() {
   const onViewable = useCallback(({ viewableItems }: { viewableItems: ListViewToken[] }) => {
     const i = viewableItems[0]?.index;
     if (typeof i === 'number') {
-      setIndex((old) => {
-        if (old !== i) tick();
+      setSeen((old) => {
+        if (old !== null && old !== i) tick();
         return i;
       });
     }
@@ -74,27 +107,33 @@ export default function Viewer() {
       onAccessibilityEscape={() => router.back()}
       style={[{ flex: 1, backgroundColor: INK }, swipe.style]}
     >
+      {extras === null ? (
+        <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+          <ActivityIndicator color="#FFFFFF" />
+        </View>
+      ) : (
       <FlatList
-        data={moments}
-        keyExtractor={(m) => m.id}
+        data={pages}
+        keyExtractor={(p) => p.key}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
-        initialScrollIndex={start}
+        initialScrollIndex={first}
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
         onViewableItemsChanged={onViewable}
         viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
         windowSize={3}
-        renderItem={({ item: m, index: i }) => {
+        renderItem={({ item: p, index: i }) => {
+          const m = p.m;
           const h = heartOf(m);
           const cc = categoryColor(m.category);
           return (
             <View style={[s.page, { width, height }]}>
               <DoubleTapHeart onHeart={() => give(m, true)} style={StyleSheet.absoluteFill} accessibilityLabel={`${m.title}. ${formatDate(m.happened_on)}`}>
-                {m.media_type === 'video' && m.media_url ? (
-                  i === index ? <ViewerVideo uri={m.media_url} /> : null
-                ) : m.media_type === 'photo' && m.media_url ? (
-                  <Image source={{ uri: m.media_url, cacheKey: m.media_path ?? undefined }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+                {p.type === 'video' && p.uri ? (
+                  i === index ? <ViewerVideo uri={p.uri} /> : null
+                ) : p.type === 'photo' && p.uri ? (
+                  <Image source={{ uri: p.uri, cacheKey: p.path ?? undefined }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
                 ) : (
                   <View style={[StyleSheet.absoluteFill, { backgroundColor: cc.soft, alignItems: 'center', justifyContent: 'center' }]}>
                     <PhotoIcon size={72} />
@@ -109,6 +148,7 @@ export default function Viewer() {
                   <Text style={s.kicker}>
                     {m.category} · {formatDate(m.happened_on)}
                     {child?.birthdate ? ` · ${ageLabel(child.birthdate, m.happened_on)} old` : ''}
+                    {p.of > 1 ? ` · ${p.n} of ${p.of}` : ''}
                   </Text>
                 </View>
                 <Text accessibilityRole="header" style={s.title} numberOfLines={3}>{m.title}</Text>
@@ -140,6 +180,7 @@ export default function Viewer() {
           );
         }}
       />
+      )}
       {/* A small handle at the top: pull down anywhere to close */}
       <View pointerEvents="none" style={[s.handle, { top: insets.top + 6 }]} />
     </Animated.View>

@@ -562,11 +562,16 @@ export async function deleteMilestone(m: Milestone): Promise<void> {
 
 export type ExtraMedia = { id: string; milestone_id: string; media_path: string; media_type: MediaType; position: number; media_url?: string | null };
 
-export async function listExtraMedia(milestoneId: string): Promise<ExtraMedia[]> {
+export const listExtraMedia = (milestoneId: string) => extraMediaWhere('milestone_id', milestoneId);
+
+/** Every moment's extra photos and videos in a nest, for swiping through many moments at once. */
+export const listChildExtraMedia = (childId: string) => extraMediaWhere('child_id', childId);
+
+async function extraMediaWhere(column: 'milestone_id' | 'child_id', id: string): Promise<ExtraMedia[]> {
   const { data, error } = await supabase
     .from('milestone_media')
     .select('id, milestone_id, media_path, media_type, position')
-    .eq('milestone_id', milestoneId)
+    .eq(column, id)
     .order('position', { ascending: true })
     .order('created_at', { ascending: true });
   fail(error);
