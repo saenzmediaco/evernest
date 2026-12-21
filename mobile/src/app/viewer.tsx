@@ -1,12 +1,12 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Animated, FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View, type ListViewToken } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DoubleTapHeart } from '../components/DoubleTapHeart';
 import { HeartIcon, PhotoIcon } from '../components/Icons';
+import { VideoFrame, VideoStillImage } from '../components/VideoFrame';
 import { useApp } from '../lib/AppContext';
 import { listChildExtraMedia, setHeart, type ExtraMedia, type Milestone } from '../lib/data';
 import { ageLabel, formatDate } from '../lib/dates';
@@ -131,7 +131,7 @@ export default function Viewer() {
             <View style={[s.page, { width, height }]}>
               <DoubleTapHeart onHeart={() => give(m, true)} style={StyleSheet.absoluteFill} accessibilityLabel={`${m.title}. ${formatDate(m.happened_on)}`}>
                 {p.type === 'video' && p.uri ? (
-                  i === index ? <ViewerVideo uri={p.uri} /> : null
+                  i === index ? <VideoFrame videoKey={p.path ?? p.uri} uri={p.uri} auto /> : <VideoStillImage videoKey={p.path ?? p.uri} uri={p.uri} />
                 ) : p.type === 'photo' && p.uri ? (
                   <Image source={{ uri: p.uri, cacheKey: p.path ?? undefined }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
                 ) : (
@@ -185,14 +185,6 @@ export default function Viewer() {
       <View pointerEvents="none" style={[s.handle, { top: insets.top + 6 }]} />
     </Animated.View>
   );
-}
-
-function ViewerVideo({ uri }: { uri: string }) {
-  const player = useVideoPlayer(uri, (p) => {
-    p.loop = true;
-    p.play();
-  });
-  return <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false} />;
 }
 
 const s = StyleSheet.create({
