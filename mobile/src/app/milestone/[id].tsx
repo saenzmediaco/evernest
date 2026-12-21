@@ -242,11 +242,18 @@ export default function MilestoneDetail() {
   const kicker = `${m.category}${child?.birthdate ? ` · ${ageLabel(child.birthdate, m.happened_on)} old` : ''}`;
   // The photo scrolls with the page (no drift or stretch: Gigi preferred it still).
   const heroMotion = {};
+  const heartOn = () => {
+    if (!m.hearted_by_me) toggleHeart();
+  };
+  // Double-tap goes on each photo, never around the whole pager: on iPhone a list inside a pressed button can't be swiped.
   const one = (x: (typeof slides)[number], i: number) =>
     x.type === 'video' ? (
+      // No double-tap here: the video's own play controls need the touches.
       <VideoBlock key={x.key} uri={x.uri} />
     ) : (
-      <Image key={x.key} source={{ uri: x.uri, cacheKey: x.key }} style={StyleSheet.absoluteFill} contentFit="cover" transition={250} accessibilityLabel={`Photo ${i + 1} of ${slides.length}: ${m.title}`} />
+      <DoubleTapHeart key={x.key} onHeart={heartOn} style={StyleSheet.absoluteFill}>
+        <Image source={{ uri: x.uri, cacheKey: x.key }} style={StyleSheet.absoluteFill} contentFit="cover" transition={250} accessibilityLabel={`Photo ${i + 1} of ${slides.length}: ${m.title}`} />
+      </DoubleTapHeart>
     );
   const media =
     slides.length > 1 ? (
@@ -267,11 +274,10 @@ export default function MilestoneDetail() {
     ) : cover ? (
       one(cover, 0)
     ) : (
-      <PhotoIcon size={64} />
+      <DoubleTapHeart onHeart={heartOn} style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+        <PhotoIcon size={64} />
+      </DoubleTapHeart>
     );
-  const heartOn = () => {
-    if (!m.hearted_by_me) toggleHeart();
-  };
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.cream }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Animated.ScrollView
@@ -281,15 +287,13 @@ export default function MilestoneDetail() {
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
       >
         <Animated.View style={[s.hero, { backgroundColor: categoryColor(m.category).soft, height: heroH }, heroMotion]}>
-          <DoubleTapHeart onHeart={heartOn} style={StyleSheet.absoluteFill}>
-            {Platform.OS === 'ios' ? (
-              <Link.AppleZoomTarget>
-                <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>{media}</View>
-              </Link.AppleZoomTarget>
-            ) : (
-              <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>{media}</View>
-            )}
-          </DoubleTapHeart>
+          {Platform.OS === 'ios' ? (
+            <Link.AppleZoomTarget>
+              <View style={StyleSheet.absoluteFill}>{media}</View>
+            </Link.AppleZoomTarget>
+          ) : (
+            <View style={StyleSheet.absoluteFill}>{media}</View>
+          )}
           {photoHero ? (
             <>
               <LinearGradient
