@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Linking, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Animated, Linking, Modal, Pressable, ScrollView, Text, useWindowDimensions, View, type AccessibilityActionEvent } from 'react-native';
 import { Dialog } from '../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../lib/AppContext';
@@ -14,12 +14,8 @@ import { useSwipeDown } from '../lib/useSwipeDown';
 
 const PICK: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.9 };
 
-/**
- * Round profile photo bubble for the child. Tap to see the photo full screen (pinch to zoom).
- * Parents press and hold to change or remove it (or tap, when there is no photo yet).
- */
-export function ChildAvatar({ child, size = 76 }: { child: Child; size?: number }) {
-  const s = useStyles();
+/** Viewing, changing and removing the child's profile photo, shared by the round bubble and the Home cover. */
+export function useChildPhoto(child: Child) {
   const { reloadChildren } = useApp();
   const editor = canEdit(child.role);
   const [busy, setBusy] = useState(false);
@@ -72,20 +68,53 @@ export function ChildAvatar({ child, size = 76 }: { child: Child; size?: number 
   }
 
   const hasPhoto = !!child.avatar_url;
+  /** Spread into the Pressable that shows the photo. */
+  const press = {
+    onPress: tap,
+    onLongPress: editor ? edit : undefined,
+    delayLongPress: 350,
+    disabled: !hasPhoto && !editor,
+    accessibilityRole: hasPhoto || editor ? ('button' as const) : ('image' as const),
+    accessibilityLabel: `${child.name}’s photo`,
+    accessibilityHint: hasPhoto ? (editor ? 'Tap to view. Press and hold to change it.' : 'Tap to view') : editor ? 'Tap to add a photo' : undefined,
+    accessibilityActions: editor && hasPhoto ? [{ name: 'longpress', label: 'Change photo' }] : undefined,
+    onAccessibilityAction: (e: AccessibilityActionEvent) => {
+      if (e.nativeEvent.actionName === 'longpress') edit();
+    },
+  };
+  /** The full screen photo; render it next to the Pressable. */
+  const viewer = hasPhoto ? (
+    <PhotoView
+      url={child.avatar_url!}
+      cacheKey={child.avatar_path ?? undefined}
+      visible={viewing}
+      onClose={() => setViewing(false)}
+      onChange={
+        editor
+          ? () => {
+              setViewing(false);
+              // Let the viewer close before the menu opens.
+              setTimeout(edit, 350);
+            }
+          : undefined
+      }
+    />
+  ) : null;
+  return { press, busy, viewer };
+}
+
+/**
+ * Round profile photo bubble for the child. Tap to see the photo full screen (pinch to zoom).
+ * Parents press and hold to change or remove it (or tap, when there is no photo yet).
+ */
+export function ChildAvatar({ child, size = 76 }: { child: Child; size?: number }) {
+  const s = useStyles();
+  const editor = canEdit(child.role);
+  const { press, busy, viewer } = useChildPhoto(child);
   const round = { width: size, height: size, borderRadius: size / 2 };
   return (
     <>
-    <Pressable
-      onPress={tap}
-      onLongPress={editor ? edit : undefined}
-      delayLongPress={350}
-      disabled={!hasPhoto && !editor}
-      accessibilityRole={hasPhoto || editor ? 'button' : 'image'}
-      accessibilityLabel={`${child.name}’s photo`}
-      accessibilityHint={hasPhoto ? (editor ? 'Tap to view. Press and hold to change it.' : 'Tap to view') : editor ? 'Tap to add a photo' : undefined}
-      accessibilityActions={editor && hasPhoto ? [{ name: 'longpress', label: 'Change photo' }] : undefined}
-      onAccessibilityAction={(e) => e.nativeEvent.actionName === 'longpress' && edit()}
-    >
+    <Pressable {...press}>
       <View style={[s.bubble, round]}>
         {child.avatar_url ? (
           <Image source={{ uri: child.avatar_url, cacheKey: child.avatar_path ?? undefined }} style={round} contentFit="cover" />
@@ -104,23 +133,7 @@ export function ChildAvatar({ child, size = 76 }: { child: Child; size?: number 
         </View>
       ) : null}
     </Pressable>
-    {hasPhoto ? (
-      <PhotoView
-        url={child.avatar_url!}
-        cacheKey={child.avatar_path ?? undefined}
-        visible={viewing}
-        onClose={() => setViewing(false)}
-        onChange={
-          editor
-            ? () => {
-                setViewing(false);
-                // Let the viewer close before the menu opens.
-                setTimeout(edit, 350);
-              }
-            : undefined
-        }
-      />
-    ) : null}
+    {viewer}
     </>
   );
 }
