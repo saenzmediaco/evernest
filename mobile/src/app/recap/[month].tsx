@@ -248,7 +248,7 @@ export default function RecapScreen() {
 const useStyles = makeStyles((colors, mode) => ({
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
-  kicker: { ...fonts.bodyBold, fontSize: 13, color: colors.sage, textTransform: 'uppercase', letterSpacing: 0.5 },
+  kicker: { ...fonts.bodyBold, fontSize: 13, color: colors.sageDark, textTransform: 'uppercase', letterSpacing: 0.5 },
   h1: { ...fonts.display, fontSize: 30, lineHeight: 34, color: colors.ink },
   editable: { borderRadius: 16, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: colors.paper },
   story: { ...fonts.body, fontSize: 16, lineHeight: 25, color: colors.ink },

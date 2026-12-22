@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { Linking, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { fonts, lift } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
+import type { Bold } from '../themes';
 import { MusicIcon, PauseIcon, PlayIcon } from './Icons';
 import { SecondaryButton } from './ui';
 
@@ -74,6 +75,7 @@ export function SongCard({
   kicker,
   note,
   onPress,
+  tone,
   style,
 }: {
   title: string;
@@ -90,6 +92,8 @@ export function SongCard({
   kicker?: string;
   note?: string;
   onPress?: () => void;
+  /** Fill the card with one of the bright brand colors (Home). */
+  tone?: Bold;
   style?: StyleProp<ViewStyle>;
 }) {
   const s = useStyles();
@@ -102,14 +106,14 @@ export function SongCard({
       accessibilityLabel={`${kicker ? `${kicker}. ` : ''}${title}${artist ? ` by ${artist}` : ''}`}
       onPress={onPress}
       disabled={!onPress}
-      style={({ pressed }) => [s.card, pressed && { opacity: 0.9 }, style]}
+      style={({ pressed }) => [s.card, tone && { backgroundColor: tone.fill, boxShadow: 'none' }, pressed && { opacity: 0.9 }, style]}
     >
       <View style={s.row}>
         <SongArt url={artworkUrl} size={64} />
         <View style={{ flex: 1, gap: 2 }}>
-          {kicker ? <Text style={s.kicker} numberOfLines={1}>{kicker}</Text> : null}
-          <Text style={s.title} numberOfLines={2}>{title}</Text>
-          {artist ? <Text style={s.artist} numberOfLines={1}>{artist}</Text> : null}
+          {kicker ? <Text style={[s.kicker, tone && { color: tone.on }]} numberOfLines={1}>{kicker}</Text> : null}
+          <Text style={[s.title, tone && { color: tone.on }]} numberOfLines={2}>{title}</Text>
+          {artist ? <Text style={[s.artist, tone && { color: tone.on }]} numberOfLines={1}>{artist}</Text> : null}
         </View>
         {previewUrl ? <SamplePlayButton url={previewUrl} title={title} /> : null}
       </View>
@@ -152,7 +156,7 @@ export function SongCard({
 const useStyles = makeStyles((colors, mode) => ({
   card: { ...lift(mode), padding: 14, borderRadius: 22, backgroundColor: colors.paper, gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  kicker: { ...fonts.bodyBold, fontSize: 11.5, letterSpacing: 0.4, color: colors.sage },
+  kicker: { ...fonts.bodyBold, fontSize: 11.5, letterSpacing: 0.4, color: colors.sageDark },
   title: { ...fonts.heading, fontSize: 17, color: colors.ink, lineHeight: 21 },
   artist: { ...fonts.body, fontSize: 14, color: colors.muted },
   note: { ...fonts.body, fontSize: 14.5, color: colors.ink, lineHeight: 21 },

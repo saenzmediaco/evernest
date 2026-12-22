@@ -25,6 +25,7 @@ function clock(seconds: number) {
 /** Play / pause a voice note, with a thin progress line and the time. */
 export function VoicePlayer({ url, seconds, onRemove }: { url: string; seconds?: number | null; onRemove?: () => void }) {
   const s = useStyles();
+  const { colors } = useTheme();
   const player = useAudioPlayer(url, { updateInterval: 250 });
   const status = useAudioPlayerStatus(player);
   const total = status.duration > 0 ? status.duration : seconds ?? 0;
@@ -50,7 +51,7 @@ export function VoicePlayer({ url, seconds, onRemove }: { url: string; seconds?:
   return (
     <View style={s.player}>
       <Pressable accessibilityRole="button" accessibilityLabel={status.playing ? 'Pause voice note' : 'Play voice note'} onPress={toggle} style={s.playBtn}>
-        {status.playing ? <PauseIcon size={18} /> : <View style={{ marginLeft: 2 }}><PlayIcon size={20} /></View>}
+        {status.playing ? <PauseIcon size={18} color={colors.onSage} /> : <View style={{ marginLeft: 2 }}><PlayIcon size={20} color={colors.onSage} /></View>}
       </Pressable>
       <View style={{ flex: 1, gap: 6 }}>
         <Text style={s.playerLabel}>Voice note</Text>
@@ -135,10 +136,10 @@ export function VoiceRecorder({
       <Pressable accessibilityRole="button" accessibilityLabel="Stop recording" onPress={stop} style={[s.recBox, s.recording]}>
         <View style={s.stopSquare} />
         <View style={{ flex: 1 }}>
-          <Text style={[s.recTitle, { color: '#FFFFFF' }]}>Recording… tap to stop</Text>
-          <Text style={[s.recHint, { color: 'rgba(255,255,255,0.8)' }]}>Up to 5 minutes</Text>
+          <Text style={[s.recTitle, { color: colors.onSage }]}>Recording… tap to stop</Text>
+          <Text style={[s.recHint, { color: colors.onSage, opacity: 0.85 }]}>Up to 5 minutes</Text>
         </View>
-        <Text style={[s.time, { color: '#FFFFFF' }]}>{clock(seconds)}</Text>
+        <Text style={[s.time, { color: colors.onSage }]}>{clock(seconds)}</Text>
       </Pressable>
     );
   }
@@ -154,7 +155,7 @@ export function VoiceRecorder({
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="Record a voice note" disabled={busy} onPress={start} style={({ pressed }) => [s.recBox, pressed && { opacity: 0.8 }]}>
       <View style={s.micCircle}>
-        <MicIcon size={20} color="#C4532B" />
+        <MicIcon size={20} color={colors.sageDark} />
       </View>
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -172,14 +173,14 @@ const useStyles = makeStyles((colors, mode) => ({
   recording: { backgroundColor: colors.sage, borderColor: colors.sage },
   micCircle: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.peach, alignItems: 'center', justifyContent: 'center' },
   mic: { fontSize: 20 },
-  stopSquare: { width: 18, height: 18, borderRadius: 4, backgroundColor: '#FFFFFF', margin: 13 },
+  stopSquare: { width: 18, height: 18, borderRadius: 4, backgroundColor: colors.onSage, margin: 13 },
   recTitle: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },
   recHint: { ...fonts.body, fontSize: 12.5, marginTop: 1 },
   plusTag: { paddingHorizontal: 8, height: 20, borderRadius: 10, backgroundColor: colors.peach, justifyContent: 'center' },
-  plusTagText: { ...fonts.bodyBold, fontSize: 11, color: '#C4532B' },
+  plusTagText: { ...fonts.bodyBold, fontSize: 11, color: colors.sageDark },
   player: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line },
   playBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.sage, ...raised(colors.sage, mode), alignItems: 'center', justifyContent: 'center' },
-  playIcon: { color: '#FFFFFF', fontSize: 16, marginLeft: 2 },
+  playIcon: { color: colors.onSage, fontSize: 16, marginLeft: 2 },
   playerLabel: { ...fonts.bodyBold, fontSize: 13, color: colors.ink },
   track: { height: 4, borderRadius: 2, backgroundColor: colors.lineSoft, overflow: 'hidden' },
   fill: { height: 4, backgroundColor: colors.sage },

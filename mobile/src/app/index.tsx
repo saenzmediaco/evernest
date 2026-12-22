@@ -28,6 +28,7 @@ import { CountUp, PressableScale, ScreenIn } from '../components/Motion';
 import { MomentGridSkeleton } from '../components/Skeleton';
 import { tick } from '../lib/haptics';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
+import { BOLD } from '../themes';
 import { NestSymbol } from '../components/Logo';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ChildAvatar } from '../components/ChildAvatar';
@@ -42,6 +43,10 @@ import { Illustration } from '../components/Illustration';
 
 /** The same space above every section on Home. */
 const SECTION = 32;
+
+/** Bright card colors, in order, so neighbors never match. */
+const TRY_COLORS = [BOLD.teal, BOLD.coral, BOLD.blue];
+const NEXT_COLORS = [BOLD.blue, BOLD.coral, BOLD.yellow, BOLD.teal];
 
 export default function Timeline() {
   const s = useStyles();
@@ -294,19 +299,19 @@ export default function Timeline() {
 
         {/* Moments and hearts as two small pills under the name */}
         <View style={s.stats}>
-          <View style={[s.statPill, lift(mode)]}>
-            <Text style={s.statNum}>{all.length}</Text>
-            <Text style={s.statLabel}>{all.length === 1 ? 'moment' : 'moments'}</Text>
+          <View style={[s.statPill, { backgroundColor: BOLD.coral.fill }]}>
+            <Text style={s.statText}>{all.length}</Text>
+            <Text style={s.statText}>{all.length === 1 ? 'moment' : 'moments'}</Text>
           </View>
-          <View style={[s.statPill, lift(mode)]}>
-            <HeartIcon size={13} filled />
-            <Text style={s.statNum}>{hearts}</Text>
-            <Text style={s.statLabel}>{hearts === 1 ? 'heart' : 'hearts'}</Text>
+          <View style={[s.statPill, { backgroundColor: BOLD.yellow.fill }]}>
+            <HeartIcon size={13} filled color={BOLD.yellow.on} />
+            <Text style={s.statText}>{hearts}</Text>
+            <Text style={s.statText}>{hearts === 1 ? 'heart' : 'hearts'}</Text>
           </View>
           {/* The cover has no ring around it, so new moments from family get a pill of their own */}
           {cover && fresh.length ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={newLabel} hitSlop={8} onPress={openFresh} style={({ pressed }) => [s.statPill, { backgroundColor: colors.sage }, pressed && { opacity: 0.85 }]}>
-              <Text style={[s.statLabel, { color: colors.onSage }]}>{fresh.length} new</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={newLabel} hitSlop={8} onPress={openFresh} style={({ pressed }) => [s.statPill, { backgroundColor: BOLD.blue.fill }, pressed && { opacity: 0.85 }]}>
+              <Text style={[s.statText, { color: BOLD.blue.on }]}>{fresh.length} new</Text>
             </Pressable>
           ) : null}
         </View>
@@ -341,19 +346,22 @@ export default function Timeline() {
               <Text style={s.seeAll}>See all ›</Text>
             </Pressable>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.bleed} contentContainerStyle={[s.bleedIn, { gap: 10 }]}>
-              {todaysActivities(birth).map((a) => (
+              {todaysActivities(birth).map((a, i) => {
+                const c = TRY_COLORS[i % TRY_COLORS.length];
+                return (
                 <Pressable
                   key={a.title}
                   accessibilityRole="button"
                   accessibilityLabel={`${a.title}. ${a.how}`}
                   onPress={() => router.push('/activities')}
-                  style={({ pressed }) => [s.activity, lift(mode), pressed && { opacity: 0.85 }]}
+                  style={({ pressed }) => [s.activity, { backgroundColor: c.fill }, pressed && { opacity: 0.85 }]}
                 >
-                  <Illustration name={a.art} size={76} style={{ height: 88, marginBottom: 8 }} />
-                  <Text style={s.suggestTitle} numberOfLines={1}>{a.title}</Text>
-                  <Text style={s.small} numberOfLines={3}>{a.how}</Text>
+                  <Illustration name={a.art} size={76} style={{ height: 88, marginBottom: 8, backgroundColor: c.bed }} />
+                  <Text style={[s.suggestTitle, { color: c.on }]} numberOfLines={1}>{a.title}</Text>
+                  <Text style={[s.small, { color: c.on }]} numberOfLines={3}>{a.how}</Text>
                 </Pressable>
-              ))}
+                );
+              })}
             </ScrollView>
           </View>
         ) : null}
@@ -371,6 +379,7 @@ export default function Timeline() {
                 artist={songs[0].artist}
                 artworkUrl={songs[0].artwork_url}
                 previewUrl={songs[0].preview_url}
+                tone={BOLD.yellow}
                 kicker={songAge(songs[0].heard_on, child.birthdate, child.name, formatDate(songs[0].heard_on)).toUpperCase()}
                 onPress={() => router.push('/songs')}
               />
@@ -379,12 +388,12 @@ export default function Timeline() {
                 accessibilityRole="button"
                 accessibilityLabel={`Add the song ${child.name} loves right now`}
                 onPress={() => router.push({ pathname: '/song/[id]', params: { id: 'new' } })}
-                style={({ pressed }) => [s.songPrompt, lift(mode), pressed && { opacity: 0.85 }]}
+                style={({ pressed }) => [s.songPrompt, pressed && { opacity: 0.85 }]}
               >
-                <View style={s.songPromptIcon}><MusicIcon size={22} color={colors.sage} /></View>
+                <View style={s.songPromptIcon}><MusicIcon size={22} color="#FFFFFF" /></View>
                 <View style={{ flex: 1 }}>
-                  <Text style={s.suggestTitle}>What’s {child.name} listening to?</Text>
-                  <Text style={s.small}>Save the song on repeat at this age.</Text>
+                  <Text style={[s.suggestTitle, { color: BOLD.yellow.on }]}>What’s {child.name} listening to?</Text>
+                  <Text style={[s.small, { color: BOLD.yellow.on }]}>Save the song on repeat at this age.</Text>
                 </View>
               </Pressable>
             )}
@@ -415,18 +424,21 @@ export default function Timeline() {
           <View style={{ marginTop: SECTION }}>
             <Text accessibilityRole="header" style={s.kicker}>Coming up for {child.name}</Text>
             <View style={s.suggestWrap}>
-              {suggestions.map((u) => (
+              {suggestions.map((u, i) => {
+                const c = NEXT_COLORS[i % NEXT_COLORS.length];
+                return (
                 <Pressable
                   key={u.title}
                   accessibilityRole="button"
                   accessibilityLabel={`Log ${u.title}, ${u.hint}`}
                   onPress={() => router.push({ pathname: '/add', params: { title: u.title, category: u.category } })}
-                  style={({ pressed }) => [s.suggest, lift(mode), pressed && { opacity: 0.85 }]}
+                  style={({ pressed }) => [s.suggest, { backgroundColor: c.fill }, pressed && { opacity: 0.85 }]}
                 >
-                  <Text style={s.suggestTitle}>{u.title}</Text>
-                  <Text style={s.small}>{u.hint}</Text>
+                  <Text style={[s.suggestTitle, { color: c.on }]}>{u.title}</Text>
+                  <Text style={[s.small, { color: c.on }]}>{u.hint}</Text>
                 </Pressable>
-              ))}
+                );
+              })}
             </View>
           </View>
         ) : null}
@@ -585,15 +597,14 @@ const useStyles = makeStyles((colors) => ({
   heroName: { ...fonts.display, fontSize: 26, lineHeight: 30, color: colors.ink },
   glow: { position: 'absolute', left: -18, height: 460 },
   stats: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  statPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 13, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: colors.paper },
-  statNum: { ...fonts.bodyBold, ...tabular, fontSize: 14, color: colors.sage },
-  statLabel: { ...fonts.bodyBold, fontSize: 14, color: colors.ink },
+  statPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 13, paddingVertical: 7, borderRadius: radius.pill },
+  statText: { ...fonts.bodyBold, ...tabular, fontSize: 14, color: BOLD.coral.on },
   // One heading style for every section on Home.
-  kicker: { ...fonts.display, fontSize: 20, letterSpacing: -0.3, color: colors.ink, marginBottom: 12 },
+  kicker: { ...fonts.display, fontSize: 22, letterSpacing: -0.4, color: colors.ink, marginBottom: 12 },
   bleed: { marginHorizontal: -18 },
   bleedIn: { paddingHorizontal: 18 },
   small: { ...fonts.body, fontSize: 12.5, color: colors.muted, lineHeight: 17 },
-  h2: { ...fonts.display, fontSize: 20, letterSpacing: -0.3, color: colors.ink, marginTop: SECTION },
+  h2: { ...fonts.display, fontSize: 22, letterSpacing: -0.4, color: colors.ink, marginTop: SECTION },
   filters: { gap: 8, paddingVertical: 12 },
   filter: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 36, borderRadius: radius.pill, backgroundColor: colors.paper },
   dot: { width: 8, height: 8, borderRadius: 4 },
@@ -604,18 +615,18 @@ const useStyles = makeStyles((colors) => ({
   tile: { width: '48.4%', aspectRatio: 0.9, borderRadius: radius.md },
   next: { alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.paper, borderRadius: radius.md },
   nextCircle: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.sage, alignItems: 'center', justifyContent: 'center' },
-  nextPlus: { ...fonts.body, fontSize: 32, lineHeight: 36, color: '#FFFFFF' },
+  nextPlus: { ...fonts.body, fontSize: 32, lineHeight: 36, color: colors.onSage },
   nextText: { ...fonts.bodyBold, fontSize: 14, color: colors.ink },
   draft: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, paddingRight: 16, maxWidth: 260, borderRadius: 18, backgroundColor: colors.paper, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.line },
   draftThumb: { width: 44, height: 44, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.paperWarm },
   kickerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, minHeight: 28 },
-  seeAll: { ...fonts.bodyBold, fontSize: 13, color: colors.sage },
-  activity: { width: 190, padding: 12, borderRadius: radius.md, backgroundColor: colors.paper, gap: 3 },
+  seeAll: { ...fonts.bodyBold, fontSize: 13, color: colors.sageDark },
+  activity: { width: 190, padding: 12, borderRadius: 22, gap: 3 },
   suggestWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  suggest: { width: '48%', flexGrow: 1, minHeight: 64, padding: 12, borderRadius: radius.md, backgroundColor: colors.paper, gap: 2 },
+  suggest: { width: '48%', flexGrow: 1, minHeight: 64, padding: 14, borderRadius: 20, gap: 2 },
   suggestTitle: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },
-  songPrompt: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.md, backgroundColor: colors.paper },
-  songPromptIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.sageSoft, alignItems: 'center', justifyContent: 'center' },
+  songPrompt: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 22, backgroundColor: BOLD.yellow.fill },
+  songPromptIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: BOLD.yellow.on, alignItems: 'center', justifyContent: 'center' },
   empty: { alignItems: 'center', padding: 24, gap: 8, borderRadius: radius.lg, backgroundColor: colors.paper },
   emptyTitle: { ...fonts.display, fontSize: 22, color: colors.ink },
 }));

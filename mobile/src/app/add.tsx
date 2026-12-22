@@ -667,7 +667,7 @@ const useStyles = makeStyles((colors) => ({
   choice: { flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center' },
   helpRow: { flexDirection: 'row', gap: 8, marginTop: -4 },
   helpBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 42, paddingHorizontal: 16, borderRadius: 21, backgroundColor: colors.sageSoft },
-  helpSpark: { ...fonts.display, fontSize: 16, color: colors.sage },
+  helpSpark: { ...fonts.display, fontSize: 16, color: colors.sageDark },
   helpText: { ...fonts.bodyBold, fontSize: 14, color: colors.sageDark },
   undoBtn: { minHeight: 42, paddingHorizontal: 14, borderRadius: 21, borderWidth: 1.5, borderColor: colors.line, justifyContent: 'center' },
   undoText: { ...fonts.bodyBold, fontSize: 14, color: colors.muted },

@@ -122,5 +122,5 @@ const useStyles = makeStyles((colors) => ({
   switchItem: { flex: 1, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   switchOn: { backgroundColor: colors.paper },
   switchText: { ...fonts.bodyBold, fontSize: 14, color: colors.muted },
-  link: { ...fonts.bodyBold, fontSize: 14, color: colors.sage },
+  link: { ...fonts.bodyBold, fontSize: 14, color: colors.sageDark },
 }));

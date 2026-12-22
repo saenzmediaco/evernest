@@ -52,5 +52,5 @@ const useStyles = makeStyles((colors, mode) => ({
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
   card: { ...lift(mode), backgroundColor: colors.paper, borderRadius: 22, padding: 18, gap: 8 },
   h2: { ...fonts.display, fontSize: 19, color: colors.ink },
-  link: { ...fonts.bodyBold, fontSize: 14, color: colors.sage },
+  link: { ...fonts.bodyBold, fontSize: 14, color: colors.sageDark },
 }));

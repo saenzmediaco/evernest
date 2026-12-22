@@ -478,7 +478,7 @@ const useStyles = makeStyles((colors) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  kicker: { ...fonts.bodySemi, fontSize: 13, color: colors.sage },
+  kicker: { ...fonts.bodySemi, fontSize: 13, color: colors.sageDark },
   title: { ...fonts.display, fontSize: 30, color: colors.ink, lineHeight: 35, letterSpacing: -0.5 },
   meta: { ...fonts.body, fontSize: 13, color: colors.muted },
   section: { ...fonts.bodyBold, fontSize: 12, color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.8, marginTop: 24 },

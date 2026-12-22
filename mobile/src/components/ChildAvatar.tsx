@@ -6,7 +6,7 @@ import { Dialog } from '../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../lib/AppContext';
 import { canEdit, setChildPhoto, type Child } from '../lib/data';
-import { makeStyles } from '../lib/ThemeContext';
+import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { fonts } from '../theme';
 import { CameraIcon } from './Icons';
 import { useSwipeDown } from '../lib/useSwipeDown';
@@ -109,6 +109,7 @@ export function useChildPhoto(child: Child) {
  */
 export function ChildAvatar({ child, size = 76 }: { child: Child; size?: number }) {
   const s = useStyles();
+  const { colors } = useTheme();
   const editor = canEdit(child.role);
   const { press, busy, viewer } = useChildPhoto(child);
   const round = { width: size, height: size, borderRadius: size / 2 };
@@ -129,7 +130,7 @@ export function ChildAvatar({ child, size = 76 }: { child: Child; size?: number 
       </View>
       {editor && !child.avatar_url ? (
         <View style={s.badge}>
-          <CameraIcon size={14} color="#FFFFFF" />
+          <CameraIcon size={14} color={colors.onSage} />
         </View>
       ) : null}
     </Pressable>
