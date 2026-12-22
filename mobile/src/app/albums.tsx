@@ -196,7 +196,7 @@ export default function Albums() {
                           disabled={!isEditing}
                           accessibilityRole={isEditing ? 'checkbox' : undefined}
                           accessibilityState={isEditing ? { checked: included } : undefined}
-                          accessibilityLabel={m.title}
+                          accessibilityLabel={`${m.title}${m.media_type === 'video' ? ', video' : ''}`}
                           onPress={() => setEditing({ ...editing!, ids: included ? ids.filter((x) => x !== id) : [...ids, id] })}
                           style={[s.mini, !included && { opacity: 0.35 }]}
                         >
