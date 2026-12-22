@@ -140,3 +140,25 @@ Run `supabase/011_security.sql` once in Supabase (SQL Editor > New query > Run),
 - Limits a nest to `max_coparents` (2) co-parents, and lets one subscription cover at most `plus_partners` (3) other parents.
 
 Sign-in links from email use the code flow (PKCE): a reset link only works on the phone that asked for it. Links to private photos last 1 hour. The video length limit (`video_seconds`) is still checked only in the app, because the server can't measure a video's length without a video service.
+
+### Real purchases for EverNest Plus (step 13)
+
+Purchases go through Apple's App Store, with [RevenueCat](https://www.revenuecat.com/docs/getting-started/installation/expo) keeping track of who has Plus. They only work in a real build (TestFlight or the App Store), not Expo Go. The paywall stays off for everyone until `paywall_live` is set to `true`; until then, turn on Settings > EverNest Plus > "Preview the free plan" to try buying with a free TestFlight test purchase.
+
+App Store Connect, in the EverNest app (In-App Purchases and Subscriptions):
+- Subscription group "EverNest Plus" with two auto-renewable subscriptions: `com.saenzmedia.evernest.plus.yearly` ($39.99 a year, introductory offer: free for 1 week, new subscribers) and `com.saenzmedia.evernest.plus.monthly` ($4.99 a month).
+- A non-consumable in-app purchase: `com.saenzmedia.evernest.plus.lifetime` ($99.99, "Founding family").
+
+RevenueCat:
+- Entitlement `plus`, attached to all three products.
+- Offering `default` (current) with packages Annual, Monthly and Lifetime.
+- Webhook URL `https://<project-ref>.supabase.co/functions/v1/revenuecat-webhook`, with an Authorization header value of your choosing.
+
+Supabase:
+1. Run `supabase/013_purchases.sql`.
+2. Edge Function secrets: `REVENUECAT_SECRET_KEY` (RevenueCat secret API key, `sk_…`) and `REVENUECAT_WEBHOOK_AUTH` (the same value as the webhook's Authorization header).
+3. Deploy `plus-sync` normally and `revenuecat-webhook` with `--no-verify-jwt` (RevenueCat can't sign in; the function checks its own secret).
+
+Expo (expo.dev > EverNest > Environment variables), for the preview and production environments: `EXPO_PUBLIC_REVENUECAT_IOS_KEY` = RevenueCat's public Apple key (`appl_…`). Then make a new TestFlight build, because purchases add native code.
+
+After a purchase the app calls `plus-sync`, so Plus turns on at once; RevenueCat's webhook keeps `subscriptions` right after renewals, cancellations and refunds. Rows with source `gift` or `promo` are never touched by either.
