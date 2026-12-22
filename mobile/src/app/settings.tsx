@@ -10,7 +10,7 @@ import { canEdit, deleteAccount, setChildTheme, setMyName, updateChild } from '.
 import { todayISO } from '../lib/dates';
 import { makeStyles, useTheme, type Appearance } from '../lib/ThemeContext';
 import { fonts, lift } from '../theme';
-import { categoryColorsFor, FREE_SCHEMES, SCHEMES } from '../themes';
+import { BOLD, FREE_SCHEMES, SCHEMES } from '../themes';
 import { Logo } from '../components/Logo';
 import { PrivacySheet } from '../components/PrivacyView';
 import { openPlus, usePlan } from '../lib/PlanContext';
@@ -178,7 +178,7 @@ function PlusCard() {
 /** This nest's color scheme (parents choose; everyone sees it) and this phone's light or dark setting. */
 function Colors() {
   const s = useStyles();
-  const { colors, scheme, mode, appearance, setAppearance } = useTheme();
+  const { colors, scheme, appearance, setAppearance } = useTheme();
   const { child, reloadChildren } = useApp();
   const plan = usePlan();
   const [saving, setSaving] = useState<string | null>(null);
@@ -203,15 +203,15 @@ function Colors() {
 
   return (
     <View style={s.card}>
-      <Text style={s.h2}>Colors</Text>
-      <Body muted>{editor ? `Pick ${child.name}’s colors. Everyone in this nest sees them.` : `${child.name}’s colors are picked by the parents.`}</Body>
+      <Text style={s.h2}>Page color</Text>
+      <Body muted>{editor ? `Pick ${child.name}’s page color. Everyone in this nest sees it.` : `${child.name}’s page color is picked by the parents.`}</Body>
       <View style={s.swatches}>
         {/* Free themes first, then the Plus ones */}
         {[...SCHEMES].sort((a, b) => Number(!FREE_SCHEMES.includes(a.id)) - Number(!FREE_SCHEMES.includes(b.id))).map((sc) => {
           const on = sc.id === scheme.id;
           const locked = !plan.plus && !FREE_SCHEMES.includes(sc.id) && !on;
-          const p = sc[mode];
-          const cats = categoryColorsFor(sc, mode);
+          // Always the light page: dark is the same black for every nest, so it wouldn't tell them apart.
+          const p = sc.light;
           return (
             <Pressable
               key={sc.id}
@@ -223,10 +223,7 @@ function Colors() {
               style={[s.swatch, { backgroundColor: p.cream, borderColor: on ? colors.ink : colors.line }, !editor && !on && { opacity: 0.45 }]}
             >
               <View style={{ flexDirection: 'row', gap: 4 }}>
-                <View style={[s.dot, { backgroundColor: p.sage }]} />
-                <View style={[s.dot, { backgroundColor: p.coral }]} />
-                <View style={[s.dot, { backgroundColor: cats.Growth.fill }]} />
-                <View style={[s.dot, { backgroundColor: cats.Other.fill }]} />
+                {Object.values(BOLD).map((c) => <View key={c.fill} style={[s.dot, { backgroundColor: c.fill }]} />)}
               </View>
               <Text style={[s.swatchName, { color: p.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                 {saving === sc.id ? 'Saving…' : sc.name}
@@ -246,9 +243,9 @@ function Colors() {
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {(
           [
-            ['system', 'Match phone'],
             ['light', 'Light'],
             ['dark', 'Dark'],
+            ['system', 'Match phone'],
           ] as [Appearance, string][]
         ).map(([k, label]) => (
           <Pressable

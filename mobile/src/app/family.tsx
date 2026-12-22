@@ -246,7 +246,7 @@ const useStyles = makeStyles((colors, mode) => ({
   memberName: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },
   textBtn: { minHeight: 44, paddingHorizontal: 8, justifyContent: 'center' },
   removeText: { ...fonts.bodyBold, fontSize: 13, color: colors.danger },
-  shareText: { ...fonts.bodyBold, fontSize: 13, color: colors.sage },
+  shareText: { ...fonts.bodyBold, fontSize: 13, color: colors.sageDark },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   swatch: { width: '31%', flexGrow: 1, padding: 10, gap: 8, borderRadius: 16, borderWidth: 2 },
   dot: { width: 14, height: 14, borderRadius: 7 },
@@ -258,6 +258,6 @@ const useStyles = makeStyles((colors, mode) => ({
   gear: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.paperWarm, alignItems: 'center', justifyContent: 'center' },
   settingsLink: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, borderRadius: 22, backgroundColor: colors.paperWarm },
   settingsText: { flex: 1, ...fonts.bodySemi, fontSize: 14, color: colors.ink },
-  settingsArrow: { ...fonts.display, fontSize: 24, color: colors.sage },
+  settingsArrow: { ...fonts.display, fontSize: 24, color: colors.sageDark },
   code: { ...fonts.bodyBold, fontSize: 20, letterSpacing: 3, color: colors.ink },
 }));

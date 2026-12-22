@@ -1,11 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, useColorScheme } from 'react-native';
-import { categoryColorsFor, schemeById, tonesFor, type CategoryColor, type Mode, type Palette, type Scheme } from '../themes';
+import { CATEGORY_COLORS, schemeById, TONES, type CategoryColor, type Mode, type Palette, type Scheme } from '../themes';
 
-/** Light, dark, or follow the phone. Saved on this phone only. */
+/** Light, dark, or follow the phone. Light until someone picks otherwise, so the nest's page color shows day and night. Saved on this phone only. */
 export type Appearance = 'system' | 'light' | 'dark';
-const APPEARANCE_KEY = 'evernest.appearance';
+// A new key with the page colors: light and dark used to mean something else, so everyone starts on their page color.
+const APPEARANCE_KEY = 'evernest.look';
 
 type Theme = {
   colors: Palette;
@@ -27,7 +28,7 @@ function hash(id: string): number {
 
 export function ThemeProvider({ schemeId, children }: { schemeId: string | null | undefined; children: ReactNode }) {
   const system = useColorScheme();
-  const [appearance, setAppearanceState] = useState<Appearance>('system');
+  const [appearance, setAppearanceState] = useState<Appearance>('light');
 
   useEffect(() => {
     AsyncStorage.getItem(APPEARANCE_KEY)
@@ -45,8 +46,8 @@ export function ThemeProvider({ schemeId, children }: { schemeId: string | null 
   const value = useMemo<Theme>(() => {
     const mode: Mode = appearance === 'system' ? (system === 'dark' ? 'dark' : 'light') : appearance;
     const scheme = schemeById(schemeId);
-    const cats = categoryColorsFor(scheme, mode);
-    const tones = tonesFor(scheme, mode);
+    const cats = CATEGORY_COLORS[mode];
+    const tones = TONES[mode];
     return {
       colors: scheme[mode],
       mode,

@@ -93,7 +93,7 @@ const useStyles = makeStyles((colors, mode) => ({
   hint: { ...fonts.body, fontSize: 13, color: colors.muted, lineHeight: 19 },
   card: { ...lift(mode), flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 22, backgroundColor: colors.paper, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.line },
   cardDone: { borderStyle: 'solid', borderColor: colors.sageSoft },
-  month: { ...fonts.bodyBold, fontSize: 12, color: colors.sage, textTransform: 'uppercase', letterSpacing: 0.5 },
+  month: { ...fonts.bodyBold, fontSize: 12, color: colors.sageDark, textTransform: 'uppercase', letterSpacing: 0.5 },
   title: { ...fonts.heading, fontSize: 18, color: colors.ink },
   action: { ...fonts.bodyBold, fontSize: 14, color: colors.ink },
 }));

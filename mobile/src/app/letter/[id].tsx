@@ -463,7 +463,7 @@ const useStyles = makeStyles((colors) => ({
   x: { position: 'absolute', top: 4, right: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(59,53,48,.7)', alignItems: 'center', justifyContent: 'center' },
   xText: { color: '#fff', fontSize: 16, lineHeight: 18, ...fonts.bodyBold },
   addPhoto: { width: 96, height: 76, borderRadius: 16, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.sage, alignItems: 'center', justifyContent: 'center' },
-  addPhotoText: { ...fonts.bodyBold, fontSize: 14, color: colors.sage },
+  addPhotoText: { ...fonts.bodyBold, fontSize: 14, color: colors.sageDark },
   choice: { flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center' },
   choiceText: { ...fonts.bodySemi, fontSize: 14, color: colors.ink },
   paper: { padding: 20, gap: 12, borderRadius: 22, backgroundColor: colors.letter, borderWidth: 2, borderColor: colors.coral },

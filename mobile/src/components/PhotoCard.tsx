@@ -9,6 +9,10 @@ import { tap } from '../lib/haptics';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { MediaThumb } from './MediaThumb';
 import { MicIcon } from './Icons';
+import type { Bold } from '../themes';
+
+/** Height of the solid caption under the photo when a card has one. */
+const CAPTION = 46;
 
 /**
  * A moment as a full photo with its name over a soft dark fade and a small pill label,
@@ -24,6 +28,7 @@ export function PhotoCard({
   onPress,
   accessibilityLabel,
   badge,
+  caption,
   href,
 }: {
   m: Milestone;
@@ -39,6 +44,8 @@ export function PhotoCard({
   onPress?: () => void;
   accessibilityLabel?: string;
   badge?: string;
+  /** Put the title on a solid strip of this color under the photo, instead of over it. */
+  caption?: Bold;
   /** Open this screen with the iPhone's zoom transition: the photo grows into the moment (iOS 18 and later). */
   href?: Href;
 }) {
@@ -65,8 +72,8 @@ export function PhotoCard({
       // Flattened: the zoom Link wraps this in a Slot, which refuses a list of styles.
       style={StyleSheet.flatten([s.card, softShadow(mode), { borderRadius: r, backgroundColor: cc.soft }, s.fill])}
     >
-      <MediaThumb m={m} toneOverride={cc.soft} style={StyleSheet.absoluteFill} iconSize={26} />
-      {light ? null : (
+      <MediaThumb m={m} toneOverride={cc.soft} style={[StyleSheet.absoluteFill, caption && { bottom: CAPTION }]} iconSize={26} />
+      {light || caption ? null : (
         // A soft dark fade at the bottom for the title, and at the top too when there is a small label there.
         <LinearGradient
           colors={kicker ? ['rgba(17,24,36,0.5)', 'rgba(17,24,36,0)', 'rgba(17,24,36,0)', 'rgba(17,24,36,0.62)'] : ['rgba(17,24,36,0)', 'rgba(17,24,36,0)', 'rgba(17,24,36,0.62)']}
@@ -90,6 +97,11 @@ export function PhotoCard({
           ) : null}
         </View>
       ) : null}
+      {caption ? (
+        <View style={[s.strip, { backgroundColor: caption.fill }]}>
+          <Text style={[s.title, { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.2), color: caption.on }]} numberOfLines={2}>{m.title}</Text>
+        </View>
+      ) : (
       <View style={s.caption}>
         {label ? (
           // Quiet label: a small dot of the moment's color on a soft pill, instead of a solid colored block.
@@ -102,6 +114,7 @@ export function PhotoCard({
           {m.title}
         </Text>
       </View>
+      )}
       {/* A fine light edge, like a print's border catching the light */}
       <View pointerEvents="none" style={[s.edge, { borderRadius: r }]} />
     </PressableScale>
@@ -142,6 +155,7 @@ const useStyles = makeStyles(() => ({
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.45)' },
   badgeText: { ...fonts.bodyBold, fontSize: 10, color: '#FFFFFF' },
   caption: { position: 'absolute', left: 12, right: 12, bottom: 11, gap: 4, alignItems: 'flex-start' },
+  strip: { position: 'absolute', left: 0, right: 0, bottom: 0, height: CAPTION, paddingHorizontal: 10, justifyContent: 'center' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 99, maxWidth: '100%' },
   pillDot: { width: 6, height: 6, borderRadius: 3 },
   pillText: { ...fonts.bodyBold, fontSize: 11, letterSpacing: 0.1 },

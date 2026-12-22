@@ -6,7 +6,7 @@ import { useApp } from '../lib/AppContext';
 import { canEdit } from '../lib/data';
 import { fonts, raised } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
-import { schemeById } from '../themes';
+import { BOLD, schemeById } from '../themes';
 import { Glass, useGlassAvailable } from './Glass';
 import { BookIcon, FamilyIcon } from './Icons';
 import { NestSymbol } from './Logo';
@@ -46,8 +46,6 @@ export function BottomBar({ active, ask }: { active: Tab; ask?: string }) {
   const { child } = useApp();
   const showAdd = canEdit(child?.role);
   const pad = Math.max(insets.bottom, 8);
-  // Glass picks up color from behind; a white wash keeps the solid fallback calm.
-  const activeBg = glass ? 'rgba(255,255,255,0.28)' : colors.paperWarm;
 
   return (
     <>
@@ -81,15 +79,15 @@ export function BottomBar({ active, ask }: { active: Tab; ask?: string }) {
                   tick();
                   router.replace(href);
                 }}
-                style={[s.cell, on && { backgroundColor: activeBg }]}
+                style={[s.cell, on && { backgroundColor: BOLD.yellow.fill }]}
               >
                 {key === 'timeline' ? (
                   // Home is the EverNest logo itself: the crossing-ribbons nest, in one color like the other menu icons.
-                  <NestSymbol size={30} crop color={on ? colors.coral : colors.ink} />
+                  <NestSymbol size={30} crop color={on ? BOLD.yellow.on : colors.ink} />
                 ) : (
                   (() => {
                     const Icon = ICONS[key];
-                    return <Icon size={21} color={on ? colors.coral : colors.ink} />;
+                    return <Icon size={21} color={on ? BOLD.yellow.on : colors.ink} />;
                   })()
                 )}
                 <Text style={[s.label, on && s.labelOn]}>{label}</Text>
@@ -121,7 +119,7 @@ const useStyles = makeStyles((_theme, mode) => {
   bar: { flex: 1, flexDirection: 'row', height: BAR, padding: 5, borderRadius: BAR / 2 },
   cell: { flex: 1, borderRadius: (BAR - 10) / 2, alignItems: 'center', justifyContent: 'center', gap: 2 },
   label: { ...fonts.bodyBold, fontSize: 11, letterSpacing: 0.1, color: colors.ink },
-  labelOn: { color: colors.coral },
+  labelOn: { color: BOLD.yellow.on },
   add: { width: BAR, height: BAR, borderRadius: BAR / 2, alignItems: 'center', justifyContent: 'center' },
   plus: { ...fonts.display, fontSize: 34, lineHeight: 40, color: '#FFFFFF' },
   ask: { flexDirection: 'row', alignItems: 'center', gap: 10, height: ASK, paddingHorizontal: 18, borderRadius: ASK / 2 },

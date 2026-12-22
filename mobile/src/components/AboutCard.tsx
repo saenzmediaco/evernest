@@ -61,7 +61,7 @@ const useStyles = makeStyles((colors) => ({
   label: { ...fonts.body, fontSize: 12, color: colors.muted },
   value: { ...fonts.display, fontSize: 18, color: colors.ink },
   loves: { ...fonts.body, fontSize: 14, lineHeight: 20, color: colors.ink, paddingHorizontal: 10 },
-  lovesLabel: { ...fonts.bodyBold, color: colors.sage },
-  edit: { ...fonts.bodyBold, fontSize: 13, color: colors.sage, paddingHorizontal: 10 },
+  lovesLabel: { ...fonts.bodyBold, color: colors.sageDark },
+  edit: { ...fonts.bodyBold, fontSize: 13, color: colors.sageDark, paddingHorizontal: 10 },
   empty: { ...fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted },
 }));

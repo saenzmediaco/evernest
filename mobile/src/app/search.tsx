@@ -115,7 +115,7 @@ export default function Search() {
       {q.trim() ? (
         <Pressable accessibilityRole="button" accessibilityLabel={`Ask: ${q.trim()}`} onPress={() => askIt(q)} style={({ pressed }) => [s.askRow, pressed && { opacity: 0.8 }]}>
           <View style={s.askCircle}>
-            <SearchIcon size={16} color="#FFFFFF" />
+            <SearchIcon size={16} color={colors.onSage} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={s.askTitle} numberOfLines={2}>Ask “{q.trim()}”</Text>
@@ -220,7 +220,7 @@ const useStyles = makeStyles((colors, mode) => ({
   input: { minHeight: 50, paddingHorizontal: 18, borderRadius: 25, borderWidth: 2, borderColor: colors.sage, backgroundColor: colors.paper, ...fonts.body, fontSize: 16, color: colors.ink },
   askRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line },
   askCircle: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.sage, ...raised(colors.sage, mode), alignItems: 'center', justifyContent: 'center' },
-  askSpark: { fontSize: 18, color: '#FFFFFF' },
+  askSpark: { fontSize: 18, color: colors.onSage },
   askTitle: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },
   askHint: { ...fonts.body, fontSize: 12.5, color: colors.muted, marginTop: 1 },
   example: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line, justifyContent: 'center' },
