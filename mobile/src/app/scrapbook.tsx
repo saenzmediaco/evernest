@@ -106,7 +106,7 @@ export default function Scrapbook() {
               <Pressable
                 key={m.id}
                 accessibilityRole="button"
-                accessibilityLabel={`${m.title}, ${formatDate(m.happened_on)}`}
+                accessibilityLabel={`${m.title}, ${formatDate(m.happened_on)}${m.media_type === 'video' ? ', video' : ''}`}
                 onPress={() => openViewer(newest, i)}
                 style={({ pressed }) => [{ width: cell, height: cell }, pressed && { opacity: 0.85 }]}
               >

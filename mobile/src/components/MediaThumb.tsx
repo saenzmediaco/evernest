@@ -1,7 +1,6 @@
 import { Image } from 'expo-image';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { Milestone } from '../lib/data';
-import { fonts } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { PhotoIcon, PlayIcon } from './Icons';
 import { VideoStillImage } from './VideoFrame';
@@ -42,19 +41,12 @@ export function MediaThumb({
       ) : (
         <PhotoIcon size={iconSize} />
       )}
-      {m.media_type === 'video' && (
-        <View style={s.badge}>
-          <Text style={s.badgeText}>VIDEO</Text>
-        </View>
-      )}
     </View>
   );
 }
 
-const useStyles = makeStyles((colors) => ({
+const useStyles = makeStyles(() => ({
   box: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   play: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(59,53,48,.55)', alignItems: 'center', justifyContent: 'center', paddingLeft: 3 },
-  badge: { position: 'absolute', top: 6, right: 6, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: 'rgba(59,53,48,.75)' },
-  badgeText: { color: '#fff', ...fonts.bodyBold, fontSize: 11 },
 }));
 

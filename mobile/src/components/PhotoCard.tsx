@@ -61,7 +61,7 @@ export function PhotoCard({
   const card = (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? m.title}
+      accessibilityLabel={`${accessibilityLabel ?? m.title}${m.media_type === 'video' ? ', video' : ''}`}
       onPress={() => {
         tap();
         // With the zoom transition the surrounding Link opens the moment.

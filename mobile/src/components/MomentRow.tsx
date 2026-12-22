@@ -14,7 +14,7 @@ export function MomentRow({ m, birth, right }: { m: Milestone; birth?: string | 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${m.title}, ${formatDate(m.happened_on)}`}
+      accessibilityLabel={`${m.title}, ${formatDate(m.happened_on)}${m.media_type === 'video' ? ', video' : ''}`}
       onPress={() => router.push({ pathname: '/milestone/[id]', params: { id: m.id } })}
       style={({ pressed }) => [s.row, pressed && { opacity: 0.85 }]}
     >
