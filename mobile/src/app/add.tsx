@@ -8,6 +8,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollVie
 import { Dialog } from '../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CameraIcon, PenIcon, PlayIcon } from '../components/Icons';
+import { VideoStillImage } from '../components/VideoFrame';
 import { Chip, DateField, ErrorText, Field, Label, PrimaryButton, SecondaryButton } from '../components/ui';
 import { deleteMomentDraft, getMomentDraft, newDraftId, saveMomentDraft } from '../lib/drafts';
 import { useApp } from '../lib/AppContext';
@@ -408,9 +409,12 @@ export default function AddMilestone() {
             {previewUri ? (
               <Image source={{ uri: previewUri }} style={StyleSheet.absoluteFill} contentFit="cover" />
             ) : showsVideo ? (
-              <View style={s.play}>
-                <PlayIcon size={26} />
-              </View>
+              <>
+                <VideoStillImage videoKey={media ? media.uri : existing?.media_path} uri={media ? media.uri : existing?.media_url} />
+                <View style={s.play}>
+                  <PlayIcon size={26} />
+                </View>
+              </>
             ) : null}
             <View style={s.changePill}>
               <Text style={s.changeText}>{showsVideo ? `Cover video${media?.duration ? ` · ${Math.round(media.duration / 1000)}s` : ''}` : 'Cover photo'}</Text>
@@ -426,10 +430,10 @@ export default function AddMilestone() {
             {savedExtras
               .filter((x) => !dropExtras.includes(x.id))
               .map((x) => (
-                <Thumb key={x.id} uri={x.media_type === 'photo' ? x.media_url ?? null : null} video={x.media_type === 'video'} onRemove={() => setDropExtras((l) => [...l, x.id])} disabled={busy} />
+                <Thumb key={x.id} uri={x.media_url ?? null} videoKey={x.media_path} video={x.media_type === 'video'} onRemove={() => setDropExtras((l) => [...l, x.id])} disabled={busy} />
               ))}
             {extras.map((x, i) => (
-              <Thumb key={x.uri + i} uri={x.type === 'photo' ? x.uri : null} video={x.type === 'video'} onRemove={() => setExtras((l) => l.filter((_, j) => j !== i))} disabled={busy} />
+              <Thumb key={x.uri + i} uri={x.uri} videoKey={x.uri} video={x.type === 'video'} onRemove={() => setExtras((l) => l.filter((_, j) => j !== i))} disabled={busy} />
             ))}
           </ScrollView>
         ) : null}
@@ -605,11 +609,20 @@ export default function AddMilestone() {
   );
 }
 
-function Thumb({ uri, video, onRemove, disabled }: { uri: string | null; video: boolean; onRemove: () => void; disabled: boolean }) {
+function Thumb({ uri, videoKey, video, onRemove, disabled }: { uri: string | null; videoKey: string; video: boolean; onRemove: () => void; disabled: boolean }) {
   const s = useStyles();
   return (
     <View style={s.thumb}>
-      {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <PlayIcon size={video ? 18 : 0} />}
+      {video ? (
+        <>
+          <VideoStillImage videoKey={videoKey} uri={uri} />
+          <View style={s.thumbPlay}>
+            <PlayIcon size={16} />
+          </View>
+        </>
+      ) : uri ? (
+        <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+      ) : null}
       <Pressable accessibilityRole="button" accessibilityLabel="Remove this photo" onPress={onRemove} disabled={disabled} hitSlop={8} style={s.thumbX}>
         <Text style={s.thumbXText}>×</Text>
       </Pressable>
@@ -620,6 +633,7 @@ function Thumb({ uri, video, onRemove, disabled }: { uri: string | null; video: 
 const useStyles = makeStyles((colors) => ({
   extras: { gap: 8, paddingTop: 10, alignItems: 'center' },
   thumb: { width: 72, height: 72, borderRadius: 18, overflow: 'hidden', backgroundColor: colors.sageSoft, alignItems: 'center', justifyContent: 'center' },
+  thumbPlay: { width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(59,53,48,.55)', alignItems: 'center', justifyContent: 'center', paddingLeft: 2 },
   thumbX: { position: 'absolute', top: 4, right: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(59,53,48,.7)', alignItems: 'center', justifyContent: 'center' },
   thumbXText: { color: '#fff', fontSize: 16, lineHeight: 18, ...fonts.bodyBold },
   addRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line },
@@ -647,7 +661,8 @@ const useStyles = makeStyles((colors) => ({
   mediaSub: { ...fonts.body, fontSize: 12, color: colors.muted },
   play: { width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(59,53,48,.55)', alignItems: 'center', justifyContent: 'center', paddingLeft: 3 },
   changePill: { position: 'absolute', bottom: 10, right: 10, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: 'rgba(255,255,255,.92)' },
-  changeText: { ...fonts.bodyBold, fontSize: 13, color: colors.ink },
+  // Always dark: the pill behind it is white in light and dark mode.
+  changeText: { ...fonts.bodyBold, fontSize: 13, color: '#29364D' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   choice: { flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center' },
   helpRow: { flexDirection: 'row', gap: 8, marginTop: -4 },

@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import { Link, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useVideoPlayer, VideoView } from 'expo-video';
+import { VideoFrame } from '../../components/VideoFrame';
+import { useVideoStill } from '../../lib/videoStill';
 import { VoicePlayer } from '../../components/Voice';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Animated, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
@@ -37,6 +38,9 @@ import { Skeleton } from '../../components/Skeleton';
 import { DoubleTapHeart } from '../../components/DoubleTapHeart';
 import { success, tap, tick } from '../../lib/haptics';
 import { makeStyles, useTheme } from '../../lib/ThemeContext';
+
+/** How far the story sheet slides up over the photo or video. */
+const SHEET_OVERLAP = 28;
 
 export default function MilestoneDetail() {
   const s = useStyles();
@@ -74,6 +78,13 @@ export default function MilestoneDetail() {
       })
       .catch(() => {});
   }, [id, userId]);
+
+  // The shape of the moment's first video, so the frame can match it.
+  const firstVideo =
+    m?.media_type === 'video' && m.media_url
+      ? { key: m.media_path, uri: m.media_url }
+      : (extras.filter((x) => x.media_type === 'video' && x.media_url).map((x) => ({ key: x.media_path, uri: x.media_url }))[0] ?? null);
+  const videoShape = useVideoStill(firstVideo?.key, firstVideo?.uri);
 
   async function chooseAlbum() {
     if (!m || !child) return;
@@ -194,7 +205,8 @@ export default function MilestoneDetail() {
 
   const back = (
     <Pressable accessibilityRole="button" accessibilityLabel="Back to timeline" onPress={() => router.back()} style={[s.back, { top: insets.top + 8 }]}>
-      <BackIcon />
+      {/* Always dark: the circle behind it is white in light and dark mode. */}
+      <BackIcon color="#29364D" />
     </Pressable>
   );
 
@@ -238,7 +250,10 @@ export default function MilestoneDetail() {
   const cover = slides[0] ?? null;
   // Photos come first: a big full-bleed photo with the title on it, and the story in a sheet below.
   const photoHero = cover?.type === 'photo';
-  const heroH = cover ? Math.round(screenH * (photoHero ? 0.62 : 0.5)) : 240 + insets.top;
+  // A video gets a frame of its own shape (up to most of the screen), so there are no blank edges beside it.
+  const videoH = videoShape ? Math.min(Math.round((screenW * videoShape.height) / videoShape.width), Math.round(screenH * 0.83)) + SHEET_OVERLAP : 0;
+  const usualH = Math.round(screenH * (photoHero ? 0.62 : 0.5));
+  const heroH = !cover ? 240 + insets.top : photoHero || slides.length > 1 ? Math.max(usualH, videoH) : videoH || usualH;
   const kicker = `${m.category}${child?.birthdate ? ` · ${ageLabel(child.birthdate, m.happened_on)} old` : ''}`;
   // The photo scrolls with the page (no drift or stretch: Gigi preferred it still).
   const heroMotion = {};
@@ -249,7 +264,7 @@ export default function MilestoneDetail() {
   const one = (x: (typeof slides)[number], i: number) =>
     x.type === 'video' ? (
       // No double-tap here: the video's own play controls need the touches.
-      <VideoBlock key={x.key} uri={x.uri} />
+      <VideoFrame key={x.key} videoKey={x.key} uri={x.uri} controls bottom={SHEET_OVERLAP} />
     ) : (
       <DoubleTapHeart key={x.key} onHeart={heartOn} style={StyleSheet.absoluteFill}>
         <Image source={{ uri: x.uri, cacheKey: x.key }} style={StyleSheet.absoluteFill} contentFit="cover" transition={250} accessibilityLabel={`Photo ${i + 1} of ${slides.length}: ${m.title}`} />
@@ -441,13 +456,6 @@ export default function MilestoneDetail() {
   );
 }
 
-function VideoBlock({ uri }: { uri: string }) {
-  const player = useVideoPlayer(uri, (p) => {
-    p.loop = false;
-  });
-  return <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls fullscreenOptions={{ enable: true }} />;
-}
-
 const useStyles = makeStyles((colors) => ({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: colors.cream },
   hero: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
@@ -457,7 +465,7 @@ const useStyles = makeStyles((colors) => ({
   dotOn: { width: 18, backgroundColor: '#FFFFFF' },
   heroKicker: { ...fonts.bodySemi, fontSize: 13, color: 'rgba(255,255,255,0.9)' },
   heroTitle: { ...fonts.display, fontSize: 34, lineHeight: 38, letterSpacing: -0.6, color: '#FFFFFF' },
-  sheet: { marginTop: -28, paddingTop: 10, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.cream },
+  sheet: { marginTop: -SHEET_OVERLAP, paddingTop: 10, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.cream },
   grab: { alignSelf: 'center', width: 36, height: 5, borderRadius: 3, backgroundColor: colors.line, marginBottom: 4 },
   back: {
     position: 'absolute',

@@ -9,6 +9,7 @@ import { syncWidgets } from '../lib/widgetSync';
 import { Glass } from '../components/Glass';
 import { ChevronDown, GearIcon, HeartIcon, MusicIcon, SearchIcon } from '../components/Icons';
 import { PhotoCard } from '../components/PhotoCard';
+import { VideoStillImage } from '../components/VideoFrame';
 import { listMomentDrafts, type MomentDraft } from '../lib/drafts';
 import { Image } from 'expo-image';
 import { ErrorText } from '../components/ui';
@@ -443,7 +444,7 @@ export default function Timeline() {
                 style={({ pressed }) => [s.draft, pressed && { opacity: 0.8 }]}
               >
                 <View style={s.draftThumb}>
-                  {d.media?.type === 'photo' ? <Image source={{ uri: d.media.uri }} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : null}
+                  {d.media?.type === 'photo' ? <Image source={{ uri: d.media.uri }} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : d.media ? <VideoStillImage videoKey={d.media.uri} uri={d.media.uri} /> : null}
                 </View>
                 <View style={{ flexShrink: 1 }}>
                   <Text style={s.suggestTitle} numberOfLines={1}>{d.title || 'Untitled moment'}</Text>

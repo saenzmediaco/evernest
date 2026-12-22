@@ -4,8 +4,9 @@ import type { Milestone } from '../lib/data';
 import { fonts } from '../theme';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { PhotoIcon, PlayIcon } from './Icons';
+import { VideoStillImage } from './VideoFrame';
 
-/** Square-ish preview of a milestone's photo, or a soft tile for videos and text-only entries. */
+/** Square-ish preview of a milestone's photo, or a still from its video, or a soft tile for text-only entries. */
 export function MediaThumb({
   m,
   style,
@@ -32,9 +33,12 @@ export function MediaThumb({
           accessibilityIgnoresInvertColors
         />
       ) : m.media_type === 'video' ? (
-        <View style={s.play}>
-          <PlayIcon size={iconSize * 0.7} />
-        </View>
+        <>
+          <VideoStillImage videoKey={m.media_path} uri={m.media_url} />
+          <View style={s.play}>
+            <PlayIcon size={iconSize * 0.7} />
+          </View>
+        </>
       ) : (
         <PhotoIcon size={iconSize} />
       )}
