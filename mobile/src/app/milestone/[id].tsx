@@ -304,7 +304,9 @@ export default function MilestoneDetail() {
         <Animated.View style={[s.hero, { backgroundColor: categoryColor(m.category).soft, height: heroH }, heroMotion]}>
           {Platform.OS === 'ios' ? (
             <Link.AppleZoomTarget>
-              <View style={StyleSheet.absoluteFill}>{media}</View>
+              {/* collapsable={false} matters: the zoom keeps only its first native child, and without it React Native
+                  merges this view away, leaving a video's blurred backdrop but not the video. */}
+              <View collapsable={false} style={StyleSheet.absoluteFill}>{media}</View>
             </Link.AppleZoomTarget>
           ) : (
             <View style={StyleSheet.absoluteFill}>{media}</View>
