@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { EmptyState } from '../components/EmptyState';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Dialog } from '../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar, useBottomBarSpace } from '../components/BottomBar';
@@ -30,6 +30,9 @@ import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { NestSymbol } from '../components/Logo';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ChildAvatar } from '../components/ChildAvatar';
+import { ChildCover } from '../components/ChildCover';
+import { RecentMoments } from '../components/RecentMoments';
+import { StatusBar } from 'expo-status-bar';
 import { NewRing } from '../components/NewRing';
 import { openViewer } from '../lib/viewer';
 import { lastSeen, markSeen } from '../lib/seen';
@@ -44,7 +47,7 @@ export default function Timeline() {
   const { colors, categoryColor, mode } = useTheme();
   const insets = useSafeAreaInsets();
   const barSpace = useBottomBarSpace();
-  const { width } = useWindowDimensions();
+  const { width, height: screenH } = useWindowDimensions();
   const { child, children: nests, selectChild, userId } = useApp();
   const editor = canEdit(child?.role);
   const [items, setItems] = useState<Milestone[] | null>(null);
@@ -130,6 +133,29 @@ export default function Timeline() {
   }, [child, items, flashbacks]);
   const hearts = useMemo(() => all.reduce((n, m) => n + (m.heart_count ?? 0), 0), [all]);
 
+  // With a profile photo, Home opens on it full width; without one, the round bubble invites a parent to add it.
+  const cover = !!child?.avatar_url;
+  const coverH = Math.round(Math.min(width * 1.1, screenH * 0.55));
+  // The solid fade behind the floating buttons only appears once the cover has scrolled away.
+  const [scrollY] = useState(() => new Animated.Value(0));
+  const [pastCover, setPastCover] = useState(false);
+  const coverEnd = coverH - insets.top - 64;
+  const onScroll = useMemo(
+    () =>
+      Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+        useNativeDriver: true,
+        listener: (e: NativeSyntheticEvent<NativeScrollEvent>) => setPastCover(e.nativeEvent.contentOffset.y > coverEnd - 40),
+      }),
+    [scrollY, coverEnd],
+  );
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
+
   if (!child) return null;
   const birth = child.birthdate;
   const age = birth ? ageParts(birth, todayISO()) : null;
@@ -153,11 +179,77 @@ export default function Timeline() {
     ]);
   }
 
+  const newLabel = `${fresh.length} new ${fresh.length === 1 ? 'moment' : 'moments'}. Tap to see.`;
+  // On the cover the photo is already behind the age, so the round bubble isn't repeated.
+  const bubble = cover ? null : (
+    <View style={{ alignSelf: 'center' }}>
+      <NewRing size={avatarSize} active={fresh.length > 0} onPress={openFresh} label={newLabel}>
+        <ChildAvatar child={child} size={avatarSize} />
+      </NewRing>
+    </View>
+  );
+  const hero = age && age.unit.includes(', ') ? (
+    // From the first birthday: years and months side by side, both numbers the same big size.
+    <View accessibilityLabel={`${age.big} ${age.unit} with ${child.name}`}>
+      <View style={s.heroPairs}>
+        {bubble}
+        {[
+          { n: age.big, u: age.unit.split(', ')[0] },
+          { n: age.unit.split(', ')[1].split(' ')[0], u: age.unit.split(', ')[1].split(' ')[1] },
+        ].map((p) => (
+          <View key={p.u} style={s.heroPair}>
+            <Text
+              style={[s.bigNum, { fontSize: pairSize, lineHeight: Math.round(pairSize * 1.22) }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.5}
+            >
+              <CountUp value={Number(p.n)} />
+            </Text>
+            <Text style={[s.heroLabel, { fontSize: Math.round(pairSize * 0.3), paddingBottom: Math.round(pairSize * 0.2) }]}>
+              {p.u.startsWith('year') ? 'YR' : 'M'}
+            </Text>
+          </View>
+        ))}
+      </View>
+      <Text accessibilityRole="header" style={s.heroName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>with {child.name}</Text>
+      {birth && !cover ? <Text style={s.small}>born {formatDate(birth)}</Text> : null}
+    </View>
+  ) : (
+    <View style={s.hero}>
+      {bubble}
+      {age ? (
+        <>
+          <Text
+            accessibilityLabel={`${age.big} ${age.unit}`}
+            style={[s.bigNum, { fontSize: bigSize, lineHeight: Math.round(bigSize * 1.22), maxWidth: width * 0.4 }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.5}
+          >
+            <CountUp value={Number(age.big)} />
+          </Text>
+          <View style={{ flex: 1, paddingBottom: 18 }}>
+            <Text style={s.heroLabel}>{age.unit}</Text>
+            <Text accessibilityRole="header" style={s.heroName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>with {child.name}</Text>
+            {birth && !cover ? <Text style={s.small}>born {formatDate(birth)}</Text> : null}
+          </View>
+        </>
+      ) : (
+        <Text accessibilityRole="header" style={[s.heroName, { fontSize: 40, lineHeight: 44 }]}>{child.name}’s moments</Text>
+      )}
+    </View>
+  );
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
+      {/* White clock and battery while they sit on the photo; back to normal once it scrolls away or another screen opens */}
+      {cover && focused && !pastCover ? <StatusBar style="light" /> : null}
       <ScreenIn>
-      <ScrollView
-        contentContainerStyle={{ padding: 18, paddingTop: insets.top + 64, paddingBottom: barSpace }}
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={{ padding: 18, paddingTop: cover ? 0 : insets.top + 64, paddingBottom: barSpace }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -171,85 +263,33 @@ export default function Timeline() {
         }
       >
         {/* A soft glow of the nest's color behind the age, instead of a flat page */}
-        <View pointerEvents="none" style={[s.glow, { top: -(insets.top + 64), width }]}>
-          <Svg width={width} height={460}>
-            <Defs>
-              <RadialGradient id="glowA" cx="22%" cy="42%" rx="62%" ry="52%">
-                <Stop offset="0" stopColor={colors.sage} stopOpacity={mode === 'dark' ? 0.28 : 0.2} />
-                <Stop offset="1" stopColor={colors.sage} stopOpacity={0} />
-              </RadialGradient>
-              <RadialGradient id="glowB" cx="88%" cy="18%" rx="48%" ry="40%">
-                <Stop offset="0" stopColor={colors.clay} stopOpacity={mode === 'dark' ? 0.16 : 0.18} />
-                <Stop offset="1" stopColor={colors.clay} stopOpacity={0} />
-              </RadialGradient>
-            </Defs>
-            <Rect x="0" y="0" width={width} height={460} fill="url(#glowA)" />
-            <Rect x="0" y="0" width={width} height={460} fill="url(#glowB)" />
-          </Svg>
-        </View>
-        <View>
-        {/* Big age, as before (not a widget card) */}
-          {age && age.unit.includes(', ') ? (
-            // From the first birthday: years and months side by side, both numbers the same big size.
-            <View accessibilityLabel={`${age.big} ${age.unit} with ${child.name}`}>
-              <View style={s.heroPairs}>
-                <View style={{ alignSelf: 'center' }}>
-                  <NewRing size={avatarSize} active={fresh.length > 0} onPress={openFresh} label={`${fresh.length} new ${fresh.length === 1 ? 'moment' : 'moments'}. Tap to see.`}>
-                    <ChildAvatar child={child} size={avatarSize} />
-                  </NewRing>
-                </View>
-                {[
-                  { n: age.big, u: age.unit.split(', ')[0] },
-                  { n: age.unit.split(', ')[1].split(' ')[0], u: age.unit.split(', ')[1].split(' ')[1] },
-                ].map((p) => (
-                  <View key={p.u} style={s.heroPair}>
-                    <Text
-                      style={[s.bigNum, { fontSize: pairSize, lineHeight: Math.round(pairSize * 1.22) }]}
-                      numberOfLines={1}
-                      adjustsFontSizeToFit
-                      minimumFontScale={0.5}
-                    >
-                      <CountUp value={Number(p.n)} />
-                    </Text>
-                    <Text style={[s.heroLabel, { fontSize: Math.round(pairSize * 0.3), paddingBottom: Math.round(pairSize * 0.2) }]}>
-                      {p.u.startsWith('year') ? 'YR' : 'M'}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-              <Text accessibilityRole="header" style={s.heroName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>with {child.name}</Text>
-              {birth ? <Text style={s.small}>born {formatDate(birth)}</Text> : null}
-            </View>
-          ) : (
-          <View style={s.hero}>
-            <View style={{ alignSelf: 'center' }}>
-              <NewRing size={avatarSize} active={fresh.length > 0} onPress={openFresh} label={`${fresh.length} new ${fresh.length === 1 ? 'moment' : 'moments'}. Tap to see.`}>
-                    <ChildAvatar child={child} size={avatarSize} />
-                  </NewRing>
-            </View>
-            {age ? (
-              <>
-                <Text
-                  accessibilityLabel={`${age.big} ${age.unit}`}
-                  style={[s.bigNum, { fontSize: bigSize, lineHeight: Math.round(bigSize * 1.22), maxWidth: width * 0.4 }]}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.5}
-                >
-                  <CountUp value={Number(age.big)} />
-                </Text>
-                <View style={{ flex: 1, paddingBottom: 18 }}>
-                  <Text style={s.heroLabel}>{age.unit}</Text>
-                  <Text accessibilityRole="header" style={s.heroName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>with {child.name}</Text>
-                  {birth ? <Text style={s.small}>born {formatDate(birth)}</Text> : null}
-                </View>
-              </>
-            ) : (
-              <Text accessibilityRole="header" style={[s.heroName, { fontSize: 40, lineHeight: 44 }]}>{child.name}’s moments</Text>
-            )}
+        {cover ? null : (
+          <View pointerEvents="none" style={[s.glow, { top: -(insets.top + 64), width }]}>
+            <Svg width={width} height={460}>
+              <Defs>
+                <RadialGradient id="glowA" cx="22%" cy="42%" rx="62%" ry="52%">
+                  <Stop offset="0" stopColor={colors.sage} stopOpacity={mode === 'dark' ? 0.28 : 0.2} />
+                  <Stop offset="1" stopColor={colors.sage} stopOpacity={0} />
+                </RadialGradient>
+                <RadialGradient id="glowB" cx="88%" cy="18%" rx="48%" ry="40%">
+                  <Stop offset="0" stopColor={colors.clay} stopOpacity={mode === 'dark' ? 0.16 : 0.18} />
+                  <Stop offset="1" stopColor={colors.clay} stopOpacity={0} />
+                </RadialGradient>
+              </Defs>
+              <Rect x="0" y="0" width={width} height={460} fill="url(#glowA)" />
+              <Rect x="0" y="0" width={width} height={460} fill="url(#glowB)" />
+            </Svg>
           </View>
-          )}
-        </View>
+        )}
+        {cover ? (
+          <View style={s.bleed}>
+            <ChildCover child={child} height={coverH}>
+              <View style={{ paddingHorizontal: 18 }}>{hero}</View>
+            </ChildCover>
+          </View>
+        ) : (
+          hero
+        )}
 
         {/* Moments and hearts as two small pills under the name */}
         <View style={s.stats}>
@@ -262,7 +302,20 @@ export default function Timeline() {
             <Text style={s.statNum}>{hearts}</Text>
             <Text style={s.statLabel}>{hearts === 1 ? 'heart' : 'hearts'}</Text>
           </View>
+          {/* The cover has no ring around it, so new moments from family get a pill of their own */}
+          {cover && fresh.length ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={newLabel} hitSlop={8} onPress={openFresh} style={({ pressed }) => [s.statPill, { backgroundColor: colors.sage }, pressed && { opacity: 0.85 }]}>
+              <Text style={[s.statLabel, { color: colors.onSage }]}>{fresh.length} new</Text>
+            </Pressable>
+          ) : null}
         </View>
+
+        {/* The newest moments, right where the app opens */}
+        {items === null && error ? null : (
+          <View style={{ marginTop: 24 }}>
+            <RecentMoments name={child.name} items={items} editor={editor} />
+          </View>
+        )}
 
         {/* On this day, like the widget */}
         {flashbacks.length ? (
@@ -378,7 +431,7 @@ export default function Timeline() {
         ) : null}
 
         {/* Moments */}
-        <Text accessibilityRole="header" style={s.h2}>Moments</Text>
+        <Text accessibilityRole="header" style={s.h2}>All moments</Text>
         {editor && drafts.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[s.bleed, { marginTop: 12 }]} contentContainerStyle={[s.bleedIn, { gap: 8 }]}>
             {drafts.map((d) => (
@@ -462,16 +515,19 @@ export default function Timeline() {
             )}
           </View>
         )}
-      </ScrollView>
+      </Animated.ScrollView>
       </ScreenIn>
       <BottomBar active="timeline" />
       {/* Soft fade under the floating buttons so scrolled content doesn't show through behind them */}
-      <LinearGradient
+      <Animated.View
         pointerEvents="none"
-        colors={[colors.cream, colors.cream, `${colors.cream}00`]}
-        locations={[0, 0.6, 1]}
-        style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + 64 }}
-      />
+        style={{
+          position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + 64,
+          opacity: cover ? scrollY.interpolate({ inputRange: [coverEnd - 80, coverEnd], outputRange: [0, 1], extrapolate: 'clamp' }) : 1,
+        }}
+      >
+        <LinearGradient colors={[colors.cream, colors.cream, `${colors.cream}00`]} locations={[0, 0.6, 1]} style={{ flex: 1 }} />
+      </Animated.View>
       {/* Floating glass header: whose nest, albums, search, settings */}
       <View pointerEvents="box-none" style={[s.topRow, s.topFloat, { top: insets.top + 6 }]}>
         <Pressable accessibilityRole="button" accessibilityHint="Switch to another child's nest" onPress={switchNest} style={{ flexShrink: 1 }}>

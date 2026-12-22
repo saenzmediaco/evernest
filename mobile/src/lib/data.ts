@@ -173,12 +173,16 @@ export async function setChildTheme(childId: string, theme: string): Promise<voi
 
 const PHOTO_SETUP = 'Profile photos need one more database step: run supabase/007_child_photo.sql in Supabase (SQL Editor > New query > Run).';
 
-/** Sets (uri) or removes (null) the child's profile photo. The photo is shrunk to 600px first. */
+/** The widest iPhone screen, in pixels. */
+const AVATAR_WIDTH = 1320;
+
+/** Sets (uri) or removes (null) the child's profile photo. Big photos are shrunk to fill a phone's width sharply on Home. */
 export async function setChildPhoto(child: Child, uri: string | null): Promise<void> {
   let path: string | null = null;
   if (uri) {
     const { ImageManipulator, SaveFormat } = await import('expo-image-manipulator');
-    const image = await ImageManipulator.manipulate(uri).resize({ width: 600 }).renderAsync();
+    const original = await ImageManipulator.manipulate(uri).renderAsync();
+    const image = original.width > AVATAR_WIDTH ? await ImageManipulator.manipulate(original).resize({ width: AVATAR_WIDTH }).renderAsync() : original;
     const small = await image.saveAsync({ compress: 0.85, format: SaveFormat.JPEG });
     path = `${child.id}/avatar-${randomName()}.jpg`;
     const body = await (await fetch(small.uri)).arrayBuffer();
