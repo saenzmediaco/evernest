@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Dialog } from './dialog';
 import { useApp } from './AppContext';
+import { endPurchases, startPurchases } from './purchases';
 import { FREE_LIMITS, getPlan, isPlusError, type PlanInfo, type PlanLimits, type PlanUsage } from './data';
 
 /** videoSeconds: length of a picked clip. adding: how many videos are being added now. themeId: the color theme picked. */
@@ -83,6 +84,12 @@ export function PlanProvider({ children: content }: { children: ReactNode }) {
     };
   }, [userId, childId]);
 
+  // Purchases follow the EverNest account, not the phone.
+  useEffect(() => {
+    if (userId) startPurchases(userId);
+    else endPurchases();
+  }, [userId]);
+
   const setPreviewFree = useCallback((on: boolean) => {
     setPreview(on);
     AsyncStorage.setItem(PREVIEW_KEY, on ? '1' : '0').catch(() => {});
@@ -91,7 +98,8 @@ export function PlanProvider({ children: content }: { children: ReactNode }) {
   const value = useMemo<PlanState>(() => {
     const live = !!info?.live;
     const active = live || previewFree;
-    const plus = previewFree ? false : live ? !!info?.plus : true;
+    // Previewing the free plan: only a real (or TestFlight test) purchase gives Plus, so buying can be tried.
+    const plus = previewFree ? !!info?.own : live ? !!info?.plus : true;
     const limits = info?.limits ?? FREE_LIMITS;
     const owned = children.filter((c) => c.role === 'owner').length;
     const usage = { ...EMPTY_USAGE, ...(info?.usage ?? {}), children: Math.max(owned, info?.usage?.children ?? 0) };

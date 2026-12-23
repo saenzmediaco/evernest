@@ -1107,3 +1107,16 @@ export async function listActivity(childId: string, userId: string | undefined, 
   const names = await namesFor(rows.map((r) => r.user_id));
   return rows.map((r) => ({ ...r, name: names.get(r.user_id) ?? 'Family' }));
 }
+
+/** After a purchase or restore: asks the server to record it now. True when Plus is on. */
+export async function syncPlus(): Promise<boolean> {
+  const r = await callFunction<{ plus: boolean }>('plus-sync', {});
+  return !!r.plus;
+}
+
+/** Founding family places left, or null before the step 13 database update. */
+export async function lifetimeLeft(): Promise<number | null> {
+  const { data, error } = await supabase.rpc('lifetime_left');
+  if (error || typeof data !== 'number') return null;
+  return data;
+}

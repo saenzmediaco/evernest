@@ -1,12 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { Dialog } from '../lib/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NestSymbol } from '../components/Logo';
 import { PrivacySheet } from '../components/PrivacyView';
 import { useApp } from '../lib/AppContext';
+import { lifetimeLeft, syncPlus } from '../lib/data';
 import { type PlusReason, usePlan } from '../lib/PlanContext';
+import { buy, freeTrialText, loadPlusPackages, type PlusPackages, purchasesAvailable, restore } from '../lib/purchases';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
 import { fonts, lift } from '../theme';
 
@@ -16,14 +18,44 @@ const YELLOW = '#FFBE45';
 const TEAL = '#36A99A';
 const NAVY = '#29364D';
 
-/** Shown until real store prices are loaded from the App Store (step 3). */
-const OPTIONS = [
-  { id: 'yearly', name: 'Yearly', price: '$39.99 a year', detail: '7 days free, then $3.33 a month', tag: 'Save 33%', button: 'Start your free week' },
-  { id: 'monthly', name: 'Monthly', price: '$4.99 a month', detail: 'Cancel any time', tag: '', button: 'Subscribe monthly' },
-  { id: 'lifetime', name: 'Founding family', price: '$99.99 once', detail: 'Plus forever. Only for the first 500 families.', tag: 'Limited', button: 'Become a founding family' },
-] as const;
+/** Apple's standard terms of use for apps, which cover subscriptions sold in the App Store. */
+const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 
-type OptionId = (typeof OPTIONS)[number]['id'];
+type OptionId = 'yearly' | 'monthly' | 'lifetime';
+type Option = { id: OptionId; name: string; price: string; detail: string; tag: string; button: string; trial?: string | null };
+
+/** The three ways to get Plus. Prices come from the App Store when it answers, else the planned prices. */
+function makeOptions(p: PlusPackages | null, left: number | null): Option[] {
+  const yearly = p?.annual?.product.priceString ?? '$39.99';
+  const monthly = p?.monthly?.product.priceString ?? '$4.99';
+  const lifetime = p?.lifetime?.product.priceString ?? '$99.99';
+  const trial = p ? freeTrialText(p.annual) : '7 days free';
+  const perMonth = p?.annual ? p.annual.product.pricePerMonthString : '$3.33';
+  const list: Option[] = [
+    {
+      id: 'yearly',
+      name: 'Yearly',
+      price: `${yearly} a year`,
+      detail: trial ? `${trial}, then ${perMonth ?? yearly} a month` : `${perMonth ?? yearly} a month, billed yearly`,
+      tag: 'Save 33%',
+      button: trial ? 'Start your free trial' : 'Subscribe yearly',
+      trial,
+    },
+    { id: 'monthly', name: 'Monthly', price: `${monthly} a month`, detail: 'Cancel any time', tag: '', button: 'Subscribe monthly' },
+  ];
+  const lifetimeOpen = (left === null || left > 0) && (!p || !!p.lifetime);
+  if (lifetimeOpen) {
+    list.push({
+      id: 'lifetime',
+      name: 'Founding family',
+      price: `${lifetime} once`,
+      detail: left !== null && left <= 100 ? `Plus forever. Only ${left} founding places left.` : 'Plus forever. Only for the first 500 families.',
+      tag: 'Limited',
+      button: 'Become a founding family',
+    });
+  }
+  return list;
+}
 
 const BENEFITS: [string, string][] = [
   ['Unlimited video', 'Clips up to 10 minutes, as many as you like.'],
@@ -73,16 +105,77 @@ export default function Plus() {
   const [pick, setPick] = useState<OptionId>('yearly');
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [title, sub] = headline(reason, child?.name ?? 'your child');
-  const option = OPTIONS.find((o) => o.id === pick)!;
+  const [packages, setPackages] = useState<PlusPackages | null>(null);
+  const [left, setLeft] = useState<number | null>(null);
+  const [loading, setLoading] = useState(purchasesAvailable());
+  const [busy, setBusy] = useState(false);
+  const options = makeOptions(packages, left);
+  const option = options.find((o) => o.id === pick) ?? options[0];
   const hasPlus = plan.plus && plan.active;
+  const canBuy = purchasesAvailable() && !!packages;
+
+  useEffect(() => {
+    let alive = true;
+    lifetimeLeft().then((n) => alive && setLeft(n));
+    if (purchasesAvailable()) {
+      loadPlusPackages()
+        .then((p) => alive && setPackages(p))
+        .finally(() => alive && setLoading(false));
+    }
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   function notYet() {
     Dialog.alert(
-      'Coming with the App Store',
-      plan.previewFree
-        ? 'You’re previewing the free plan. Purchases open once EverNest is in the App Store, so nothing is charged here.'
-        : 'Purchases open once EverNest is in the App Store. Until then, everyone has Plus for free.',
+      'Purchases aren’t open here',
+      purchasesAvailable()
+        ? 'The App Store didn’t answer. Check your connection and try again in a moment.'
+        : 'Buying Plus works in the EverNest app from TestFlight or the App Store, not in this preview.',
     );
+  }
+
+  /** Tells the server about the purchase so Plus turns on now, then reloads the plan. */
+  async function turnOn() {
+    await syncPlus().catch(() => false);
+    await plan.refresh();
+  }
+
+  async function purchase() {
+    if (busy) return;
+    const pkg = option.id === 'yearly' ? packages?.annual : option.id === 'monthly' ? packages?.monthly : packages?.lifetime;
+    if (!canBuy || !pkg) return notYet();
+    setBusy(true);
+    try {
+      if ((await buy(pkg)) === 'bought') {
+        await turnOn();
+        Dialog.alert('Welcome to EverNest Plus', 'Thank you. Everything in Plus is ready for your family now.', [{ text: 'OK', onPress: () => router.back() }]);
+      }
+    } catch (e) {
+      Dialog.alert('The purchase didn’t go through', e instanceof Error ? e.message : 'Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function restoreNow() {
+    if (busy) return;
+    if (!purchasesAvailable()) return notYet();
+    setBusy(true);
+    try {
+      const found = await restore();
+      if (found) {
+        await turnOn();
+        Dialog.alert('Plus is back on', 'We found your EverNest Plus purchase.', [{ text: 'OK', onPress: () => router.back() }]);
+      } else {
+        Dialog.alert('Nothing to restore', 'No EverNest Plus purchase was found for the Apple account on this phone.');
+      }
+    } catch (e) {
+      Dialog.alert('Couldn’t restore', e instanceof Error ? e.message : 'Please try again.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -121,7 +214,7 @@ export default function Plus() {
         ) : (
           <>
             <View style={{ gap: 10 }} accessibilityRole="radiogroup">
-              {OPTIONS.map((o) => {
+              {options.map((o) => {
                 const on = o.id === pick;
                 return (
                   <Pressable
@@ -150,13 +243,19 @@ export default function Plus() {
               })}
             </View>
 
-            <Pressable accessibilityRole="button" onPress={notYet} style={({ pressed }) => [s.cta, pressed && { opacity: 0.85 }]}>
-              <Text style={s.ctaText}>{option.button}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ busy: busy || loading }}
+              onPress={purchase}
+              disabled={busy || loading}
+              style={({ pressed }) => [s.cta, (pressed || busy || loading) && { opacity: 0.85 }]}
+            >
+              {busy || loading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.ctaText}>{option.button}</Text>}
             </Pressable>
             <Text style={s.fine}>
-              {pick === 'lifetime'
+              {option.id === 'lifetime'
                 ? 'One payment to your Apple account. No renewal.'
-                : `${pick === 'yearly' ? 'Free for 7 days, then $39.99 a year. ' : ''}Payment is charged to your Apple account. It renews automatically unless you cancel at least 24 hours before the end of the period. Manage or cancel any time in your App Store settings.`}
+                : `${option.trial ? `${option.trial}, then ${option.price}. ` : ''}Payment is charged to your Apple account. It renews automatically unless you cancel at least 24 hours before the end of the period. Manage or cancel any time in your App Store settings.`}
             </Text>
           </>
         )}
@@ -164,8 +263,11 @@ export default function Plus() {
         <Text style={s.promise}>Your memories are never locked away. If you stop Plus, everything you saved stays here to see, share and download.</Text>
 
         <View style={s.links}>
-          <Pressable accessibilityRole="button" onPress={notYet} hitSlop={6}>
+          <Pressable accessibilityRole="button" onPress={restoreNow} hitSlop={6}>
             <Text style={s.link}>Restore purchases</Text>
+          </Pressable>
+          <Pressable accessibilityRole="link" onPress={() => Linking.openURL(TERMS_URL).catch(() => {})} hitSlop={6}>
+            <Text style={s.link}>Terms of use</Text>
           </Pressable>
           <Pressable accessibilityRole="link" onPress={() => setShowPrivacy(true)} hitSlop={6}>
             <Text style={s.link}>Privacy</Text>
