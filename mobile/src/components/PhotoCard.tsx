@@ -58,6 +58,8 @@ export function PhotoCard({
   const flat = StyleSheet.flatten(style) ?? {};
   const r = typeof flat.borderRadius === 'number' ? flat.borderRadius : radius.lg;
   const stacked = (m.extra_count ?? 0) > 0;
+  // With no photo or video, the voice note fills the card itself, so the small mic badge isn't needed.
+  const voiceBadge = !!m.voice_path && (hasPhoto || m.media_type === 'video');
   const card = (
     <PressableScale
       accessibilityRole="button"
@@ -83,9 +85,9 @@ export function PhotoCard({
         />
       )}
       {kicker ? <Text style={[s.kicker, light && { color: '#F06455' }]}>{kicker}</Text> : null}
-      {badge || m.voice_path ? (
+      {badge || voiceBadge ? (
         <View style={s.badges}>
-          {m.voice_path ? (
+          {voiceBadge ? (
             <View style={s.badge} accessibilityLabel="Has a voice note">
               <MicIcon size={12} color="#FFFFFF" />
             </View>
