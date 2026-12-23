@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { Milestone } from '../lib/data';
 import { makeStyles, useTheme } from '../lib/ThemeContext';
-import { MicIcon, PhotoIcon, PlayIcon } from './Icons';
+import { PhotoIcon, PlayIcon } from './Icons';
 import { VideoStillImage } from './VideoFrame';
 
 /** Square-ish preview of a milestone's photo, or a still from its video, or a soft tile for text-only entries. */
@@ -39,16 +39,11 @@ export function MediaThumb({
           </View>
         </>
       ) : m.voice_path ? (
-        // A voice note with no photo: a mic and a little sound wave, so the card doesn't look empty.
-        <View style={s.voice} accessibilityLabel="Voice note">
-          <View style={[s.micCircle, { width: iconSize * 2.2, height: iconSize * 2.2, borderRadius: iconSize * 1.1, backgroundColor: colors.ink + '14' }]}>
-            <MicIcon size={iconSize} color={colors.ink} />
-          </View>
-          <View style={s.wave}>
-            {waveFor(m.id).map((h, i) => (
-              <View key={i} style={[s.bar, { height: Math.round(iconSize * 0.9 * h), backgroundColor: colors.ink + '59' }]} />
-            ))}
-          </View>
+        // A voice note with no photo: a sound wave, so the card doesn't look empty.
+        <View style={s.wave} accessibilityLabel="Voice note">
+          {waveFor(m.id).map((h, i) => (
+            <View key={i} style={[s.bar, { height: Math.round(iconSize * 1.6 * h), backgroundColor: colors.ink + '66' }]} />
+          ))}
         </View>
       ) : (
         <PhotoIcon size={iconSize} />
@@ -70,10 +65,8 @@ function waveFor(id: string): number[] {
 
 const useStyles = makeStyles(() => ({
   box: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  voice: { alignItems: 'center', justifyContent: 'center', gap: 12 },
-  micCircle: { alignItems: 'center', justifyContent: 'center' },
-  wave: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 30 },
-  bar: { width: 3, borderRadius: 2 },
+  wave: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 30 },
+  bar: { width: 4, borderRadius: 2 },
   play: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(59,53,48,.55)', alignItems: 'center', justifyContent: 'center', paddingLeft: 3 },
 }));
 
